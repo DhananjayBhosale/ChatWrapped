@@ -1,0 +1,23 @@
+name: Idea for a slide or feature
+description: Suggest a new slide, stat or feature
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the idea?
+      description: What would it show or do, and why would it be fun or useful?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: What would the slide say for a made-up chat? A sketch is welcome. Never use a real chat.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: The idea works on the device, without sending the chat or anything from it anywhere.
+          required: true

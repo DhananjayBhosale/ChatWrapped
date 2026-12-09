@@ -1,0 +1,60 @@
+name: Bug report
+description: Something is wrong, a number looks off, or a chat doesn't open
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste or attach a real chat**, not even a few lines, and no screenshots that show real messages or names.
+        If a chat doesn't read correctly, make up two or three lines in the same shape, with invented names.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: export
+    attributes:
+      label: Where is the export from?
+      options:
+        - WhatsApp on Android
+        - WhatsApp on iPhone
+        - WhatsApp Business
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Phone language and clock
+      description: For example "Marathi, 12 hour" or "English (India), 24 hour".
+  - type: textarea
+    id: lines
+    attributes:
+      label: Made-up lines in the same format (optional)
+      description: Copy the shape of the date, time and name, but invent everything. Never real messages.
+      render: text
+      placeholder: "12/03/26, 10:30 pm - Asha: hello"
+  - type: input
+    id: phone
+    attributes:
+      label: Phone or computer
+      placeholder: Pixel 7, iPhone 13, Windows laptop…
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Safari 18…
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no real chat text, names or screenshots of real messages.
+          required: true
