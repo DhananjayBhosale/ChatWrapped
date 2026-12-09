@@ -11,6 +11,20 @@ describe('Arattai exports', () => {
     expect(chatNameFromFile('chat_messages.txt')).toBeNull();
   });
 
+  it('reads a real Arattai export line (iPhone-style brackets, 24-hour clock with seconds, no line break at the end)', () => {
+    // The shape of a real chat_messages.txt from Arattai (2026-12-09), with the name changed.
+    const r = parseChatText('[09/12/26, 20:44:52] Priya Sharma: Hello');
+    expect(r.messages).toHaveLength(1);
+    expect(r.messages[0]).toMatchObject({ sender: 'Priya Sharma', content: 'Hello', kind: 'text' });
+    expect(r.messages[0].date).toEqual(new Date(2026, 11, 9, 20, 44, 52));
+    // Only dates up to the 12th: the app asks once whether 09/12 is 9 December or 12 September.
+    expect(r.ambiguous).toBe(true);
+    const later = parseChatText('[09/12/26, 20:44:52] Priya Sharma: Hello\n[15/12/26, 08:02:10] Rohan: Hi');
+    expect(later.ambiguous).toBe(false);
+    expect(later.dateOrder).toBe('DMY');
+    expect(chatNameFromFile('Arattai Chat - F Priya Sharma ECE.zip')).toBe('F Priya Sharma ECE');
+  });
+
   it('reads WhatsApp-style lines', () => {
     const r = parseChatText(['09/12/2026, 10:30 PM - Priya: hi', '09/12/2026, 10:31 PM - Rohan: hello'].join('\n'));
     expect(r.messages.map(m => [m.sender, m.content])).toEqual([['Priya', 'hi'], ['Rohan', 'hello']]);
