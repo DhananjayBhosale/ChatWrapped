@@ -15,8 +15,12 @@ const LINE =
   /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–]\s))?\]?(?:\s*[-–]\s+|\s+)/;
 
 // AM/PM written in the phone's language. Keys have dots and spaces removed.
-const NATIVE_AMPM: Record<string, 'a' | 'p'> = {
-  'मपू': 'a', 'मउ': 'p', // Marathi
+// 'a' = AM, 'p' = PM, 'n' = "at night" (after 6 it is PM, before it AM: रात्री १०:०० is 10 PM, रात्री १:०० is 1 AM).
+const NATIVE_AMPM: Record<string, 'a' | 'p' | 'n'> = {
+  'मपू': 'a', 'मउ': 'p', // Marathi (Android writes म.पू. / म.उ.)
+  // Times of day some phones write instead of AM/PM (Marathi, then Hindi).
+  'पहाटे': 'a', 'सकाळी': 'a', 'सकाळ': 'a', 'दुपारी': 'p', 'दुपार': 'p', 'संध्याकाळी': 'p', 'सायंकाळी': 'p', 'संध्याकाळ': 'p', 'रात्री': 'n', 'रात्र': 'n',
+  'सुबह': 'a', 'दोपहर': 'p', 'शाम': 'p', 'रात': 'n',
   'पूर्वाह्न': 'a', 'अपराह्न': 'p', // Hindi, Nepali
   'ಪೂರ್ವಾಹ್ನ': 'a', 'ಅಪರಾಹ್ನ': 'p', // Kannada
   'ਪੂਦੁ': 'a', 'ਬਾਦੁ': 'p', // Punjabi
@@ -94,7 +98,7 @@ const buildDate = (r: Raw, order: DateOrder): Date | null => {
   else [day, month, year] = [r.a, r.b, r.c];
   if (year < 100) year += 2000;
   let h = r.h;
-  if (r.ap) h = (h % 12) + (r.ap === 'p' ? 12 : 0);
+  if (r.ap) h = (h % 12) + (r.ap === 'p' || (r.ap === 'n' && h % 12 >= 6) ? 12 : 0);
   const d = new Date(year, month - 1, day, h, r.mi, r.s);
   // Refuse dates that roll over (31/02 would otherwise become 3 March).
   if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || h > 23 || r.mi > 59) return null;

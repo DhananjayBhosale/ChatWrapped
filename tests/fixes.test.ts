@@ -98,3 +98,38 @@ describe('N4: the year-on-year change compares like with like', () => {
     expect(a.vsLastYear).toBe(0);
   });
 });
+
+describe('S1: likely Marathi export forms (no real Marathi export seen yet, so these are defensive)', () => {
+  const one = (line: string) => parseChatText(line).messages[0];
+  const hm = (line: string) => { const m = one(line); return m && [m.sender, m.date.getHours(), m.date.getMinutes()]; };
+  it('reads Android lines with म.उ. / म.पू., with a normal or a narrow no-break space, or a space inside', () => {
+    expect(hm('२५/१२/२५, ९:०५ म.उ. - आशा: नमस्कार')).toEqual(['आशा', 21, 5]);
+    expect(hm('२५/१२/२५, ९:०५ म.पू. - आशा: नमस्कार')).toEqual(['आशा', 9, 5]);
+    expect(hm('२५/१२/२५, १२:३० म. उ. - आशा: जेवण झालं?')).toEqual(['आशा', 12, 30]);
+    expect(hm('२५/१२/२५, १२:१० म.पू. - आशा: झोप')).toEqual(['आशा', 0, 10]);
+  });
+  it('reads iPhone lines in brackets with seconds', () => {
+    const m = one('[२५/१२/२५, ९:०५:१२ म.उ.] आशा: नमस्कार');
+    expect([m.sender, m.date.getHours(), m.date.getSeconds(), m.content]).toEqual(['आशा', 21, 12, 'नमस्कार']);
+  });
+  it('reads 24-hour times and four-digit years in Devanagari digits', () => {
+    expect(hm('२५/१२/२०२५, २१:०५ - आशा: hi')).toEqual(['आशा', 21, 5]);
+    expect(one('२५/१२/२०२५, २१:०५ - आशा: hi').date.getFullYear()).toBe(2025);
+  });
+  it('reads times of day written as words (सकाळी, दुपारी, संध्याकाळी, रात्री)', () => {
+    expect(hm('२५/१२/२५, ९:०५ सकाळी - आशा: hi')).toEqual(['आशा', 9, 5]);
+    expect(hm('२५/१२/२५, १२:३० दुपारी - आशा: hi')).toEqual(['आशा', 12, 30]);
+    expect(hm('२५/१२/२५, ६:१५ संध्याकाळी - आशा: hi')).toEqual(['आशा', 18, 15]);
+    expect(hm('२५/१२/२५, १०:०० रात्री - आशा: hi')).toEqual(['आशा', 22, 0]);
+    expect(hm('२५/१२/२५, १:०० रात्री - आशा: hi')).toEqual(['आशा', 1, 0]);
+  });
+  it('keeps a multi-line Marathi message together and skips the encryption notice', () => {
+    const r = parseChatText([
+      '२५/१२/२५, ९:०० म.पू. - संदेश आणि कॉल एंड-टू-एंड एनक्रिप्ट केलेले आहेत.',
+      '२५/१२/२५, ९:०५ म.पू. - आशा: पहिली ओळ',
+      'दुसरी ओळ',
+      '२५/१२/२५, ९:०६ म.पू. - रवी: ठीक आहे',
+    ].join('\n'));
+    expect(r.messages.map(m => [m.sender, m.content])).toEqual([['आशा', 'पहिली ओळ\nदुसरी ओळ'], ['रवी', 'ठीक आहे']]);
+  });
+});
