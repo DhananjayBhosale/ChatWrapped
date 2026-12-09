@@ -1,551 +1,219 @@
-import { Message, AnalysisResult, UserStat, ParseResult } from '../types';
+// Reads a WhatsApp chat export (.txt) into messages.
+// Everything here runs on the user's device; nothing is sent anywhere.
+//
+// Handles Android ("12/03/26, 10:30 pm - Name: text") and iPhone
+// ("[12/03/26, 10:30:15 PM] Name: text") exports, 12 and 24 hour clocks,
+// day/month, month/day and year-first dates, multi-line messages,
+// group notices, media, deleted and edited messages.
 
-// -----------------------------------------------------------------------------
-// CONSTANTS & REGEX
-// -----------------------------------------------------------------------------
+import type { DateOrder, MediaKind, Message, ParseResult } from '../types';
 
-// Regex to identify if a line *starts* with a timestamp.
-// Supports:
-// - DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD
-// - 12hr and 24hr times
-// - Separators: / . -
-// - Brackets [] (iOS) or " - " (Android)
-// - Optional seconds
-// - Optional AM/PM case insensitive
-// 
-// Capture Groups:
-// 1. Date
-// 2. Time
-const TIMESTAMP_PATTERN = /^\[?(\d{1,4}[-./]\d{1,2}[-./]\d{2,4})[,.]?\s+(\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s?[a-zA-Z]{1,2})?)\]?(?:\s-\s)?/;
+// Start of a message line: date, time, optional AM/PM, then " - " (Android) or "] " (iPhone).
+// Group 8 is an AM/PM word written in another script (Marathi "म.उ.", Punjabi "ਬਾ.ਦੁ." …), only accepted
+// right before the " - " or "]" that ends the date part, so it is never glued onto the sender's name.
+const LINE =
+  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–]\s))?\]?(?:\s*[-–]\s+|\s+)/;
 
-// Emoji Regex for stats
-const EMOJI_REGEX = /\p{Emoji_Presentation}/gu;
+// AM/PM written in the phone's language. Keys have dots and spaces removed.
+// 'a' = AM, 'p' = PM, 'n' = "at night" (after 6 it is PM, before it AM: रात्री १०:०० is 10 PM, रात्री १:०० is 1 AM).
+const NATIVE_AMPM: Record<string, 'a' | 'p' | 'n'> = {
+  'मपू': 'a', 'मउ': 'p', // Marathi (Android writes म.पू. / म.उ.)
+  // Times of day some phones write instead of AM/PM (Marathi, then Hindi).
+  'पहाटे': 'a', 'सकाळी': 'a', 'सकाळ': 'a', 'दुपारी': 'p', 'दुपार': 'p', 'संध्याकाळी': 'p', 'सायंकाळी': 'p', 'संध्याकाळ': 'p', 'रात्री': 'n', 'रात्र': 'n',
+  'सुबह': 'a', 'दोपहर': 'p', 'शाम': 'p', 'रात': 'n',
+  'पूर्वाह्न': 'a', 'अपराह्न': 'p', // Hindi, Nepali
+  'ಪೂರ್ವಾಹ್ನ': 'a', 'ಅಪರಾಹ್ನ': 'p', // Kannada
+  'ਪੂਦੁ': 'a', 'ਬਾਦੁ': 'p', // Punjabi
+  'পূর্বাহ্ণ': 'a', 'অপরাহ্ণ': 'p', // Bengali
+  'முற்பகல்': 'a', 'பிற்பகல்': 'p', // Tamil
+  'పూర్వాహ్నం': 'a', 'అపరాహ్నం': 'p', // Telugu
+  'ص': 'a', 'م': 'p', // Arabic
+  'قبلدوپہر': 'a', 'بعددوپہر': 'p', // Urdu
+  'قظ': 'a', 'بظ': 'p', // Persian
+};
+const ampmKey = (s: string) => s.replace(/[.\s\u200c\u200d]/g, '');
 
-// Common Stop Words (English default, can be expanded but kept minimal for performance)
-const STOP_WORDS = new Set([
-  'the','be','to','of','and','a','in','that','have','i','it','for','not','on','with','he','as','you','do','at','this','but','his','by','from','they','we','say','her','she','or','an','will','my','one','all','would','there','their','what','so','up','out','if','about','who','get','which','go','me','when','make','can','like','time','no','just','him','know','take','people','into','year','your','good','some','could','them','see','other','than','then','now','look','only','come','its','over','think','also','back','after','use','two','how','our','work','first','well','way','even','new','want','because','any','these','give','day','most','us', 'is', 'are', 'was', 'were', 'has', 'had', 'been', 'ok', 'okay', 'lol', 'haha', 'haha', 'haha', 'yeah', 'yes', 'hey', 'hi', 'hello', 'omg', 'did', 'done', 'too', 'very', 'much', 'really', 'got', 'don', 'dont', 'didnt', 'can', 'cant', 'cannot', 'pm', 'am', 'omitted',
-  // Added based on feedback to clean up stats
-  'message', 'deleted', 'delete', 'edited', 'edit'
-]);
-
-// Basic Media Phrases (English/Generic) + Angle Bracket Check in Logic
-const MEDIA_PHRASES_BASE = [
-  'image omitted', 'video omitted', 'audio omitted', 'sticker omitted', 
-  'gif omitted', 'media omitted', 'contact card omitted', 'document omitted',
-  'null'
-];
-
-// Colors for users
-const COLORS = [
-  '#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b', '#10b981', '#f43f5e', 
-  '#3b82f6', '#a855f7', '#eab308', '#14b8a6', '#6366f1', '#ef4444'
-];
-
-// -----------------------------------------------------------------------------
-// HELPER FUNCTIONS
-// -----------------------------------------------------------------------------
-
-/**
- * Normalizes date string to a JS Date object.
- * Attempts to infer DD/MM vs MM/DD based on values > 12.
- * Defaults to DD/MM/YYYY (World) if ambiguous, unless navigator says US.
- */
-const parseDate = (dateStr: string, timeStr: string, dateFormat: 'DMY' | 'MDY' | 'YMD'): Date | null => {
-  try {
-    let day: number, month: number, year: number;
-    
-    // Normalize separators to slash
-    const parts = dateStr.replace(/[-.]/g, '/').split('/').map(Number);
-    
-    if (dateFormat === 'YMD') {
-      [year, month, day] = parts;
-    } else if (dateFormat === 'MDY') {
-      [month, day, year] = parts;
-    } else {
-      [day, month, year] = parts;
-    }
-
-    // Handle 2-digit years (assume 20xx)
-    if (year < 100) year += 2000;
-
-    // Parse Time
-    // Handle "10.30" vs "10:30"
-    const timeParts = timeStr.replace('.', ':').split(/[:\s]/);
-    let hours = Number(timeParts[0]);
-    const minutes = Number(timeParts[1]);
-    
-    // Handle AM/PM
-    const lowerTime = timeStr.toLowerCase();
-    const isPM = lowerTime.includes('pm') || lowerTime.includes('p.m');
-    const isAM = lowerTime.includes('am') || lowerTime.includes('a.m');
-
-    if (isPM && hours < 12) hours += 12;
-    if (isAM && hours === 12) hours = 0;
-
-    const date = new Date(year, month - 1, day, hours, minutes);
-    return isNaN(date.getTime()) ? null : date;
-
-  } catch (e) {
-    return null;
-  }
+// Phones set to Marathi, Bengali, Nepali, Arabic… write dates with their own digits ("२५/१२/२५, ९:०५").
+const DIGIT_ZEROS = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090, 0x17e0, 0x1810, 0xff10];
+const asciiDigit = (ch: string): string => {
+  const cp = ch.charCodeAt(0);
+  for (const z of DIGIT_ZEROS) if (cp >= z && cp <= z + 9) return String(cp - z);
+  return ch;
+};
+/** Turns other digit sets into 0-9 at the start of a line. Keeps the length, so offsets still match the original line. */
+const asciiHead = (line: string): string => {
+  // A date line starts with a digit (or "[" then a digit). Only look further when that digit isn't 0-9.
+  if (line.charCodeAt(line.charCodeAt(0) === 91 ? 1 : 0) < 0x80) return line;
+  return line.slice(0, 40).replace(/\p{Nd}/gu, asciiDigit) + line.slice(40);
 };
 
-/**
- * Scans a sample of lines to detect the date format (DD/MM vs MM/DD).
- */
-const detectDateFormat = (lines: string[]): 'DMY' | 'MDY' | 'YMD' => {
-  let maxFirst = 0;
-  let maxSecond = 0;
-  let isYMD = false;
+// Invisible direction marks and isolates WhatsApp puts around names and notices.
+const MARKS = /[‎‏‪-‮⁦-⁩﻿]/g;
 
-  for (const line of lines.slice(0, 50)) { // Scan first 50 lines
-    const match = line.match(TIMESTAMP_PATTERN);
-    if (match) {
-      const datePart = match[1];
-      const parts = datePart.split(/[-./]/).map(Number);
-      
-      if (parts[0] > 1000) {
-         isYMD = true; 
-         break;
-      }
+const EDITED = /\s*<?‎?This message was edited>?\s*$/i;
+const DELETED = /^(this message was deleted\.?|you deleted this message\.?|this message was deleted by (an )?admin\b.*|waiting for this message.*)$/i;
 
-      if (parts[0] > maxFirst) maxFirst = parts[0];
-      if (parts[1] > maxSecond) maxSecond = parts[1];
-    }
-  }
+// Group notices that slip through with a colon inside quotes ("X changed the subject from "a: b"…").
+// Only that exact shape: a notice verb, then an opening quote. A contact saved as Ravi "RK" Kumar
+// or "Sharma ji left wing" is a person, not a notice.
+const NOTICE_SENDER = /\s(changed|created|renamed)\s[^"“”]*["“”]/i;
 
-  if (isYMD) return 'YMD';
-  
-  // If first part > 12, it MUST be days -> DMY
-  if (maxFirst > 12) return 'DMY';
-  
-  // If second part > 12, it MUST be days -> MDY
-  if (maxSecond > 12) return 'MDY';
-
-  // If ambiguous (both <= 12), use navigator locale or default to DMY (global standard)
-  const userLocale = navigator.language || 'en-GB';
-  return userLocale.startsWith('en-US') ? 'MDY' : 'DMY';
+const EXT: Record<string, MediaKind> = {
+  jpg: 'photo', jpeg: 'photo', png: 'photo', heic: 'photo',
+  webp: 'sticker',
+  mp4: 'video', mov: 'video', '3gp': 'video', mkv: 'video',
+  opus: 'voice', ogg: 'voice', m4a: 'voice', aac: 'voice', mp3: 'voice', amr: 'voice',
+  gif: 'gif',
+  pdf: 'document', doc: 'document', docx: 'document', xls: 'document', xlsx: 'document', ppt: 'document', pptx: 'document', txt: 'document', zip: 'document', apk: 'document',
+  vcf: 'contact',
 };
 
-// -----------------------------------------------------------------------------
-// MAIN PARSER
-// -----------------------------------------------------------------------------
-
-export const parseChatFile = async (file: File): Promise<ParseResult> => {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-
-    reader.onload = (event) => {
-      const text = event.target?.result as string;
-      if (!text) {
-        resolve({ messages: [], status: 'error', error: 'File is empty' });
-        return;
-      }
-
-      // Remove LTR/RTL marks and split
-      const cleanText = text.replace(/[\u200e\u200f]/g, "");
-      const lines = cleanText.split(/\r?\n/);
-
-      const messages: Message[] = [];
-      const dateFormat = detectDateFormat(lines);
-      
-      let lastMessage: Message | null = null;
-
-      for (const line of lines) {
-        const match = line.match(TIMESTAMP_PATTERN);
-
-        if (match) {
-          // It's a new message (or system message)
-          const dateStr = match[1];
-          const timeStr = match[2];
-          const remainder = line.substring(match[0].length);
-
-          const date = parseDate(dateStr, timeStr, dateFormat);
-
-          if (date) {
-            // Check for Sender
-            // Looking for first colon after the timestamp
-            // Standard: "Sender: Message"
-            const firstColonIndex = remainder.indexOf(':');
-
-            if (firstColonIndex !== -1) {
-              // Found a sender
-              const sender = remainder.substring(0, firstColonIndex).trim();
-              const content = remainder.substring(firstColonIndex + 1).trim();
-
-              const newMessage: Message = { date, sender, content };
-              messages.push(newMessage);
-              lastMessage = newMessage;
-            } else {
-              lastMessage = null;
-            }
-          }
-        } else {
-          // No timestamp -> Multiline message
-          // Append to last valid message
-          if (lastMessage) {
-            lastMessage.content += `\n${line}`;
-          }
-        }
-      }
-
-      resolve({ messages, status: 'success' });
-    };
-
-    reader.onerror = () => resolve({ messages: [], status: 'error', error: 'Failed to read file' });
-    reader.readAsText(file);
-  });
+/** What kind of media a message is, or null for a normal text message. */
+export const mediaKind = (content: string): MediaKind | null => {
+  const c = content.trim();
+  if (/^<media omitted>$/i.test(c) || c === 'null' || /^<.+ omitted>$/i.test(c)) return 'media';
+  // The whole message, or (iPhone documents) "Report.pdf • 3 pages document omitted". Not a sentence that ends in it.
+  const omitted = c.match(/^(image|photo|video|audio|sticker|gif|document|contact card)\s+omitted$/i) || c.match(/•.*\s(document)\s+omitted$/i);
+  if (omitted) {
+    const k = omitted[1].toLowerCase();
+    return k === 'image' ? 'photo' : k === 'audio' ? 'voice' : k === 'contact card' ? 'contact' : (k as MediaKind);
+  }
+  const att = c.match(/<attached:\s*[^>]*?\.(\w+)>$/i) || c.match(/\.(\w{2,4})\s+\(file attached\)/i);
+  if (att) return EXT[att[1].toLowerCase()] || 'document';
+  if (/^location:\s*https?:\/\//i.test(c) || /^live location shared$/i.test(c)) return 'location';
+  if (/^(view once (photo|video|voice message)|this message was sent with view once)/i.test(c)) return 'media';
+  return null;
 };
 
-export const analyzeMessages = (messages: Message[], yearFilter?: number): AnalysisResult => {
-  const filteredMessages = yearFilter 
-    ? messages.filter(m => m.date.getFullYear() === yearFilter)
-    : messages;
+interface Raw {
+  a: number; b: number; c: number;
+  h: number; mi: number; s: number; ap: string | undefined;
+  sender: string; content: string;
+}
 
-  if (filteredMessages.length === 0) {
-    return {
-      totalMessages: 0,
-      messages: [],
-      dateRange: { start: new Date(), end: new Date() },
-      users: [],
-      activeUsersCount: 0,
-      longestStreak: 0,
-      mostActiveDate: { date: '', count: 0 },
-      busiestHour: 0,
-      topStarter: '',
-      timeline: [],
-      hourlyHeatmap: [],
-      yearOptions: [],
-      rapidFire: { maxInMinute: 0, maxInHour: 0, maxInDay: 0 },
-      dayNightSplit: { day: 0, night: 0 },
-      wordOccurrences: {},
-      dayOfWeekStats: [0,0,0,0,0,0,0],
-      longestMessage: { content: '', sender: '', date: new Date(), wordCount: 0 },
-      burstStats: { count: 0, maxBurst: 0 },
-      mostRepeatedPhrase: null,
-      silenceBreaker: { name: '', maxSilenceHours: 0 },
-      silenceBreakCounts: {}
-    };
-  }
+const buildDate = (r: Raw, order: DateOrder): Date | null => {
+  let day: number, month: number, year: number;
+  if (order === 'YMD') [year, month, day] = [r.a, r.b, r.c];
+  else if (order === 'MDY') [month, day, year] = [r.a, r.b, r.c];
+  else [day, month, year] = [r.a, r.b, r.c];
+  if (year < 100) year += 2000;
+  let h = r.h;
+  if (r.ap) h = (h % 12) + (r.ap === 'p' || (r.ap === 'n' && h % 12 >= 6) ? 12 : 0);
+  const d = new Date(year, month - 1, day, h, r.mi, r.s);
+  // Refuse dates that roll over (31/02 would otherwise become 3 March).
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || h > 23 || r.mi > 59) return null;
+  return d;
+};
 
-  // Structures
-  const userMap = new Map<string, { 
-    count: number; 
-    words: number; 
-    emojis: Map<string, number>;
-    wordFreq: Map<string, number>;
-    replyTimes: number[];
-    morningCount: number;
-    nightCount: number;
-    byeCount: number;
-    textOnlyCount: number;
-    emojiMsgCount: number;
-    mediaMessageCount: number; 
-    shortMessageCount: number;
-    longMessageCount: number;
-    oneSidedCount: number;
-  }>();
-
-  const hourlyCounts = new Array(24).fill(0);
-  const dayOfWeekCounts = new Array(7).fill(0); // 0=Sun
-  const msgsPerMinute = new Map<string, number>();
-  const msgsPerHourSpecific = new Map<string, number>();
-  const dailyTotalCounts = new Map<string, number>();
-  const dailyBreakdown = new Map<string, Map<string, number>>();
-  const startersMap = new Map<string, number>();
-  const wordGlobalMap: Record<string, Record<string, number>> = {};
-  const phraseMap = new Map<string, { count: number; users: Map<string, number> }>();
-  
-  // Stats vars
-  let lastMsgTime = 0;
-  let lastSender = '';
-  let dayCount = 0;
-  let nightCount = 0;
-  let maxSilenceTime = 0;
-  let currentBurst = 0;
-  let maxBurst = 0;
-  let burstCount = 0;
-
-  let longestMsg = { content: '', sender: '', date: new Date(0), wordCount: 0 };
-
-  // Helpers (Heuristics for common languages, simplified)
-  const GM_REGEX = /\b(gm|good\s*morn|morning|mrng|bonjour|buenos\s*dias|guten\s*morgen)\b/i;
-  const GN_REGEX = /\b(gn|good\s*night|night|nite|bonne\s*nuit|buenas\s*noches|gute\s*nacht)\b/i;
-  const BYE_REGEX = /\b(bye|byee|tata|cya|see\s*ya|au\s*revoir|adios|tschuss)\b/i;
-
-  filteredMessages.forEach((msg, index) => {
-    // Initialize User
-    if (!userMap.has(msg.sender)) {
-      userMap.set(msg.sender, { 
-        count: 0, words: 0, emojis: new Map(), wordFreq: new Map(),
-        replyTimes: [], morningCount: 0, nightCount: 0, byeCount: 0,
-        textOnlyCount: 0, emojiMsgCount: 0, mediaMessageCount: 0,
-        shortMessageCount: 0, longMessageCount: 0, oneSidedCount: 0
-      });
+/** Picks day/month vs month/day by looking at every date, not just the first few. */
+export const detectDateOrder = (raws: Raw[], preferred: DateOrder = 'DMY'): { order: DateOrder; ambiguous: boolean } => {
+  if (raws.length === 0) return { order: preferred, ambiguous: false };
+  if (raws.some(r => r.a > 31)) return { order: 'YMD', ambiguous: false };
+  const dmyOk = raws.every(r => r.b <= 12 && r.a >= 1 && r.b >= 1);
+  const mdyOk = raws.every(r => r.a <= 12 && r.a >= 1 && r.b >= 1);
+  if (dmyOk && !mdyOk) return { order: 'DMY', ambiguous: false };
+  if (mdyOk && !dmyOk) return { order: 'MDY', ambiguous: false };
+  if (!dmyOk && !mdyOk) return { order: preferred, ambiguous: false };
+  // Both readings are possible: the right one keeps messages in time order.
+  const backwards = (order: DateOrder) => {
+    let n = 0, prev = -Infinity;
+    for (const r of raws) {
+      const d = buildDate(r, order);
+      if (!d) { n++; continue; }
+      const t = d.getTime();
+      if (t < prev - 60_000) n++;
+      prev = t;
     }
-    const uStat = userMap.get(msg.sender)!;
-    const msgTime = msg.date.getTime();
-
-    // Basic Stats
-    uStat.count++;
-    
-    // Check for Media & Ignored System Messages
-    const contentTrimmed = msg.content.trim();
-    const lowerContent = contentTrimmed.toLowerCase();
-
-    // International Rule: ANY line wrapped in < > is media/system
-    const isAngleBracketMedia = /^<.+>$/.test(contentTrimmed);
-    const isStandardMedia = MEDIA_PHRASES_BASE.some(phrase => lowerContent.includes(phrase));
-    const isMedia = isAngleBracketMedia || isStandardMedia;
-
-    // Check for "Deleted Message" or "Edited Message" variations to exclude from Signature Words/Repeated Phrases
-    const isSystemMsg = 
-        lowerContent.includes('this message was deleted') || 
-        lowerContent.includes('you deleted this message') ||
-        lowerContent === 'this message was delete' || 
-        lowerContent === 'this message' ||
-        lowerContent.includes('this message was edited') ||
-        lowerContent.includes('was edited');
-
-    if (isMedia) {
-      uStat.mediaMessageCount++;
-      // Skip word analysis for media
-    } else if (isSystemMsg) {
-      // Skip word analysis for system deletion/edit messages to avoid polluting stats
-      // We still count them in total messages (uStat.count already incremented)
-      // but they contribute 0 words.
-    } else {
-      // Regular Text Analysis
-      // Split by whitespace (basic unicode support)
-      const tokens = msg.content.trim().split(/\s+/).filter(t => t.length > 0);
-      const wordCount = tokens.length;
-      uStat.words += wordCount;
-
-      // Longest Message
-      if (wordCount > longestMsg.wordCount) {
-        longestMsg = { content: msg.content, sender: msg.sender, date: msg.date, wordCount };
-      }
-
-      // Length Classification
-      if (wordCount <= 3) uStat.shortMessageCount++;
-      if (wordCount >= 12) uStat.longMessageCount++;
-
-      // Emoji Analysis
-      const emojiMatches = msg.content.match(EMOJI_REGEX);
-      if (emojiMatches) {
-        uStat.emojiMsgCount++;
-        emojiMatches.forEach(e => uStat.emojis.set(e, (uStat.emojis.get(e) || 0) + 1));
-      } else {
-        uStat.textOnlyCount++;
-      }
-
-      // Word & Phrase Analysis
-      const cleanContent = msg.content.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ''); 
-      const words = cleanContent.split(/\s+/).filter(w => w.length > 0);
-      
-      if (words.length > 0) {
-        // Words
-        words.forEach(w => {
-          // Standard CJK Unicode range: \u4E00-\u9FFF
-          if ((w.length > 2 || /[\u4E00-\u9FFF]/.test(w)) && !STOP_WORDS.has(w)) {
-            uStat.wordFreq.set(w, (uStat.wordFreq.get(w) || 0) + 1);
-            if (!wordGlobalMap[w]) wordGlobalMap[w] = {};
-            wordGlobalMap[w][msg.sender] = (wordGlobalMap[w][msg.sender] || 0) + 1;
-          }
-        });
-
-        // Bigram Phrases (2 words)
-        for (let i = 0; i < words.length - 1; i++) {
-            const w1 = words[i];
-            const w2 = words[i+1];
-            if (!STOP_WORDS.has(w1) || !STOP_WORDS.has(w2)) {
-                const phrase = `${w1} ${w2}`;
-                if (!phraseMap.has(phrase)) {
-                    phraseMap.set(phrase, { count: 0, users: new Map() });
-                }
-                const pEntry = phraseMap.get(phrase)!;
-                pEntry.count++;
-                pEntry.users.set(msg.sender, (pEntry.users.get(msg.sender) || 0) + 1);
-            }
-        }
-      }
-
-      // Specific Phrase Detection
-      if (GM_REGEX.test(msg.content)) uStat.morningCount++;
-      if (GN_REGEX.test(msg.content)) uStat.nightCount++;
-      if (BYE_REGEX.test(msg.content)) uStat.byeCount++;
-    }
-
-    // Burst Detection
-    if (index > 0) {
-        const timeDiff = msgTime - lastMsgTime;
-        if (timeDiff < 60000) { // < 1 minute
-            currentBurst++;
-        } else {
-            if (currentBurst > 5) {
-                burstCount++;
-                if (currentBurst > maxBurst) maxBurst = currentBurst;
-            }
-            currentBurst = 1;
-        }
-    } else {
-        currentBurst = 1;
-    }
-
-    // Reply Time Logic
-    if (lastSender && lastSender !== msg.sender) {
-      const diffMinutes = (msgTime - lastMsgTime) / (1000 * 60);
-      if (diffMinutes < 360) { // Only count replies within 6 hours
-        uStat.replyTimes.push(diffMinutes);
-      }
-    }
-
-    // Initiator / Silence Breaker Logic (Gap > 6 hours)
-    if (index === 0 || (msgTime - lastMsgTime > 6 * 60 * 60 * 1000)) {
-      startersMap.set(msg.sender, (startersMap.get(msg.sender) || 0) + 1);
-      
-      if (index > 0) {
-          const silenceHours = (msgTime - lastMsgTime) / (1000 * 60 * 60);
-          if (silenceHours > maxSilenceTime) maxSilenceTime = silenceHours;
-      }
-    }
-
-    // Time Stats
-    const hour = msg.date.getHours();
-    hourlyCounts[hour]++;
-    dayOfWeekCounts[msg.date.getDay()]++;
-    if (hour >= 6 && hour < 18) dayCount++; else nightCount++;
-
-    const isoString = msg.date.toISOString();
-    const dateKey = isoString.split('T')[0];
-    const hourKey = isoString.substring(0, 13);
-    const minKey = isoString.substring(0, 16);
-
-    dailyTotalCounts.set(dateKey, (dailyTotalCounts.get(dateKey) || 0) + 1);
-    msgsPerHourSpecific.set(hourKey, (msgsPerHourSpecific.get(hourKey) || 0) + 1);
-    msgsPerMinute.set(minKey, (msgsPerMinute.get(minKey) || 0) + 1);
-
-    if (!dailyBreakdown.has(dateKey)) dailyBreakdown.set(dateKey, new Map());
-    dailyBreakdown.get(dateKey)!.set(msg.sender, (dailyBreakdown.get(dateKey)!.get(msg.sender) || 0) + 1);
-
-    lastMsgTime = msgTime;
-    lastSender = msg.sender;
-  });
-
-  // Calculate One-Sided Days
-  dailyBreakdown.forEach((userCounts, _date) => {
-    const totalDay = Array.from(userCounts.values()).reduce((a, b) => a + b, 0);
-    if (totalDay > 10) { 
-      userCounts.forEach((count, user) => {
-        if ((count / totalDay) > 0.75) {
-          if (userMap.has(user)) {
-            userMap.get(user)!.oneSidedCount++;
-          }
-        }
-      });
-    }
-  });
-
-  // Find Top Phrase
-  let topPhrase = null;
-  let maxPhraseCount = 0;
-  phraseMap.forEach((data, phrase) => {
-      if (data.count > maxPhraseCount && data.count > 3) {
-          let topUser = '';
-          let maxUserCount = 0;
-          data.users.forEach((c, u) => { if(c > maxUserCount) { maxUserCount = c; topUser = u; }});
-          
-          maxPhraseCount = data.count;
-          topPhrase = { phrase, count: data.count, topUser };
-      }
-  });
-
-  // Calculate Maxima
-  let maxDaily = 0;
-  let activeDate = '';
-  dailyTotalCounts.forEach((count, date) => {
-    if (count > maxDaily) { maxDaily = count; activeDate = date; }
-  });
-
-  let maxInMinute = 0;
-  msgsPerMinute.forEach(c => { if (c > maxInMinute) maxInMinute = c; });
-  let maxInHour = 0;
-  msgsPerHourSpecific.forEach(c => { if (c > maxInHour) maxInHour = c; });
-  let busiestHourIndex = 0;
-  let maxHourly = 0;
-  hourlyCounts.forEach((c, i) => { if (c > maxHourly) { maxHourly = c; busiestHourIndex = i; }});
-
-  // Finalize Users
-  const sortedUserNames = Array.from(userMap.keys()).sort((a, b) => userMap.get(b)!.count - userMap.get(a)!.count);
-
-  const users: UserStat[] = sortedUserNames.map((name, index) => {
-    const stats = userMap.get(name)!;
-    const sortedEmojis = Array.from(stats.emojis.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([char, count]) => ({ char, count }));
-    const sortedWords = Array.from(stats.wordFreq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([word, count]) => ({ word, count }));
-    
-    const avgReply = stats.replyTimes.length > 0 
-      ? stats.replyTimes.reduce((a, b) => a + b, 0) / stats.replyTimes.length 
-      : 0;
-
-    return {
-      name,
-      messageCount: stats.count,
-      wordCount: stats.words,
-      avgLength: stats.words > 0 ? Math.round(stats.words / (stats.count - stats.mediaMessageCount)) : 0, 
-      emojis: sortedEmojis,
-      color: COLORS[index % COLORS.length],
-      topWords: sortedWords,
-      avgReplyTimeMinutes: Math.round(avgReply),
-      morningCount: stats.morningCount,
-      nightCount: stats.nightCount,
-      byeCount: stats.byeCount,
-      textMessageCount: stats.textOnlyCount,
-      emojiMessageCount: stats.emojiMsgCount,
-      mediaMessageCount: stats.mediaMessageCount,
-      shortMessageCount: stats.shortMessageCount,
-      longMessageCount: stats.longMessageCount,
-      oneSidedConversationsCount: stats.oneSidedCount
-    };
-  });
-
-  // Streak
-  let currentStreak = 0, maxStreak = 0, prevDateStr = '';
-  Array.from(dailyTotalCounts.keys()).sort().forEach(dateStr => {
-    if (prevDateStr) {
-      const diff = Math.ceil(Math.abs(new Date(dateStr).getTime() - new Date(prevDateStr).getTime()) / (86400000));
-      if (diff <= 1.5) currentStreak++; else currentStreak = 1;
-    } else currentStreak = 1;
-    if (currentStreak > maxStreak) maxStreak = currentStreak;
-    prevDateStr = dateStr;
-  });
-
-  let topStarter = users[0]?.name || '-';
-  let maxStarts = -1;
-  startersMap.forEach((c, n) => { if (c > maxStarts) { maxStarts = c; topStarter = n; }});
-
-  const years = new Set(messages.map(m => m.date.getFullYear()));
-
-  return {
-    totalMessages: filteredMessages.length,
-    messages: filteredMessages, // Pass messages reference for advanced search
-    dateRange: { start: filteredMessages[0].date, end: filteredMessages[filteredMessages.length - 1].date },
-    users,
-    activeUsersCount: users.length,
-    longestStreak: maxStreak,
-    mostActiveDate: { date: activeDate, count: maxDaily },
-    busiestHour: busiestHourIndex,
-    topStarter,
-    timeline: [], // Not needed for story
-    hourlyHeatmap: hourlyCounts.map((count, hour) => ({ hour, count })),
-    yearOptions: Array.from(years).sort().reverse(),
-    rapidFire: { maxInMinute, maxInHour, maxInDay: maxDaily },
-    dayNightSplit: { day: dayCount, night: nightCount },
-    wordOccurrences: wordGlobalMap,
-    dayOfWeekStats: dayOfWeekCounts,
-    longestMessage: longestMsg,
-    burstStats: { count: burstCount, maxBurst },
-    mostRepeatedPhrase: topPhrase,
-    silenceBreaker: { name: topStarter, maxSilenceHours: Math.round(maxSilenceTime) },
-    silenceBreakCounts: Object.fromEntries(startersMap)
+    return n;
   };
+  const bd = backwards('DMY'), bm = backwards('MDY');
+  if (bd < bm) return { order: 'DMY', ambiguous: false };
+  if (bm < bd) return { order: 'MDY', ambiguous: false };
+  // Every date reads the same both ways (or there is no evidence at all).
+  const sameBothWays = raws.every(r => r.a === r.b);
+  return { order: preferred, ambiguous: !sameBothWays };
+};
+
+export interface ParseOptions {
+  /** Force a date order (after asking the user). */
+  dateOrder?: DateOrder;
+  /** Called now and then with 0..1 while reading. */
+  onProgress?: (p: number) => void;
+}
+
+export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResult => {
+  const lines = text.split(/\r?\n/);
+  const raws: Raw[] = [];
+  let last: Raw | null = null;
+  let skipped = 0;
+  let unknownMarker: string | undefined;
+  let unknownLines = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    if (opts.onProgress && i % 20000 === 0) opts.onProgress(i / lines.length);
+    const line = lines[i].replace(/^[‎‏﻿]+/, '');
+    const m = LINE.exec(asciiHead(line));
+    if (!m) {
+      if (last && line.length) last.content += '\n' + line.replace(MARKS, '');
+      continue;
+    }
+    const rest = line.slice(m[0].length);
+    const sep = rest.indexOf(': ');
+    if (sep <= 0 || sep > 80) { last = null; skipped++; continue; } // a notice ("X added Y")
+    const sender = rest.slice(0, sep).replace(MARKS, '').replace(/^~\s*/, '').trim();
+    let content = rest.slice(sep + 2);
+    if (!sender || NOTICE_SENDER.test(sender)) { last = null; skipped++; continue; }
+
+    // iPhone marks notices, media and deletions with an invisible mark at the start.
+    if (/^[‎‏]/.test(content)) {
+      const clean = content.replace(MARKS, '').trim();
+      if (!mediaKind(clean) && !DELETED.test(clean) && !/^<attached:/i.test(clean)) { last = null; skipped++; continue; }
+    }
+    content = content.replace(MARKS, '');
+    let ap = m[7]?.toLowerCase();
+    if (m[8]) {
+      ap = NATIVE_AMPM[ampmKey(m[8])];
+      if (!ap) {
+        // A word we don't know where AM/PM would be. If most dated lines have one, the phone writes
+        // AM/PM in a language we can't read (reported below). If only a few do, they are text that
+        // happens to look like a date (a pasted log line): keep it with the message before.
+        unknownMarker ??= m[8]; unknownLines++;
+        if (last && line.length) last.content += '\n' + line.replace(MARKS, '');
+        continue;
+      }
+    }
+    last = {
+      a: +m[1], b: +m[2], c: +m[3], h: +m[4], mi: +m[5], s: m[6] ? +m[6] : 0,
+      ap, sender, content,
+    };
+    raws.push(last);
+  }
+
+  const { order, ambiguous } = opts.dateOrder
+    ? { order: opts.dateOrder, ambiguous: false }
+    : detectDateOrder(raws);
+
+  const messages: Message[] = [];
+  for (const r of raws) {
+    const date = buildDate(r, order);
+    if (!date) { skipped++; continue; }
+    let content = r.content.replace(EDITED, '').trim();
+    const edited = content.length !== r.content.trim().length;
+    const media = mediaKind(content);
+    if (media) messages.push({ date, sender: r.sender, content: '', kind: 'media', media });
+    else if (DELETED.test(content)) messages.push({ date, sender: r.sender, content: '', kind: 'deleted' });
+    else messages.push({ date, sender: r.sender, content, kind: 'text', ...(edited ? { edited } : {}) });
+  }
+  // Exports are in order, but be safe (and stable).
+  messages.sort((x, y) => x.date.getTime() - y.date.getTime());
+  opts.onProgress?.(1);
+  return { messages, dateOrder: order, ambiguous, skipped, lineCount: lines.length, ...(unknownMarker && unknownLines * 2 > unknownLines + raws.length ? { unknownTimeMarker: unknownMarker } : {}) };
+};
+
+/** "WhatsApp Chat with College Gang.txt" -> "College Gang". */
+export const chatNameFromFile = (fileName: string): string | null => {
+  const base = fileName.replace(/\.(txt|zip)$/i, '').trim();
+  const m = base.match(/^WhatsApp Chat (?:with|-|–)\s*(.+)$/i);
+  if (m) return m[1].replace(/\s*\(\d+\)$/, '').trim() || null;
+  return null;
 };

@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Source of .github/social-preview.png (1280×640) and docs/readme/banner.png (1280×520, ?banner).
+     The phones show real screenshots of the sample chat from docs/readme/. -->
+<style>
+@font-face{font-family:B;src:url(../public/fonts/bricolage-grotesque-latin.woff2);font-weight:600 800}
+@font-face{font-family:O;src:url(../public/fonts/onest-latin.woff2);font-weight:400 700}
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:640px;overflow:hidden;background:#ff5a36;color:#141414;font-family:O,sans-serif;position:relative}
+.blob{position:absolute;width:560px;height:560px;border-radius:50%;background:#ffd84d;right:-90px;top:-200px}
+.sq{position:absolute;width:230px;height:230px;border-radius:42px;background:#141414;left:-120px;bottom:-150px;transform:rotate(-18deg)}
+.tx{position:absolute;left:76px;top:84px;width:540px}
+.logo{display:flex;align-items:center;gap:16px;font-family:B;font-weight:800;font-size:36px;letter-spacing:-.02em}
+.logo svg{width:58px;height:58px;filter:drop-shadow(4px 4px 0 #141414)}
+h1{font-family:B;font-weight:800;font-size:74px;line-height:.92;letter-spacing:-.045em;margin-top:44px}
+p{font-size:26px;font-weight:600;margin-top:24px;line-height:1.3}
+.pill{display:inline-flex;align-items:center;gap:10px;margin-top:30px;background:#141414;color:#f6f1e7;border-radius:999px;padding:13px 24px;font-size:24px;font-weight:700}
+.pill svg{width:22px;height:22px}
+.ph{position:absolute;width:212px;height:459px;border-radius:36px;background:#141414;padding:8px;box-shadow:12px 12px 0 rgba(20,20,20,.9)}
+.ph img{display:block;width:100%;height:100%;border-radius:29px;object-fit:cover;object-position:top}
+.p1{left:668px;top:120px;transform:rotate(-7deg)}
+.p2{left:858px;top:80px;transform:rotate(2deg);z-index:2}
+.p3{left:1050px;top:140px;transform:rotate(8deg);z-index:3}
+/* Banner: shorter, same composition */
+body.banner{height:520px}
+body.banner .tx{top:62px}
+body.banner h1{font-size:70px;margin-top:32px}
+body.banner p{font-size:25px;margin-top:18px}body.banner .pill{margin-top:24px}
+body.banner .sq{left:-150px;bottom:-180px}
+body.banner .p1{top:62px}body.banner .p2{top:30px}body.banner .p3{top:84px}
+</style></head><body>
+<div class="blob"></div><div class="sq"></div>
+<div class="tx">
+  <div class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#141414"/><path d="M15 22c0-5 4-9 9-9h16c5 0 9 4 9 9v12c0 5-4 9-9 9H29l-9 8v-8.6A9 9 0 0 1 15 34z" fill="#ff5a36"/><circle cx="25" cy="28" r="3" fill="#ffd84d"/><circle cx="32" cy="28" r="3" fill="#ffd84d"/><circle cx="39" cy="28" r="3" fill="#ffd84d"/></svg>ChatWrapped</div>
+  <h1>Your WhatsApp chat, wrapped.</h1>
+  <p>Streaks, busiest hours, top emojis and the ghost of the year, as a story you can share.</p>
+  <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Your chat never leaves your phone</span>
+</div>
+<div class="ph p1"><img src="../docs/readme/slide-tug.png" alt=""></div>
+<div class="ph p2"><img src="../docs/readme/slide-clock.png" alt=""></div>
+<div class="ph p3"><img src="../docs/readme/slide-ghost.png" alt=""></div>
+<script>if (location.search.includes('banner')) document.body.classList.add('banner');</script>
+</body></html>
