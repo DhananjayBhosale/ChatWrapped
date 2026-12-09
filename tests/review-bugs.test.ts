@@ -1,6 +1,6 @@
 // Reviewer's tests for PR #2: KNOWN BUGS. Every test here FAILS on 6ffc80d.
 // Each one states what a correct result looks like, so the implementer can fix the code and keep the test.
-// IDs (S1, S2 …) match the "Should fix" list in REVIEW.md.
+// IDs match REVIEW.md: S = "Should fix", N = "Nice to have".
 
 import { describe, expect, it } from 'vitest';
 import { parseChatText } from '../utils/parser';
@@ -63,7 +63,7 @@ describe('S4: ghost of the year blames the wrong person', () => {
   });
 });
 
-describe('S5: text handling in Indian scripts', () => {
+describe('N1: text handling in Indian scripts', () => {
   it('does not cut a Marathi word in two at a joiner (र्‍य)', () => {
     expect(tokenize('दर्‍या खोर्‍यात')).toEqual(['दर्‍या', 'खोर्‍यात']);
   });
@@ -72,14 +72,14 @@ describe('S5: text handling in Indian scripts', () => {
   });
 });
 
-describe('S6: a sentence that ends in "… video omitted" is counted as a video', () => {
+describe('N2: a sentence that ends in "… video omitted" is counted as a video', () => {
   it('keeps "why was the video omitted" as text', () => {
     const m = parseChatText('25/12/25, 9:05 pm - Asha: why was the video omitted').messages[0];
     expect(m.kind).toBe('text');
   });
 });
 
-describe('S7: admin deletions are read as ordinary text', () => {
+describe('N3: admin deletions are read as ordinary text (exact WhatsApp wording not verified)', () => {
   it('marks "This message was deleted by admin Ravi." as deleted', () => {
     const m = parseChatText('25/12/25, 9:05 pm - Asha: This message was deleted by admin Ravi.').messages[0];
     expect(m.kind).toBe('deleted');
