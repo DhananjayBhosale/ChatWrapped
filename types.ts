@@ -19,6 +19,8 @@ export interface ParseResult {
   ambiguous: boolean;
   skipped: number;
   lineCount: number;
+  /** An AM/PM word in a script we don't know yet. The times can't be read safely, so the app says so. */
+  unknownTimeMarker?: string;
 }
 
 export interface Count<T = string> { key: T; n: number }

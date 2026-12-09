@@ -8,6 +8,9 @@ export const COLORS = ['#ff5a36', '#2f5bff', '#16a34a', '#b45cf0', '#f59e0b', '#
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
+/** A message that ends a conversation: nobody owes an answer to it. */
+export const SIGN_OFF = /^(?:ok+|okay|k+|bye+|ok bye|chal(?:o)? bye|tata|ttyl|tc|take care|see (?:you|ya)|cya|gn+|good\s*night|shubh\s*ratri|thanks?|thank you|thx|ty|done|theek hai|thik hai|chalo|accha|achha|haan|hmm+|(?:ha){2,}|(?:he){2,}|lo+l|😂+|🤣+|👍|🙏)[\s.!,🙏👍😊🙂❤️😴🌙]*$/iu;
+
 /** Day key in the phone's own time (not UTC), so 1:30 AM stays on its own date. */
 export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -100,12 +103,16 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
   let laughTotal = 0, gmTotal = 0, gnTotal = 0;
   const mediaTotals: Partial<Record<MediaKind, number>> = {};
   let mediaTotal = 0;
-  let maxWait = 0;
 
   // People's names (from @mentions) are not anyone's signature word.
   const nameWords = new Set<string>();
   for (const m of msgs) for (const w of tokenize(m.sender)) nameWords.add(w);
 
+  // Left on read: when the other person's first message still waiting for an answer was sent.
+  // A sign-off ("gn", "ok bye", "haha") is not waiting for anything.
+  const signsOff = (m: Message) => m.kind === 'text' && SIGN_OFF.test(m.content.trim());
+  let waitingSince: number | null = null;
+  const longestWait = new Map<string, number>();
   msgs.forEach((m, i) => {
     const s = u(m.sender);
     s.messages++;
@@ -128,10 +135,12 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
           const k = [prev.sender, m.sender].sort().join('\u0000');
           pairReplies.set(k, (pairReplies.get(k) || 0) + 1);
         }
-        if (gap >= DAY) {
-          s.leftOnRead++; // the one who finally answers after a day had left it on read
-          if (gap > maxWait) maxWait = gap;
+        if (waitingSince !== null && t - waitingSince >= DAY) {
+          s.leftOnRead++;
+          const wait = t - waitingSince;
+          if (wait > (longestWait.get(m.sender) || 0)) longestWait.set(m.sender, wait);
         }
+        waitingSince = null;
       } else if (gap >= DAY) {
         s.doubleTexts++;
       }
@@ -140,6 +149,8 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     } else {
       s.starts++;
     }
+    if (signsOff(m)) waitingSince = null;
+    else if (waitingSince === null) waitingSince = t;
 
     if (m.kind === 'media') {
       const k = m.media || 'media';
@@ -255,7 +266,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     const [a, b] = userStats;
     const g = a.leftOnRead >= b.leftOnRead ? a : b;
     const o = g === a ? b : a;
-    if (g.leftOnRead >= 3) ghost = { name: g.name, other: o.name, count: g.leftOnRead, longestWaitHours: maxWait / HOUR };
+    if (g.leftOnRead >= 3) ghost = { name: g.name, other: o.name, count: g.leftOnRead, longestWaitHours: (longestWait.get(g.name) || 0) / HOUR };
   }
 
   const awards = isGroup ? groupAwards(userStats, pairReplies) : [];

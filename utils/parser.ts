@@ -9,17 +9,50 @@
 import type { DateOrder, MediaKind, Message, ParseResult } from '../types';
 
 // Start of a message line: date, time, optional AM/PM, then " - " (Android) or "] " (iPhone).
+// Group 8 is an AM/PM word written in another script (Marathi "म.उ.", Punjabi "ਬਾ.ਦੁ." …), only accepted
+// right before the " - " or "]" that ends the date part, so it is never glued onto the sender's name.
 const LINE =
-  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?)?\]?(?:\s*[-–]\s+|\s+)/;
+  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–]\s))?\]?(?:\s*[-–]\s+|\s+)/;
+
+// AM/PM written in the phone's language. Keys have dots and spaces removed.
+const NATIVE_AMPM: Record<string, 'a' | 'p'> = {
+  'मपू': 'a', 'मउ': 'p', // Marathi
+  'पूर्वाह्न': 'a', 'अपराह्न': 'p', // Hindi, Nepali
+  'ಪೂರ್ವಾಹ್ನ': 'a', 'ಅಪರಾಹ್ನ': 'p', // Kannada
+  'ਪੂਦੁ': 'a', 'ਬਾਦੁ': 'p', // Punjabi
+  'পূর্বাহ্ণ': 'a', 'অপরাহ্ণ': 'p', // Bengali
+  'முற்பகல்': 'a', 'பிற்பகல்': 'p', // Tamil
+  'పూర్వాహ్నం': 'a', 'అపరాహ్నం': 'p', // Telugu
+  'ص': 'a', 'م': 'p', // Arabic
+  'قبلدوپہر': 'a', 'بعددوپہر': 'p', // Urdu
+  'قظ': 'a', 'بظ': 'p', // Persian
+};
+const ampmKey = (s: string) => s.replace(/[.\s\u200c\u200d]/g, '');
+
+// Phones set to Marathi, Bengali, Nepali, Arabic… write dates with their own digits ("२५/१२/२५, ९:०५").
+const DIGIT_ZEROS = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090, 0x17e0, 0x1810, 0xff10];
+const asciiDigit = (ch: string): string => {
+  const cp = ch.charCodeAt(0);
+  for (const z of DIGIT_ZEROS) if (cp >= z && cp <= z + 9) return String(cp - z);
+  return ch;
+};
+/** Turns other digit sets into 0-9 at the start of a line. Keeps the length, so offsets still match the original line. */
+const asciiHead = (line: string): string => {
+  const head = line.slice(0, 40);
+  if (!/[^\x00-\x7f]/.test(head)) return line;
+  return head.replace(/\p{Nd}/gu, asciiDigit) + line.slice(40);
+};
 
 // Invisible direction marks and isolates WhatsApp puts around names and notices.
 const MARKS = /[‎‏‪-‮⁦-⁩﻿]/g;
 
 const EDITED = /\s*<?‎?This message was edited>?\s*$/i;
-const DELETED = /^(this message was deleted\.?|you deleted this message\.?|waiting for this message.*)$/i;
+const DELETED = /^(this message was deleted\.?|you deleted this message\.?|this message was deleted by (an )?admin\b.*|waiting for this message.*)$/i;
 
-// Group notices that slip through with a colon in them ("X changed the subject from "a: b"…").
-const NOTICE_SENDER = /["“”]|\s(changed|created|added|removed|left|joined|pinned|deleted|turned)\s/i;
+// Group notices that slip through with a colon inside quotes ("X changed the subject from "a: b"…").
+// Only that exact shape: a notice verb, then an opening quote. A contact saved as Ravi "RK" Kumar
+// or "Sharma ji left wing" is a person, not a notice.
+const NOTICE_SENDER = /\s(changed|created|renamed)\s[^"“”]*["“”]/i;
 
 const EXT: Record<string, MediaKind> = {
   jpg: 'photo', jpeg: 'photo', png: 'photo', heic: 'photo',
@@ -35,7 +68,8 @@ const EXT: Record<string, MediaKind> = {
 export const mediaKind = (content: string): MediaKind | null => {
   const c = content.trim();
   if (/^<media omitted>$/i.test(c) || c === 'null' || /^<.+ omitted>$/i.test(c)) return 'media';
-  const omitted = c.match(/(image|photo|video|audio|sticker|gif|document|contact card)\s+omitted$/i);
+  // The whole message, or (iPhone documents) "Report.pdf • 3 pages document omitted". Not a sentence that ends in it.
+  const omitted = c.match(/^(image|photo|video|audio|sticker|gif|document|contact card)\s+omitted$/i) || c.match(/•.*\s(document)\s+omitted$/i);
   if (omitted) {
     const k = omitted[1].toLowerCase();
     return k === 'image' ? 'photo' : k === 'audio' ? 'voice' : k === 'contact card' ? 'contact' : (k as MediaKind);
@@ -108,11 +142,12 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   const raws: Raw[] = [];
   let last: Raw | null = null;
   let skipped = 0;
+  let unknownMarker: string | undefined;
 
   for (let i = 0; i < lines.length; i++) {
     if (opts.onProgress && i % 20000 === 0) opts.onProgress(i / lines.length);
     const line = lines[i].replace(/^[‎‏﻿]+/, '');
-    const m = LINE.exec(line);
+    const m = LINE.exec(asciiHead(line));
     if (!m) {
       if (last && line.length) last.content += '\n' + line.replace(MARKS, '');
       continue;
@@ -130,9 +165,14 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
       if (!mediaKind(clean) && !DELETED.test(clean) && !/^<attached:/i.test(clean)) { last = null; skipped++; continue; }
     }
     content = content.replace(MARKS, '');
+    let ap = m[7]?.toLowerCase();
+    if (m[8]) {
+      ap = NATIVE_AMPM[ampmKey(m[8])];
+      if (!ap) { unknownMarker ??= m[8]; last = null; skipped++; continue; }
+    }
     last = {
       a: +m[1], b: +m[2], c: +m[3], h: +m[4], mi: +m[5], s: m[6] ? +m[6] : 0,
-      ap: m[7]?.toLowerCase(), sender, content,
+      ap, sender, content,
     };
     raws.push(last);
   }
@@ -155,7 +195,7 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   // Exports are in order, but be safe (and stable).
   messages.sort((x, y) => x.date.getTime() - y.date.getTime());
   opts.onProgress?.(1);
-  return { messages, dateOrder: order, ambiguous, skipped, lineCount: lines.length };
+  return { messages, dateOrder: order, ambiguous, skipped, lineCount: lines.length, ...(unknownMarker ? { unknownTimeMarker: unknownMarker } : {}) };
 };
 
 /** "WhatsApp Chat with College Gang.txt" -> "College Gang". */

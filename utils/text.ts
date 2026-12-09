@@ -21,15 +21,21 @@ bhut kitna kitni kitne itna itni utna jab tab jo jaisa waise aise vaise sahi mat
 const HINDI = `है हैं हो था थी थे क्या क्यों कैसे कैसा नहीं ना हाँ हां जी तो भी में मैं मुझे मेरा मेरी मेरे तुम तू तुझे तेरा आप हम वो वह यह ये
 का की के को से पर और या लेकिन कर करो किया रहा रही रहे गया गई गए अब फिर बस सब कुछ कोई एक इस उस जब तब जो भाई यार अच्छा ठीक`;
 
-export const STOP = new Set(`${EN} ${HINGLISH} ${HINDI}`.split(/\s+/).filter(Boolean));
+// Marathi, in Devanagari and typed in English letters.
+const MARATHI = `आहे आहेत आहोत आहेस नाही नको काय का कसा कशी कसे कुठे कधी केव्हा आणि पण मी तू तुम्ही आम्ही आपण मला तुला त्याला तिला
+माझा माझी माझे तुझा तुझी तुझे होय हो होता होती होते झाला झाली झाले ते ती तो हे हा ही आता मग तर ना च चा ची चे ला ने खूप एक बरं बर अरे अगं
+ahe aahe ahes aahes ahet nahi nai nako kay kasa kashi kase kuthe kadhi ani aani pan mi tu tumhi amhi aapan mala tula tyala tila majha mazha
+tujha tuza hoy hota hoti hote zala jhala zali jhali zale te ti to he ha hi ata aata mag tar khup ek bara bar aga ga re`;
+
+export const STOP = new Set(`${EN} ${HINGLISH} ${HINDI} ${MARATHI}`.split(/\s+/).filter(Boolean));
 
 const URL_RE = /https?:\/\/\S+|www\.\S+/gi;
-// Letters plus vowel signs (matras), so Hindi words stay whole.
-const NOT_WORD = /[^\p{L}\p{M}\p{N}'’\s]/gu;
+// Letters plus vowel signs (matras) and the joiners Marathi uses (र्‍य), so Indian-script words stay whole.
+const NOT_WORD = /[^\p{L}\p{M}\p{N}'’\u200c\u200d\s]/gu;
 
 /** Lower-case words of a message, links and punctuation removed. */
 export const tokenize = (text: string): string[] =>
-  text.toLowerCase().replace(URL_RE, ' ').replace(NOT_WORD, ' ').split(/\s+/).map(w => w.replace(/^['’]+|['’]+$/g, '')).filter(Boolean);
+  text.toLowerCase().replace(URL_RE, ' ').replace(NOT_WORD, ' ').split(/\s+/).map(w => w.replace(/^['’\u200c\u200d]+|['’\u200c\u200d]+$/g, '')).filter(Boolean);
 
 const LATIN = /^[\p{Script=Latin}\p{N}'’]+$/u;
 
@@ -41,7 +47,9 @@ export const isContentWord = (w: string): boolean => {
   return [...w].length >= 2;
 };
 
-const PICTO = /\p{Extended_Pictographic}/u;
+// Pictographs, plus flags (two regional-indicator letters, 🇮🇳) and keycaps (1️⃣), which are not pictographs.
+const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+const WHOLE = /^(?:.*\p{Extended_Pictographic}.*|\p{Regional_Indicator}{2}|[#*0-9]\ufe0f?\u20e3)$/su;
 const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl
   ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   : null;
@@ -51,9 +59,9 @@ export const emojisIn = (text: string): string[] => {
   if (!PICTO.test(text)) return [];
   const out: string[] = [];
   if (segmenter) {
-    for (const { segment } of segmenter.segment(text)) if (PICTO.test(segment)) out.push(segment);
+    for (const { segment } of segmenter.segment(text)) if (PICTO.test(segment) && WHOLE.test(segment)) out.push(segment);
   } else {
-    const re = /\p{Extended_Pictographic}(️|\p{Emoji_Modifier})?(‍\p{Extended_Pictographic}(️|\p{Emoji_Modifier})?)*/gu;
+    const re = /\p{Regional_Indicator}{2}|[#*0-9]\ufe0f?\u20e3|\p{Extended_Pictographic}(\ufe0f|\p{Emoji_Modifier})?(\u200d\p{Extended_Pictographic}(\ufe0f|\p{Emoji_Modifier})?)*/gu;
     for (const m of text.match(re) || []) out.push(m);
   }
   return out;

@@ -1,0 +1,78 @@
+// Tests for the fixes made after the review of PR #2 (see REVIEW.md ids in each describe).
+import { describe, expect, it } from 'vitest';
+import { mediaKind, parseChatText } from '../utils/parser';
+import { analyze } from '../utils/analyze';
+import { emojisIn, tokenize } from '../utils/text';
+
+const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi);
+
+describe('S1: dates and times written in Indian languages', () => {
+  it('keeps the original digits in the message text', () => {
+    const m = parseChatText('२५/१२/२५, ९:०५ PM - आशा: ९ वाजता भेटू').messages[0];
+    expect(m.content).toBe('९ वाजता भेटू');
+    expect(m.date).toEqual(at(2025, 12, 25, 21, 5));
+  });
+  it('reads Bengali digits and the Marathi AM marker', () => {
+    const r = parseChatText(['২৫/১২/২৫, ৯:০৫ am - A: hi', '25/12/25, 9:05 म.पू. - B: hello'].join('\n'));
+    expect(r.messages.map(m => [m.sender, m.date.getHours()])).toEqual([['A', 9], ['B', 9]]);
+  });
+  it('reads Punjabi and Kannada PM markers', () => {
+    const r = parseChatText(['25/12/25, 9:05 ਬਾ.ਦੁ. - A: hi', '25/12/25, 9:06 ಅಪರಾಹ್ನ - B: hello'].join('\n'));
+    expect(r.messages.map(m => [m.sender, m.date.getHours()])).toEqual([['A', 21], ['B', 21]]);
+    expect(r.unknownTimeMarker).toBeUndefined();
+  });
+  it('does not guess an AM/PM word it does not know: it reports it instead', () => {
+    const r = parseChatText('25/12/25, 9:05 ཕྱི་དྲོ - A: hi');
+    expect(r.messages).toHaveLength(0);
+    expect(r.unknownTimeMarker).toBe('ཕྱི་དྲོ');
+  });
+  it('still reads ordinary 24-hour and iPhone lines', () => {
+    const r = parseChatText(['25/12/25, 21:05 - A: hi', '[25/12/25, 21:06:00] B: yo', '[25/12/25, 9:07:00 PM] C: ok'].join('\n'));
+    expect(r.messages.map(m => m.sender)).toEqual(['A', 'B', 'C']);
+  });
+});
+
+describe('S3: names that look like notices', () => {
+  it('still drops a real subject change that has a colon inside the quotes', () => {
+    const r = parseChatText('25/12/25, 9:05 pm - Asha changed the subject from "Goa" to "Goa: final plan"\n25/12/25, 9:06 pm - Ravi: ok');
+    expect(r.messages.map(m => m.sender)).toEqual(['Ravi']);
+  });
+});
+
+describe('S4: ghost of the year', () => {
+  const chat = (lines: string[]) => parseChatText(lines.join('\n')).messages;
+  it('does not blame the person who starts a new topic after the other said good night', () => {
+    const lines: string[] = [];
+    for (let k = 0; k < 5; k++) {
+      const d = String(1 + k * 4).padStart(2, '0'), d2 = String(3 + k * 4).padStart(2, '0');
+      lines.push(`${d}/03/25, 9:00 pm - Asha: so that's the plan`, `${d}/03/25, 9:01 pm - Ravi: perfect`, `${d}/03/25, 9:02 pm - Asha: gn`, `${d2}/03/25, 9:00 am - Ravi: new day new plan`, `${d2}/03/25, 9:05 am - Asha: haha`);
+    }
+    const a = analyze(chat(lines), null);
+    expect(a.ghost).toBeNull();
+  });
+  it('measures the longest wait from the first unanswered message', () => {
+    const a = analyze(chat([
+      '01/03/25, 9:00 am - Asha: hello?', '02/03/25, 9:00 am - Asha: hello??', '03/03/25, 9:00 am - Asha: ??', '03/03/25, 9:01 am - Ravi: sorry',
+      '05/03/25, 9:00 am - Asha: hey', '06/03/25, 9:00 am - Ravi: hi', '08/03/25, 9:00 am - Asha: yo', '09/03/25, 10:00 am - Ravi: yo',
+    ]), null);
+    expect(a.ghost?.name).toBe('Ravi');
+    expect(Math.round(a.ghost!.longestWaitHours)).toBe(48);
+  });
+});
+
+describe('S2 and N1–N3', () => {
+  it('counts a flag inside a sentence and keeps two flags apart', () => {
+    expect(emojisIn('India 🇮🇳 vs 🇦🇺 Australia')).toEqual(['🇮🇳', '🇦🇺']);
+  });
+  it('does not count a lone regional-indicator letter', () => {
+    expect(emojisIn('🇮 alone')).toEqual([]);
+  });
+  it('does not leave a joiner behind as a word after an emoji family', () => {
+    expect(tokenize('👨‍👩‍👧 family time')).toEqual(['family', 'time']);
+  });
+  it('keeps "document omitted" lines with a file name as documents, and sentences as text', () => {
+    expect(mediaKind('Report.pdf • 3 pages document omitted')).toBe('document');
+    expect(mediaKind('the photo omitted part')).toBeNull();
+    expect(mediaKind('they said the document omitted')).toBeNull();
+  });
+});

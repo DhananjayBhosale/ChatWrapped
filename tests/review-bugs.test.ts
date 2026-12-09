@@ -1,4 +1,4 @@
-// Reviewer's tests for PR #2: KNOWN BUGS. Every test here FAILS on 6ffc80d.
+// Reviewer's tests for PR #2: KNOWN BUGS. Every test here failed on 6ffc80d; all pass after the chatwrapped-impl fixes.
 // Each one states what a correct result looks like, so the implementer can fix the code and keep the test.
 // IDs match REVIEW.md: S = "Should fix", N = "Nice to have".
 
