@@ -347,7 +347,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       id: 'ghost', bg: C.ghost, ink: C.ink, accent: C.lilac, haptic: 1025, wipe: true,
       render: () => (
         <Body>
-          <div className="text-7xl short:text-6xl mb-2 float-up"><span className="inline-block" style={{ animation: 'drift 4s ease-in-out 0.9s infinite' }}>👻</span></div>
+          <div className="text-7xl short:text-6xl mb-2 float-up"><span className="inline-block ambient" style={{ animation: 'drift 4s ease-in-out 0.9s infinite' }}>👻</span></div>
           <Kicker>Ghost of {yearLabel}</Kicker>
           <Big size="text-[clamp(2.8rem,min(16cqw,9svh),6rem)]"><span className="inline-block fade-once">{g.name}</span></Big>
           <Sub>left {g.other} on read <Ticks /> for a day or more <b>{plural(g.count, 'time')}</b>.</Sub>

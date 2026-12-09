@@ -78,7 +78,7 @@ export const Bubbles: React.FC<{ ink: string }> = ({ ink }) => {
   return (
     <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
       {items.map((b, i) => (
-        <div key={i} className="absolute" style={{
+        <div key={i} className="absolute ambient" style={{
           left: b.l, top: b.t, width: b.w, height: b.w * 0.72, border: `2px solid ${ink}`, opacity: 0.14,
           borderRadius: '40% 40% 40% 8%', animation: `drift ${8 + i}s ease-in-out ${b.d}s infinite`,
         }} />

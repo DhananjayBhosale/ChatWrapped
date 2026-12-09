@@ -55,6 +55,7 @@ body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: no
 
 /* The story pauses every animation while it is held, hidden or a sheet is open. */
 .is-paused * { animation-play-state: paused !important; }
+.is-stopped .progress-fill, .is-stopped .ambient, .is-stopped .shape { animation-play-state: paused !important; }
 
 /* Rolling digits */
 .odo { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; line-height: 1; }
@@ -149,4 +150,3 @@ body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: no
 /* 8. Colour wipe on the headline slides: the next slide's colour grows from the corner. */
 @keyframes wipe { from { transform: translate(50%, -50%) scale(0); } to { transform: translate(50%, -50%) scale(1); } }
 .wipe { position: absolute; top: 0; right: 0; width: 290vmax; height: 290vmax; border-radius: 50%; will-change: transform; animation: wipe 0.42s cubic-bezier(0.6, 0, 0.4, 1) both; }
-.wipe-in { animation: fadeIn 0.12s linear both; }

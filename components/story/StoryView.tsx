@@ -76,12 +76,18 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const idx = Math.min(rawIdx, slides.length - 1);
   const slide = slides[idx];
   const overlay = !!share || hunter || years;
-  const paused = held || stopped || hidden || overlay;
   const auto = !reduced && !slide.interactive;
+  // The pause button only means something while the story plays by itself.
+  const isStopped = stopped && auto;
+  // Holding, a hidden tab or an open sheet freezes everything. The pause button stops the clock and
+  // the drifting background, but lets the slide finish arriving, so its text never stays half-faded.
+  const paused = held || hidden || overlay;
 
   const go = useCallback((to: number) => {
     if (to < 0 || to >= slides.length || to === idx || wipe) return;
     window.clearTimeout(leaveTimer.current);
+    // Moving on plays again (as in story apps): a slide that arrives paused would stay blank.
+    setStopped(false);
     // Headline slides arrive with a colour wipe from the corner (going forward only).
     if (!reduced && to === idx + 1 && slides[to].wipe) {
       setLeaving(null);
@@ -112,12 +118,15 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
       if (el?.closest('input,textarea')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !el?.closest('button,a'))) { e.preventDefault(); go(idx + 1); }
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
-      else if (e.key === 'p' || e.key === 'P' || e.key === 'k' || e.key === 'K') { e.preventDefault(); setStopped(s => !s); }
+      else if ((e.key === 'p' || e.key === 'P' || e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!auto) return;
+        e.preventDefault(); setStopped(s => !s);
+      }
       else if (e.key === 'Escape') go(slides.length - 1);
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
-  }, [go, idx, overlay, slides.length]);
+  }, [go, idx, overlay, slides.length, auto]);
 
   // A small buzz when the sticker lands (Android).
   useEffect(() => {
@@ -171,7 +180,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
 
   return (
     <>
-    <div className={`fixed inset-0 select-none ${paused ? 'is-paused' : ''}`} style={{ background: slide.bg, color: slide.ink }}>
+    <div className={`fixed inset-0 select-none ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''}`} style={{ background: slide.bg, color: slide.ink }}>
       <div ref={stageRef} className="absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
         {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
         {panel(slide, idx, leaving ? (leaving.dir === 'next' ? 'in-next' : 'in-prev') : '')}
@@ -188,7 +197,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
                 {i === idx && (
                   <div
                     key={`${idx}-${a.year}`}
-                    className="absolute inset-0 origin-left"
+                    className="absolute inset-0 origin-left progress-fill"
                     style={{ background: 'currentColor', animation: auto ? `fill ${s.duration}ms linear both` : 'none', transform: auto ? undefined : 'scaleX(1)' }}
                     onAnimationEnd={e => { if (e.animationName === 'fill' && auto) go(idx + 1); }}
                   />
@@ -203,8 +212,8 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
             </button>
             <span className="flex-1" />
             {auto && (
-              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: wipe ? slides[wipe.to].bg : slide.bg }} aria-pressed={stopped} aria-label={stopped ? 'Play the story' : 'Pause the story'}>
-                {stopped ? <Play size={22} aria-hidden="true" /> : <Pause size={22} aria-hidden="true" />}
+              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: wipe ? slides[wipe.to].bg : slide.bg }} aria-label={isStopped ? 'Play the story' : 'Pause the story'}>
+                {isStopped ? <Play size={22} aria-hidden="true" /> : <Pause size={22} aria-hidden="true" />}
               </button>
             )}
             {idx < slides.length - 1 && (
@@ -230,8 +239,8 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
         </footer>
       )}
 
-      {(held || stopped) && !overlay && <div className="absolute inset-x-0 top-24 z-20 text-center text-sm font-bold opacity-80 pointer-events-none">Paused</div>}
-      <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{stopped ? ', paused' : ''}</p>
+      {(held || isStopped) && !overlay && <div className="absolute inset-x-0 top-24 z-20 text-center text-sm font-bold opacity-80 pointer-events-none">Paused</div>}
+      <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{isStopped ? ', paused' : ''}</p>
     </div>
 
       {share?.card && <ShareSheet slide={share} isGroup={a.isGroup} onClose={() => setShare(null)} />}
