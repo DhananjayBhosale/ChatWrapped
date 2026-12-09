@@ -70,4 +70,18 @@ describe('group chats', () => {
     const r = parseChatText([L('05/03/25', 'Aarav', 'hi'), L('15/03/26', 'Meera', 'yo')].join('\n'));
     expect(analyze(r.messages, 2026).isGroup).toBe(false);
   });
+  it('counts a member whose phone number changed as one person, under the new number', () => {
+    const r = parseChatText([
+      L('05/03/26', '+91 98765 43210', 'old number here'),
+      L('05/03/26', 'Meera', 'ok'),
+      '06/03/26, 10:00 - ‎+91 98765 43210 changed to +91 91234 56789',
+      L('07/03/26', '+91 91234 56789', 'new number here'),
+    ].join('\n'));
+    expect([...new Set(r.messages.map(m => m.sender))].sort()).toEqual(['+91 91234 56789', 'Meera']);
+    expect(analyze(r.messages, 2026).users.find(u => u.name === '+91 91234 56789')?.messages).toBe(2);
+  });
+  it('leaves a message that only looks like a number change alone', () => {
+    const r = parseChatText([L('05/03/26', 'Ravi', 'my plan changed to plan B'), L('05/03/26', 'Meera', 'ok')].join('\n'));
+    expect(r.messages.map(m => m.sender)).toEqual(['Ravi', 'Meera']);
+  });
 });

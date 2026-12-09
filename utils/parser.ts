@@ -59,6 +59,10 @@ const DELETED = /^(this message was deleted\.?|you deleted this message\.?|this 
 // or "Sharma ji left wing" is a person, not a notice.
 const NOTICE_SENDER = /\s(changed|created|renamed)\s[^"“”]*["“”]/i;
 
+// "+91 98765 43210 changed to +91 91234 56789": a member who is not in the contacts got a new number.
+const PHONE = String.raw`\+?\d[\d\s()-]{6,}\d`;
+const NUMBER_CHANGE = new RegExp(`^(${PHONE}) changed to (${PHONE})$`);
+
 const EXT: Record<string, MediaKind> = {
   jpg: 'photo', jpeg: 'photo', png: 'photo', heic: 'photo',
   webp: 'sticker',
@@ -151,6 +155,7 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   let skipped = 0;
   let unknownMarker: string | undefined;
   let unknownLines = 0;
+  const newNumber = new Map<string, string>();
 
   for (let i = 0; i < lines.length; i++) {
     if (opts.onProgress && i % 20000 === 0) opts.onProgress(i / lines.length);
@@ -162,7 +167,11 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
     }
     const rest = line.slice(m[0].length);
     const sep = rest.indexOf(': ');
-    if (sep <= 0 || sep > 80) { last = null; skipped++; continue; } // a notice ("X added Y")
+    if (sep <= 0 || sep > 80) { // a notice ("X added Y")
+      const nc = NUMBER_CHANGE.exec(rest.replace(MARKS, '').trim());
+      if (nc && nc[1] !== nc[2]) newNumber.set(nc[1], nc[2]);
+      last = null; skipped++; continue;
+    }
     const sender = rest.slice(0, sep).replace(MARKS, '').replace(/^~\s*/, '').trim();
     let content = rest.slice(sep + 2);
     if (!sender || NOTICE_SENDER.test(sender)) { last = null; skipped++; continue; }
@@ -195,6 +204,10 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   const { order, ambiguous } = opts.dateOrder
     ? { order: opts.dateOrder, ambiguous: false }
     : detectDateOrder(raws);
+
+  // One person, not two: messages from the old number count under the newest one.
+  const latest = (name: string) => { for (let i = 0; i < 10 && newNumber.has(name); i++) name = newNumber.get(name)!; return name; };
+  if (newNumber.size) for (const r of raws) r.sender = latest(r.sender);
 
   const messages: Message[] = [];
   for (const r of raws) {
