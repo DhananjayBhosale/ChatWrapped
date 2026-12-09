@@ -178,7 +178,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Sub>messages{a.year !== null ? ` in ${a.year}` : ''}. That’s about {fmt(Math.max(1, daily))} a day.</Sub>
         {a.vsLastYear !== null && (
           <Rise delay={450} className="mt-4 self-start bg-ink text-cream rounded-full px-4 py-1.5 font-bold">
-            {a.vsLastYear >= 0 ? '▲' : '▼'} {Math.abs(Math.round(a.vsLastYear))}% vs {(a.year ?? 0) - 1}
+            {a.vsLastYear >= 0 ? '▲' : '▼'} {Math.abs(Math.round(a.vsLastYear))}% vs {a.vsSameDays ? 'the same days of ' : ''}{(a.year ?? 0) - 1}
           </Rise>
         )}
         <div><Sticker>{totalQuip}</Sticker></div>

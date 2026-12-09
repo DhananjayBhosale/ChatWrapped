@@ -76,3 +76,25 @@ describe('S2 and N1–N3', () => {
     expect(mediaKind('they said the document omitted')).toBeNull();
   });
 });
+
+describe('N4: the year-on-year change compares like with like', () => {
+  // 10 messages a month all through 2024, then 10 a month in 2025 up to 15 March.
+  const line = (y: number, mo: number, d: number) => `${String(d).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${String(y).slice(2)}, 10:00 - ${d % 2 ? 'A' : 'B'}: hi`;
+  const lines: string[] = [];
+  for (let mo = 1; mo <= 12; mo++) for (let d = 1; d <= 10; d++) lines.push(line(2024, mo, d));
+  for (let mo = 1; mo <= 3; mo++) for (let d = 1; d <= 10; d++) lines.push(line(2025, mo, d + 5));
+  const msgs = parseChatText(lines.join('\n')).messages;
+  it('compares a year still in progress with the same days of last year', () => {
+    const a = analyze(msgs, 2025);
+    // 2025 up to 15 Mar: 30. 2024 up to 15 Mar: 20 (Jan, Feb) + 10 (1-10 Mar) = 30.
+    expect(a.total).toBe(30);
+    expect(a.vsSameDays).toBe(true);
+    expect(a.vsLastYear).toBe(0);
+  });
+  it('compares a finished year with the whole year before (lines out of date order)', () => {
+    const more = parseChatText([...lines.map(l => l.replace('/24,', '/23,')), ...lines.filter(l => l.includes('/24,'))].join('\n')).messages;
+    const a = analyze(more, 2024);
+    expect(a.vsSameDays).toBe(false);
+    expect(a.vsLastYear).toBe(0);
+  });
+});

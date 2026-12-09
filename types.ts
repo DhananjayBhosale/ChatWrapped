@@ -93,4 +93,6 @@ export interface Analysis {
   yearTotals: Record<number, number>;
   /** Change in messages vs the year before (percent), when there is one. */
   vsLastYear: number | null;
+  /** vsLastYear compares with the same days of last year (this year is not over in the export). */
+  vsSameDays: boolean;
 }

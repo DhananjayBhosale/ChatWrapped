@@ -270,7 +270,17 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
   }
 
   const awards = isGroup ? groupAwards(userStats, pairReplies) : [];
-  const vsLastYear = year !== null && yearTotals[year - 1] ? ((total - yearTotals[year - 1]) / yearTotals[year - 1]) * 100 : null;
+  // Compare like with like: if this is the newest year in the export (still going), compare with the
+  // same days of the year before (1 Jan up to the same date and time), not with that whole year.
+  let lastMsg: Date | undefined;
+  for (const m of all) if (!lastMsg || m.date > lastMsg) lastMsg = m.date;
+  const vsSameDays = year !== null && !!lastMsg && lastMsg.getFullYear() === year && !(lastMsg.getMonth() === 11 && lastMsg.getDate() === 31);
+  let prevTotal = year !== null ? yearTotals[year - 1] || 0 : 0;
+  if (vsSameDays && prevTotal) {
+    const cutoff = new Date(year! - 1, lastMsg!.getMonth(), lastMsg!.getDate(), lastMsg!.getHours(), lastMsg!.getMinutes(), 59, 999);
+    prevTotal = all.filter(m => m.date.getFullYear() === year! - 1 && m.date <= cutoff).length;
+  }
+  const vsLastYear = year !== null && prevTotal ? ((total - prevTotal) / prevTotal) * 100 : null;
 
   const base = {
     year, isGroup, total, activeDays, perDay,
@@ -281,7 +291,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     emojiTotal: [...allEmojis.values()].reduce((a, b) => a + b, 0), topPhrase,
     firstMessage: first, longestMessage: longest, ghost,
     laughs: { total: laughTotal, longest: longestLaugh, longestBy: longestLaughBy }, gmTotal, gnTotal,
-    mediaTotals, mediaTotal, awards, yearOptions, yearTotals, vsLastYear,
+    mediaTotals, mediaTotal, awards, yearOptions, yearTotals, vsLastYear, vsSameDays: vsSameDays && vsLastYear !== null,
   };
   return { ...base, personality: personality(base) };
 };
