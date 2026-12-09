@@ -1,96 +1,95 @@
+export type MediaKind = 'photo' | 'video' | 'voice' | 'sticker' | 'gif' | 'document' | 'contact' | 'location' | 'media';
+
 export interface Message {
   date: Date;
   sender: string;
+  /** Text of the message; empty for media and deleted messages. */
   content: string;
+  kind: 'text' | 'media' | 'deleted';
+  media?: MediaKind;
+  edited?: boolean;
 }
 
-export interface WordCount {
-  word: string;
-  count: number;
-}
-
-export interface UserStat {
-  name: string;
-  messageCount: number;
-  wordCount: number;
-  avgLength: number;
-  emojis: { char: string; count: number }[];
-  color: string;
-  // New Stats
-  topWords: WordCount[];
-  avgReplyTimeMinutes: number;
-  morningCount: number; // 4am - 12pm
-  nightCount: number;   // 8pm - 4am
-  byeCount: number;     // "bye", "gn"
-  textMessageCount: number; // Msgs without emojis
-  emojiMessageCount: number; // Msgs with emojis
-  mediaMessageCount: number; // Images, videos, stickers
-  shortMessageCount: number; // <= 3 words
-  longMessageCount: number;  // >= 12 words
-  oneSidedConversationsCount: number; // Days where user sent >80% of msgs
-}
-
-export interface HourlyActivity {
-  hour: number;
-  count: number;
-}
-
-export interface DailyActivity {
-  date: string; // YYYY-MM-DD
-  count: number;
-  [key: string]: number | string;
-}
-
-export interface RapidFireStats {
-  maxInMinute: number;
-  maxInHour: number;
-  maxInDay: number;
-}
-
-export interface AnalysisResult {
-  totalMessages: number;
-  messages: Message[]; // Added for search functionality
-  dateRange: { start: Date; end: Date };
-  users: UserStat[];
-  activeUsersCount: number;
-  longestStreak: number;
-  mostActiveDate: { date: string; count: number };
-  busiestHour: number;
-  topStarter: string;
-  timeline: DailyActivity[];
-  hourlyHeatmap: HourlyActivity[];
-  yearOptions: number[];
-  rapidFire: RapidFireStats;
-  // Global Stats
-  dayNightSplit: { day: number; night: number }; 
-  wordOccurrences: Record<string, Record<string, number>>;
-  
-  // New Offline Insights
-  dayOfWeekStats: number[]; // 0=Sun, 1=Mon...
-  longestMessage: {
-    content: string;
-    sender: string;
-    date: Date;
-    wordCount: number;
-  };
-  burstStats: {
-    count: number; // Number of bursts
-    maxBurst: number; // Max messages in a burst
-  };
-  mostRepeatedPhrase: {
-    phrase: string;
-    count: number;
-    topUser: string;
-  } | null;
-  silenceBreaker: {
-    name: string;
-    maxSilenceHours: number;
-  };
-  silenceBreakCounts: Record<string, number>;
-}
+export type DateOrder = 'DMY' | 'MDY' | 'YMD';
 
 export interface ParseResult {
   messages: Message[];
-  status: 'success' | 'error';
-  error?: string;
+  dateOrder: DateOrder;
+  /** True when every date could be read both ways and nothing in the file settles it. */
+  ambiguous: boolean;
+  skipped: number;
+  lineCount: number;
+}
+
+export interface Count<T = string> { key: T; n: number }
+
+export interface UserStat {
+  name: string;
+  color: string;
+  messages: number;
+  textMessages: number;
+  words: number;
+  avgWords: number;
+  emojis: Count[];
+  emojiCount: number;
+  signature: string[];
+  replyCount: number;
+  /** Middle (median) reply time in seconds, or null if too few replies. */
+  replyMedianSec: number | null;
+  gm: number;
+  gn: number;
+  laughs: number;
+  media: Partial<Record<MediaKind, number>>;
+  mediaTotal: number;
+  starts: number;
+  night: number;
+  early: number;
+  leftOnRead: number;
+  doubleTexts: number;
+}
+
+export interface Personality {
+  title: string;
+  emoji: string;
+  line: string;
+  traits: string[];
+}
+
+export interface Award { title: string; emoji: string; name: string; detail: string }
+
+export interface Analysis {
+  year: number | null;
+  isGroup: boolean;
+  total: number;
+  activeDays: number;
+  perDay: number;
+  dateRange: { start: Date; end: Date };
+  users: UserStat[];
+  hourly: number[];
+  weekday: number[];
+  peakHour: number;
+  /** One entry per day of the period shown on the calendar slide. */
+  calendar: { start: Date; counts: number[] };
+  biggestDay: { date: Date; n: number; times: number } | null;
+  streak: { days: number; start: Date | null; end: Date | null };
+  silence: { hours: number; start: Date | null; end: Date | null; breaker: string } | null;
+  rapid: { n: number; date: Date | null };
+  topEmojis: Count[];
+  emojiTotal: number;
+  topPhrase: { phrase: string; n: number; by: string } | null;
+  firstMessage: { sender: string; content: string; date: Date } | null;
+  longestMessage: { sender: string; content: string; date: Date; words: number } | null;
+  ghost: { name: string; other: string; count: number; longestWaitHours: number } | null;
+  laughs: { total: number; longest: string; longestBy: string };
+  gmTotal: number;
+  gnTotal: number;
+  mediaTotals: Partial<Record<MediaKind, number>>;
+  mediaTotal: number;
+  awards: Award[];
+  personality: Personality;
+  yearOptions: number[];
+  yearTotals: Record<number, number>;
+  /** Change in messages vs the year before (percent), when there is one. */
+  vsLastYear: number | null;
+  messages: Message[];
 }

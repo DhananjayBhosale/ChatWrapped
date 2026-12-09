@@ -1,5 +1,0 @@
-{
-  "name": "ChatWrapped - Chat Analyzer",
-  "description": "A privacy-focused, client-side chat analyzer that generates a Spotify Wrapped-style infographic of your conversation history.",
-  "requestFramePermissions": []
-}
