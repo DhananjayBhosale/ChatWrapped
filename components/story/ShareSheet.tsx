@@ -4,12 +4,17 @@ import type { Slide } from './slides';
 import { drawCard, maskName } from '../../utils/card';
 import { useDialog } from '../useDialog';
 
+/** Instagram, Facebook and similar apps open links in their own browser, which often can't share or download files. */
+export const inAppBrowser = (ua: string) => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Snapchat|musical_ly|BytedanceWebview|Twitter/i.test(ua);
+
 /** Make the share image on the device, preview it, then share or save it. */
 const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
   const [hide, setHide] = useState(isGroup);
   const [url, setUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState('');
+  const [big, setBig] = useState(false);
+  const inApp = useMemo(() => inAppBrowser(navigator.userAgent), []);
   const closeRef = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
@@ -49,7 +54,9 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
         </div>
         <div className="flex gap-4 items-start">
           <div className="w-[38%] shrink-0 aspect-[9/16] rounded-xl overflow-hidden border-2 border-ink bg-white">
-            {url ? <img src={url} alt="Preview of the image you will share" className="w-full h-full object-cover" /> : <div className="w-full h-full animate-pulse bg-black/10" />}
+            {url
+              ? <button type="button" onClick={() => setBig(true)} className="block w-full h-full" aria-label="Show the image full size"><img src={url} alt="Preview of the image you will share" className="w-full h-full object-cover" /></button>
+              : <div className="w-full h-full animate-pulse bg-black/10" />}
           </div>
           <div className="flex-1 min-w-0 space-y-3">
             <label className="flex items-center justify-between gap-3 bg-white border-2 border-ink rounded-2xl px-4 min-h-[56px] cursor-pointer">
@@ -65,11 +72,19 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
               className={`w-full h-14 rounded-2xl font-bold text-lg inline-flex items-center justify-center gap-2 border-2 border-ink ${canShare ? 'bg-white' : 'bg-ink text-cream'} ${url ? '' : 'opacity-50 pointer-events-none'}`}>
               <Download size={20} aria-hidden="true" /> Save image
             </a>
-            <p className="text-sm opacity-75">Made on this device. It goes only where you send it.</p>
+            {inApp
+              ? <p className="text-sm font-semibold">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
+              : <p className="text-sm opacity-75">Made on this device. It goes only where you send it.</p>}
             {msg && <p className="text-sm font-semibold text-[#b42318]">{msg}</p>}
           </div>
         </div>
       </div>
+      {big && url && (
+        <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>
+          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-xl" />
+          <p className="text-cream font-semibold text-center mt-3">Press and hold the picture to save it. Tap anywhere else to go back.</p>
+        </div>
+      )}
     </div>
   );
 };

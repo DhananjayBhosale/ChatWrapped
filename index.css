@@ -18,7 +18,12 @@
   src: url('/fonts/onest-latin.woff2') format('woff2');
 }
 
-:root { color-scheme: light; --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+:root {
+  color-scheme: light; --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Each slide keeps a band free above and below its text. The header and footer sit in these bands, and so do the shapes. */
+  --band-top: max(5.75rem, 14svh);
+  --band-bottom: max(5.5rem, 12svh);
+}
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: none; }
 :focus-visible { outline: 3px solid #2f5bff; outline-offset: 3px; border-radius: 6px; }
@@ -59,14 +64,18 @@ body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: no
 .no-scrollbar { scrollbar-width: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* Everything appears in its final place at once: no movement and no one-after-another delays. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
 }
 
 /* Slide-to-slide push, like stories */
 @keyframes inFromRight { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes inFromLeft { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes outToLeft { from { transform: none; } to { transform: translateX(-35%); filter: brightness(0.85); } }
-@keyframes outToRight { from { transform: none; } to { transform: translateX(35%); filter: brightness(0.85); } }
+@keyframes outToLeft { from { transform: none; } to { transform: translateX(-35%); } }
+@keyframes outToRight { from { transform: none; } to { transform: translateX(35%); } }
+/* The outgoing slide dims under a plain dark layer (cheap), not a brightness filter (expensive on phone GPUs). */
+.out-next::after, .out-prev::after { content: ''; position: fixed; inset: 0; background: #000; pointer-events: none; animation: dim 0.45s var(--ease-out) both; }
+@keyframes dim { from { opacity: 0; } to { opacity: 0.15; } }
 .in-next { animation: inFromRight 0.45s var(--ease-out) both; box-shadow: -12px 0 30px rgba(0,0,0,0.18); }
 .in-prev { animation: inFromLeft 0.45s var(--ease-out) both; box-shadow: 12px 0 30px rgba(0,0,0,0.18); }
 .out-next { animation: outToLeft 0.45s var(--ease-out) both; }
@@ -79,3 +88,58 @@ body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: no
 /* "Working on it" bar when there is no percentage to show */
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .indeterminate { animation: slide 1.1s ease-in-out infinite; }
+
+/* ---------- Delight (transform and opacity only; all cut to the end state under reduced motion) ---------- */
+
+/* 1. Stickers land like real stickers: dropped from above, over-rotated, then the hard shadow appears. */
+@keyframes slap {
+  0% { opacity: 0; transform: scale(1.5) rotate(calc(var(--tilt, -3deg) - 9deg)); }
+  40% { opacity: 1; }
+  82% { transform: scale(0.97) rotate(var(--tilt, -3deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--tilt, -3deg)); }
+}
+.slap { animation: slap 0.3s cubic-bezier(0.55, 0, 0.75, 0.3) both; transform: rotate(var(--tilt, -3deg)); }
+.slap-shadow { animation: fadeIn 0.1s linear both; }
+
+/* 2. Calendar months pop in one after another. */
+@keyframes popSoft { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+.pop-soft { animation: popSoft 0.35s var(--ease-out) both; }
+
+/* 3. Clock: one sweep of the hand; spokes grow as it passes; the hour label fades in at the end. */
+@keyframes sweep { 0% { opacity: 1; transform: rotate(0deg); } 92% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
+.sweep { animation: sweep 1.1s linear both; }
+@keyframes spoke { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
+.spoke { animation: spoke 0.35s var(--ease-out) both; }
+.fade-late { animation: fadeIn 0.3s ease-out both; }
+
+/* 4. Tug of war: the split starts at 50/50 and slides to the real one with a single overshoot. */
+@keyframes tugFill { 0% { transform: scaleX(0.5); } 70% { transform: scaleX(var(--over)); } 100% { transform: scaleX(var(--to)); } }
+@keyframes tugLine { 0% { transform: translateX(50%); } 70% { transform: translateX(calc(var(--over) * 100%)); } 100% { transform: translateX(calc(var(--to) * 100%)); } }
+.tug-fill { transform-origin: left; animation: tugFill 1s var(--ease-out) 0.35s both; }
+.tug-line { animation: tugLine 1s var(--ease-out) 0.35s both; }
+
+/* 5. Ghost: floats up from the bottom; two grey ticks turn blue; the name fades and comes back once. */
+@keyframes floatUp { from { opacity: 0; transform: translateY(40vh); } to { opacity: 1; transform: none; } }
+.float-up { animation: floatUp 0.9s var(--ease-out) both; }
+.ticks-blue { animation: fadeIn 0.25s ease-out 1.5s both; }
+@keyframes fadeOnce { 0%, 100% { opacity: 1; } 40%, 60% { opacity: 0.2; } }
+.fade-once { animation: fadeOnce 1.2s ease-in-out 2s both; }
+
+/* 6. Podium: emoji drop onto their columns, the winner last with one hop. Summary card stamps down; Share nudges once. */
+@keyframes drop { 0% { opacity: 0; transform: translateY(-70px); } 70% { opacity: 1; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+.drop { animation: drop 0.45s cubic-bezier(0.5, 0, 0.75, 0.3) both; }
+@keyframes hop { 0%, 100% { transform: none; } 50% { transform: translateY(-14px); } }
+.hop { animation: hop 0.35s var(--ease-out) both; }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.12) rotate(-4deg); } 70% { opacity: 1; transform: scale(0.985) rotate(0deg); } 100% { opacity: 1; transform: none; } }
+.stamp { animation: stamp 0.38s cubic-bezier(0.55, 0, 0.75, 0.3) both; }
+@keyframes nudge { 0%, 100% { transform: none; } 30% { transform: translateY(-6px); } 60% { transform: translateY(1px); } }
+.nudge { animation: nudge 0.5s var(--ease-out) 1.8s both; }
+
+/* 7. Rapid fire: a burst of bubbles, then they clear away as the number rolls in. */
+@keyframes clearUp { to { opacity: 0; transform: translateY(-24px); } }
+.clear-up { animation: clearUp 0.35s ease-in 1.15s both; }
+
+/* 8. Colour wipe on the headline slides: the next slide's colour grows from the corner. */
+@keyframes wipe { from { transform: translate(50%, -50%) scale(0); } to { transform: translate(50%, -50%) scale(1); } }
+.wipe { position: absolute; top: 0; right: 0; width: 290vmax; height: 290vmax; border-radius: 50%; will-change: transform; animation: wipe 0.42s cubic-bezier(0.6, 0, 0.4, 1) both; }
+.wipe-in { animation: fadeIn 0.12s linear both; }

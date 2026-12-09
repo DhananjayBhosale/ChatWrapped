@@ -4,21 +4,45 @@ const VERSION = '__VERSION__';
 const SHELL = __FILES__;
 const CACHE = 'chatwrapped-' + VERSION;
 const INBOX = 'chatwrapped-inbox';
+// A shared chat is picked up by the page within seconds. Anything older was never picked up: delete it.
+const INBOX_MAX_AGE = 10 * 60 * 1000;
+// Match saved files whatever the query string or the host's Vary header says.
+const LOOSE = { ignoreSearch: true, ignoreVary: true };
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => {})));
+    // All or nothing (one retry): a half-saved app would open offline as a blank page.
+    // If this fails, the browser simply tries again on the next visit.
+    const save = () => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })));
+    try { await save(); } catch (e) { await save(); }
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith('chatwrapped-') && key !== CACHE && key !== INBOX) await caches.delete(key);
+    // Keep this version and the one before it (a tab still open on the old version may need its files),
+    // delete anything older.
+    const old = (await caches.keys()).filter((k) => k.startsWith('chatwrapped-') && k !== CACHE && k !== INBOX);
+    for (const key of old.slice(0, -1)) await caches.delete(key);
+    await clearOldInbox();
     await self.clients.claim();
   })());
 });
+
+const clearOldInbox = async () => {
+  try {
+    const inbox = await caches.open(INBOX);
+    for (const req of await inbox.keys()) {
+      const res = await inbox.match(req);
+      const at = Number(res && res.headers.get('x-saved-at')) || 0;
+      if (Date.now() - at > INBOX_MAX_AGE) await inbox.delete(req);
+    }
+  } catch (e) { /* nothing to clear */ }
+};
+
+const isHtml = (res) => (res.headers.get('content-type') || '').includes('text/html');
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -33,7 +57,7 @@ self.addEventListener('fetch', (event) => {
         const file = form.getAll('chat').find((f) => typeof f !== 'string');
         if (file) {
           const inbox = await caches.open(INBOX);
-          await inbox.put('/shared-chat', new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name || 'chat.txt') } }));
+          await inbox.put('/shared-chat', new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name || 'chat.txt'), 'x-saved-at': String(Date.now()) } }));
         }
       } catch (e) { /* fall through to the app */ }
       return Response.redirect('/?shared=1', 303);
@@ -42,27 +66,37 @@ self.addEventListener('fetch', (event) => {
   }
   if (req.method !== 'GET') return;
 
+  // Pages: always the newest version from the network; the saved copy only when offline or the host fails.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
+      const saved = () => caches.match('/', LOOSE);
       try {
         const fresh = await fetch(req);
-        const cache = await caches.open(CACHE);
-        cache.put('/', fresh.clone());
+        // Only the app's own page is saved as "the app", and only a good answer:
+        // never /robots.txt, a redirect or an error page.
+        if (url.pathname === '/' && fresh.ok && !fresh.redirected && isHtml(fresh)) {
+          const cache = await caches.open(CACHE);
+          await cache.put('/', fresh.clone());
+        } else if (url.pathname === '/' && fresh.status >= 500) {
+          return (await saved()) || fresh;
+        }
         return fresh;
       } catch (e) {
-        return (await caches.match('/', { ignoreSearch: true })) || Response.error();
+        return (await saved()) || Response.error();
       }
     })());
     return;
   }
 
+  // Files: from the device first (they never change: their names carry a hash), else the network.
   event.respondWith((async () => {
-    const hit = await caches.match(req, { ignoreSearch: true });
+    const hit = await caches.match(req, LOOSE);
     if (hit) return hit;
     const res = await fetch(req);
-    if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'))) {
+    // Some hosts answer a missing file with the app page and status 200. Never save that as a script.
+    if (res.ok && !isHtml(res) && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'))) {
       const cache = await caches.open(CACHE);
-      cache.put(req, res.clone());
+      await cache.put(req, res.clone());
     }
     return res;
   })());

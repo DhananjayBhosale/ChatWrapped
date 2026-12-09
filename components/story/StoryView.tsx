@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Share2, X, ChevronDown } from 'lucide-react';
+import { Share2, X, ChevronDown, Pause, Play } from 'lucide-react';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
 import { buildSlides, type Slide } from './slides';
@@ -24,6 +24,9 @@ interface Props {
   startAtEnd?: boolean;
 }
 
+/** How long the colour wipe takes before the headline slide's content starts (ms). */
+const WIPE_MS = 400;
+
 const NetBadge: React.FC<{ since: number; ink: string }> = ({ since, ink }) => {
   const n = useRequestCount(since);
   return (
@@ -38,14 +41,18 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const yearLabel = a.year === null ? 'All time' : String(a.year);
   const [rawIdx, setIdx] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
   const [leaving, setLeaving] = useState<{ i: number; dir: 'next' | 'prev' } | null>(null);
+  const [wipe, setWipe] = useState<{ to: number; color: string } | null>(null);
   const [held, setHeld] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
+  const [scrolled, setScrolled] = useState(false);
   const [share, setShare] = useState<Slide | null>(null);
   const [hunter, setHunter] = useState(false);
   const [years, setYears] = useState(false);
   const reduced = useMemo(reducedMotion, []);
   const stageRef = useRef<HTMLDivElement>(null);
   const leaveTimer = useRef<number>();
+  const wipeTimer = useRef<number>();
 
   const slidesRef = useRef<Slide[]>([]);
   const goRef = useRef<(to: number) => void>(() => {});
@@ -69,17 +76,26 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const idx = Math.min(rawIdx, slides.length - 1);
   const slide = slides[idx];
   const overlay = !!share || hunter || years;
-  const paused = held || hidden || overlay;
+  const paused = held || stopped || hidden || overlay;
   const auto = !reduced && !slide.interactive;
 
   const go = useCallback((to: number) => {
-    if (to < 0 || to >= slides.length || to === idx) return;
+    if (to < 0 || to >= slides.length || to === idx || wipe) return;
     window.clearTimeout(leaveTimer.current);
+    // Headline slides arrive with a colour wipe from the corner (going forward only).
+    if (!reduced && to === idx + 1 && slides[to].wipe) {
+      setLeaving(null);
+      setWipe({ to, color: slides[to].bg });
+      wipeTimer.current = window.setTimeout(() => { setIdx(to); setWipe(null); }, WIPE_MS);
+      return;
+    }
     setLeaving(reduced ? null : { i: idx, dir: to > idx ? 'next' : 'prev' });
+    setScrolled(false);
     setIdx(to);
     leaveTimer.current = window.setTimeout(() => setLeaving(null), 470);
-  }, [idx, slides.length, reduced]);
+  }, [idx, slides, reduced, wipe]);
   goRef.current = go;
+  useEffect(() => () => { window.clearTimeout(leaveTimer.current); window.clearTimeout(wipeTimer.current); }, []);
 
   // Pause when the tab is hidden.
   useEffect(() => {
@@ -88,14 +104,15 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
 
-  // Keys: arrows and space move, Esc skips to the end (or closes a sheet).
+  // Keys: arrows and space move, P (or K) pauses, Esc skips to the end. Open sheets handle their own keys.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (overlay) { if (e.key === 'Escape') { setShare(null); setHunter(false); setYears(false); } return; }
+      if (overlay) return;
       const el = e.target instanceof Element ? e.target : null;
       if (el?.closest('input,textarea')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !el?.closest('button,a'))) { e.preventDefault(); go(idx + 1); }
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'p' || e.key === 'P' || e.key === 'k' || e.key === 'K') { e.preventDefault(); setStopped(s => !s); }
       else if (e.key === 'Escape') go(slides.length - 1);
     };
     window.addEventListener('keydown', on);
@@ -134,17 +151,23 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const panel = (s: Slide, i: number, cls: string) => (
     <section
       key={s.id + i}
-      className={`absolute inset-0 overflow-y-auto no-scrollbar ${cls}`}
+      className={`absolute inset-0 overflow-y-auto ${s.interactive ? '' : 'no-scrollbar'} ${cls}`}
       style={{ background: s.bg, color: s.ink }}
       aria-hidden={i !== idx}
       aria-roledescription="slide"
       aria-label={`${i + 1} of ${slides.length}`}
+      onScroll={s.interactive && i === idx ? e => setScrolled(e.currentTarget.scrollTop > 4) : undefined}
     >
-      <Shapes accent={s.accent} variant={i} />
+      {/* The bottom shape sits behind the footer. Screens that scroll (summary, last screen) have none, so nothing scrolls onto it. */}
+      <Shapes accent={s.accent} variant={i} bottom={!s.interactive} />
       {!reduced && <Bubbles ink={s.ink} />}
       <div className="relative max-w-md mx-auto min-h-full flex flex-col [container-type:inline-size]">{s.render()}</div>
     </section>
   );
+
+  // The footer (credit and Share) floats over the slide. The last screen has its own links instead.
+  const showFooter = slide.id !== 'end';
+  const iconBtn = 'shrink-0 w-11 h-11 grid place-items-center rounded-full';
 
   return (
     <>
@@ -152,10 +175,11 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
       <div ref={stageRef} className="absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
         {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
         {panel(slide, idx, leaving ? (leaving.dir === 'next' ? 'in-next' : 'in-prev') : '')}
+        {wipe && <div className="absolute inset-0 overflow-hidden z-10 pointer-events-none" aria-hidden="true"><div className="wipe" style={{ background: wipe.color }} /></div>}
       </div>
 
-      {/* Top: progress, chat name, year, skip */}
-      <header className="absolute top-0 inset-x-0 z-20 pointer-events-none" style={{ paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
+      {/* Top: progress, chat name, year, pause, skip */}
+      <header className={`absolute top-0 inset-x-0 z-20 pointer-events-none ${slide.interactive && scrolled && !wipe ? 'pb-2' : ''}`} style={{ paddingTop: 'max(8px, env(safe-area-inset-top))', color: wipe ? slides[wipe.to].ink : undefined, background: slide.interactive && scrolled && !wipe ? slide.bg : undefined }}>
         <div className="max-w-md mx-auto px-3">
           <div className="flex gap-1" aria-hidden="true">
             {slides.map((s, i) => (
@@ -172,14 +196,19 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-2 mt-2 pointer-events-auto">
+          <div className="flex items-center gap-1.5 mt-2 pointer-events-auto">
             <p className="font-semibold text-sm truncate min-w-0">{chatName}</p>
             <button type="button" onClick={() => setYears(true)} className="shrink-0 inline-flex items-center gap-0.5 rounded-full border-2 border-current px-2.5 h-9 text-sm font-bold" aria-label={`Showing ${yearLabel}. Change year`}>
               {yearLabel}<ChevronDown size={16} aria-hidden="true" />
             </button>
             <span className="flex-1" />
+            {auto && (
+              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: slide.bg }} aria-pressed={stopped} aria-label={stopped ? 'Play the story' : 'Pause the story'}>
+                {stopped ? <Play size={22} aria-hidden="true" /> : <Pause size={22} aria-hidden="true" />}
+              </button>
+            )}
             {idx < slides.length - 1 && (
-              <button type="button" onClick={() => go(slides.length - 1)} className="shrink-0 w-11 h-11 -mr-1 grid place-items-center rounded-full" aria-label="Skip to the end">
+              <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-1`} style={{ background: slide.bg }} aria-label="Skip to the end">
                 <X size={24} aria-hidden="true" />
               </button>
             )}
@@ -188,19 +217,21 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
       </header>
 
       {/* Bottom: share and credit */}
-      <footer className="absolute bottom-0 inset-x-0 z-20 pointer-events-none" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
-        <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-3">
-          <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto text-sm font-semibold opacity-80 hover:opacity-100 py-2">ChatWrapped by @Dhananjay_Tech</a>
-          {slide.card && (
-            <button type="button" onClick={() => setShare(slide)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-5 h-12 font-bold text-base shadow-[3px_3px_0_rgba(0,0,0,0.85)] border-2 border-ink bg-white text-ink active:translate-y-[2px] active:shadow-none transition-transform">
-              <Share2 size={18} aria-hidden="true" /> Share
-            </button>
-          )}
-        </div>
-      </footer>
+      {showFooter && (
+        <footer className="absolute bottom-0 inset-x-0 z-20 pointer-events-none" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+          <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-3">
+            <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto text-sm font-semibold opacity-80 hover:opacity-100 py-2">ChatWrapped by @Dhananjay_Tech</a>
+            {slide.card && (
+              <button type="button" onClick={() => setShare(slide)} className={`pointer-events-auto inline-flex items-center gap-2 rounded-full px-5 h-12 font-bold text-base shadow-[3px_3px_0_rgba(0,0,0,0.85)] border-2 border-ink bg-white text-ink active:translate-y-[2px] active:shadow-none transition-transform ${slide.id === 'summary' ? 'nudge' : ''}`}>
+                <Share2 size={18} aria-hidden="true" /> Share
+              </button>
+            )}
+          </div>
+        </footer>
+      )}
 
-      {held && <div className="absolute inset-x-0 top-24 z-20 text-center text-sm font-bold opacity-80 pointer-events-none">Paused</div>}
-      <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}</p>
+      {(held || stopped) && !overlay && <div className="absolute inset-x-0 top-24 z-20 text-center text-sm font-bold opacity-80 pointer-events-none">Paused</div>}
+      <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{stopped ? ', paused' : ''}</p>
     </div>
 
       {share?.card && <ShareSheet slide={share} isGroup={a.isGroup} onClose={() => setShare(null)} />}

@@ -3,6 +3,8 @@ export default {
   content: ['./index.html', './App.tsx', './components/**/*.tsx', './utils/**/*.ts'],
   theme: {
     extend: {
+      // Phone browsers show less height than the screen (their own bars): slides get more compact.
+      screens: { short: { raw: '(max-height: 760px)' }, tiny: { raw: '(max-height: 660px)' } },
       colors: {
         ink: '#141414',
         cream: '#f6f1e7',
