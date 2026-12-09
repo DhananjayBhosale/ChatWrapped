@@ -9,10 +9,11 @@
 import type { DateOrder, MediaKind, Message, ParseResult } from '../types';
 
 // Start of a message line: date, time, optional AM/PM, then " - " (Android) or "] " (iPhone).
+// Arabic phones put a right-to-left mark after each part of the date and use the Arabic comma ("١٢/٣/٢٠٢٦، ١٠:٣٠ م").
 // Group 8 is an AM/PM word written in another script (Marathi "म.उ.", Punjabi "ਬਾ.ਦੁ." …), only accepted
 // right before the " - " or "]" that ends the date part, so it is never glued onto the sender's name.
 const LINE =
-  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–]\s))?\]?(?:\s*[-–]\s+|\s+)/;
+  /^\[?(\d{1,4})\u200f?[./-]\u200f?(\d{1,2})\u200f?[./-]\u200f?(\d{1,4})[\u200e\u200f]?[,،]?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–]\s))?\]?(?:\s*[-–]\s+|\s+)/;
 
 // AM/PM written in the phone's language. Keys have dots and spaces removed.
 // 'a' = AM, 'p' = PM, 'n' = "at night" (after 6 it is PM, before it AM: रात्री १०:०० is 10 PM, रात्री १:०० is 1 AM).
@@ -31,7 +32,7 @@ const NATIVE_AMPM: Record<string, 'a' | 'p' | 'n'> = {
   'قبلدوپہر': 'a', 'بعددوپہر': 'p', // Urdu
   'قظ': 'a', 'بظ': 'p', // Persian
 };
-const ampmKey = (s: string) => s.replace(/[.\s\u200c\u200d]/g, '');
+const ampmKey = (s: string) => s.replace(/[.\s\u200c-\u200f]/g, '');
 
 // Phones set to Marathi, Bengali, Nepali, Arabic… write dates with their own digits ("२५/१२/२५, ९:०५").
 const DIGIT_ZEROS = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090, 0x17e0, 0x1810, 0xff10];
