@@ -13,7 +13,8 @@ export interface Slide {
   duration: number;
   /** Has buttons or a list to read: does not move on by itself. */
   interactive?: boolean;
-  haptic?: boolean;
+  /** A small buzz on Android: true at 420 ms, or a time in ms (when the sticker lands). */
+  haptic?: boolean | number;
   /** A headline slide: arrives with a colour wipe instead of the push. */
   wipe?: boolean;
   render: () => React.ReactNode;
@@ -69,13 +70,14 @@ const Row: React.FC<{ name: string; value: string; pct: number; color: string; d
 /** Who talks more, as a tug of war: one bar that starts at 50/50 and slides to the real split. */
 const TugOfWar: React.FC<{ left: { name: string; messages: number; pct: number }; right: { name: string; messages: number; pct: number } }> = ({ left, right }) => {
   const to = left.pct / 100;
-  const over = Math.min(0.97, Math.max(0.03, to + (to - 0.5) * 0.14));
+  // One pull past the real split and back; at least 4 points, so even 50/50 gets a tug.
+  const over = Math.min(0.97, Math.max(0.03, to + (to >= 0.5 ? 1 : -1) * Math.max(0.04, Math.abs(to - 0.5) * 0.14)));
   const vars = { ['--to' as string]: to, ['--over' as string]: over } as React.CSSProperties;
   return (
     <div className="mt-6 short:mt-4">
       <div className="flex justify-between items-end font-display font-extrabold text-[clamp(3rem,min(17cqw,9svh),5.5rem)] leading-none tracking-tight tnum">
-        <Rise delay={250}><Odometer value={left.pct} delay={500} suffix="%" /></Rise>
-        <Rise delay={330}><Odometer value={right.pct} delay={500} suffix="%" /></Rise>
+        <Rise delay={150}>{left.pct}%</Rise>
+        <Rise delay={200}>{right.pct}%</Rise>
       </div>
       <div className="relative mt-3 h-16 short:h-12 rounded-2xl overflow-hidden border-[3px] border-ink" style={{ background: C.cobalt }} aria-hidden="true">
         <div className="absolute inset-0 tug-fill" style={{ ...vars, background: C.ink }} />
@@ -93,7 +95,7 @@ const TugOfWar: React.FC<{ left: { name: string; messages: number; pct: number }
 const Ticks: React.FC = () => {
   const path = 'M1 7.5l3.2 3.2L11 3.5M7.2 10.7L14 3.5';
   return (
-    <span className="relative inline-block w-[1.15em] h-[0.8em] align-[-0.05em]" aria-hidden="true">
+    <span className="relative inline-block w-[1.5em] h-[1.05em] align-[-0.15em]" aria-hidden="true">
       <svg viewBox="0 0 15 13" className="absolute inset-0 w-full h-full" fill="none" stroke="#8a8a8a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
       <svg viewBox="0 0 15 13" className="absolute inset-0 w-full h-full ticks-blue" fill="none" stroke="#1d9bf0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
     </span>
@@ -109,7 +111,7 @@ const BubbleBurst: React.FC<{ n: number; colors: [string, string] }> = ({ n, col
         <span key={i} className="absolute pop block h-7 rounded-2xl border-2 border-ink" style={{
           background: colors[i % 2], width: `${3.5 + ((i * 7) % 5)}rem`, top: `${i * 9}%`,
           [left ? 'left' : 'right']: `${(i * 13) % 18}%`, borderRadius: left ? '1rem 1rem 1rem 0.25rem' : '1rem 1rem 0.25rem 1rem',
-          animationDelay: `${150 + i * 60}ms`,
+          animationDelay: `${80 + i * 45}ms`,
         }} />
       );
     })}
@@ -148,12 +150,16 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => (
         <Body>
           <Kicker>The first thing said in {yearLabel}</Kicker>
-          <Rise delay={250} className="mt-5 self-start max-w-[92%]">
-            <div className="bg-white border-[2.5px] border-ink rounded-3xl rounded-bl-md px-5 py-4 text-xl font-semibold shadow-[5px_5px_0_#141414] break-words line-clamp-6">
+          <div className="mt-5 self-start max-w-[92%] grid">
+            {/* Someone is typing… then the first message pops in where the dots were. */}
+            <div className="[grid-area:1/1] self-start w-fit bg-white border-[2.5px] border-ink rounded-3xl rounded-bl-md px-5 py-4 shadow-[5px_5px_0_#141414] typing-out" aria-hidden="true">
+              <span className="dots flex gap-1.5"><i className="block w-2.5 h-2.5 rounded-full bg-ink" /><i className="block w-2.5 h-2.5 rounded-full bg-ink" /><i className="block w-2.5 h-2.5 rounded-full bg-ink" /></span>
+            </div>
+            <div className="[grid-area:1/1] bg-white border-[2.5px] border-ink rounded-3xl rounded-bl-md px-5 py-4 text-xl font-semibold shadow-[5px_5px_0_#141414] break-words line-clamp-6 pop" style={{ animationDelay: '650ms' }}>
               {f.content.length > 160 ? f.content.slice(0, 157) + '…' : f.content}
             </div>
-          </Rise>
-          <Sub delay={450}>— {f.sender}, {fmtDateY(f.date)}, {f.date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</Sub>
+          </div>
+          <Sub delay={900}>— {f.sender}, {fmtDateY(f.date)}, {f.date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</Sub>
         </Body>
       ),
     });
@@ -164,7 +170,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const daily = a.total / spanDays;
   const totalQuip = pick(a.total, [[500, 'Chhota sa chat, bada pyaar 🤏'], [5000, 'Kaafi baatein ho gayi 😌'], [20000, 'Itna typing? Ungliyaan theek hai? 😮‍💨']], 'Yeh chat nahi, novel hai 📚');
   add({
-    id: 'total', bg: C.tomato, ink: C.ink, accent: C.sun, haptic: true, wipe: true,
+    id: 'total', bg: C.tomato, ink: C.ink, accent: C.sun, haptic: 725, wipe: true,
     render: () => (
       <Body>
         <Kicker>{a.isGroup ? 'This group sent' : 'You two sent'}</Kicker>
@@ -191,7 +197,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>Who talks more?</Kicker>
           <TugOfWar left={{ name: u1.name, messages: u1.messages, pct: p1 }} right={{ name: u2.name, messages: u2.messages, pct: p2 }} />
-          <div><Sticker delay={1400}>{Math.abs(p1 - p2) <= 6 ? 'Barabar ki takkar 🤝' : `${p1 > p2 ? u1.name : u2.name} ki baatein khatam hi nahi hoti 🗣️`}</Sticker></div>
+          <div><Sticker delay={1000}>{Math.abs(p1 - p2) <= 6 ? 'Barabar ki takkar 🤝' : `${p1 > p2 ? u1.name : u2.name} ki baatein khatam hi nahi hoti 🗣️`}</Sticker></div>
         </Body>
       ),
       card: nm => ({ bg: C.sun, ink: C.ink, accent: C.cobalt, title, kicker: 'Who talks more?', big: nb(`${p1}% · ${p2}%`), sub: [`${nm(u1.name)} vs ${nm(u2.name)}`], rows: [[nm(u1.name), fmt(u1.messages)], [nm(u2.name), fmt(u2.messages)]] }),
@@ -219,7 +225,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   if (a.biggestDay && a.biggestDay.n >= 20) {
     const b = a.biggestDay;
     add({
-      id: 'biggest', bg: C.lilac, ink: C.ink, accent: C.sun, haptic: true, wipe: true,
+      id: 'biggest', bg: C.lilac, ink: C.ink, accent: C.sun, haptic: 725, wipe: true,
       render: () => (
         <Body>
           <Kicker>Your biggest day</Kicker>
@@ -236,7 +242,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   if (a.streak.days >= 3) {
     const s = a.streak;
     add({
-      id: 'streak', bg: C.sun, ink: C.ink, accent: C.tomato, haptic: true, wipe: true,
+      id: 'streak', bg: C.sun, ink: C.ink, accent: C.tomato, haptic: 725,
       render: () => (
         <Body>
           <Kicker>Longest streak 🔥</Kicker>
@@ -261,7 +267,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>{a.year !== null ? `Your ${a.year}, day by day` : 'Your last 12 months, day by day'}</Kicker>
           <Rise delay={150} className="mt-4 short:mt-3"><Calendar start={a.calendar.start} counts={counts} color={C.tomato} empty="rgba(246,241,231,0.14)" ring={C.sun} /></Rise>
-          <Sub delay={450}>You talked on <b className="font-display text-2xl" style={{ color: C.sun }}>{talked}</b> of {counts.length} days.</Sub>
+          <Sub delay={850}>You talked on <b className="font-display text-2xl" style={{ color: C.sun }}>{talked}</b> of {counts.length} days.</Sub>
           <Rise delay={1100} className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm font-semibold">
             <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded-full border-2" style={{ borderColor: C.sun }} aria-hidden="true" />Busiest: {fmtDate(peakDay)} · {fmt(counts[peakI])}</span>
             <span className="inline-flex items-center gap-1.5 opacity-80">Quiet {[0.3, 0.5, 0.75, 1].map(o => <span key={o} className="w-3.5 h-3.5 rounded-sm" style={{ background: C.tomato, opacity: o }} aria-hidden="true" />)} Busy</span>
@@ -276,13 +282,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const h = a.peakHour;
   const night = h >= 22 || h < 4;
   add({
-    id: 'clock', bg: C.cobalt, ink: C.white, accent: C.sun, haptic: true,
+    id: 'clock', bg: C.cobalt, ink: C.white, accent: C.sun, haptic: 1325,
     render: () => (
       <Body>
         <Kicker>You talk the most at</Kicker>
         <Big>{fmtHour(h)}</Big>
         <Rise delay={150} className="my-2"><Clock hourly={a.hourly} peak={h} ink={C.white} accent={C.sun} /></Rise>
-        <div><Sticker delay={1500}>{night ? 'Raat ke ullu 🦉' : h < 12 ? 'Subah subah shuru 🌅' : h < 17 ? 'Lunch break = chat break 🍱' : 'Shaam ki chai, chat ke saath ☕'}</Sticker></div>
+        <div><Sticker delay={1100}>{night ? 'Raat ke ullu 🦉' : h < 12 ? 'Subah subah shuru 🌅' : h < 17 ? 'Lunch break = chat break 🍱' : 'Shaam ki chai, chat ke saath ☕'}</Sticker></div>
       </Body>
     ),
     card: () => ({ bg: C.cobalt, ink: C.white, accent: C.sun, title, kicker: 'We talk the most at', big: fmtHour(h), sub: [night ? 'certified night owls 🦉' : 'peak chat hour'] }),
@@ -338,15 +344,15 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   if (a.ghost) {
     const g = a.ghost;
     add({
-      id: 'ghost', bg: C.ghost, ink: C.ink, accent: C.lilac, haptic: true, wipe: true,
+      id: 'ghost', bg: C.ghost, ink: C.ink, accent: C.lilac, haptic: 1025, wipe: true,
       render: () => (
         <Body>
           <div className="text-7xl short:text-6xl mb-2 float-up"><span className="inline-block" style={{ animation: 'drift 4s ease-in-out 0.9s infinite' }}>👻</span></div>
           <Kicker>Ghost of {yearLabel}</Kicker>
-          <Big size="text-[clamp(2.8rem,min(16cqw,9svh),6rem)]" className="fade-once">{g.name}</Big>
+          <Big size="text-[clamp(2.8rem,min(16cqw,9svh),6rem)]"><span className="inline-block fade-once">{g.name}</span></Big>
           <Sub>left {g.other} on read <Ticks /> for a day or more <b>{plural(g.count, 'time')}</b>.</Sub>
           <Sub delay={450}>Longest wait: {nb(formatDuration(g.longestWaitHours * 3600))}.</Sub>
-          <div><Sticker delay={1000}>Seen karke bhool gaye? 👻</Sticker></div>
+          <div><Sticker delay={800}>Seen karke bhool gaye? 👻</Sticker></div>
         </Body>
       ),
       card: nm => ({ bg: C.ghost, ink: C.ink, accent: C.lilac, title, kicker: `Ghost of ${yearLabel}`, big: nm(g.name), sub: [`left ${nm(g.other)} on read ${plural(g.count, 'time')}`], emoji: '👻' }),
@@ -404,9 +410,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     const maxE = t3[0].n;
     const e0 = t3[0].key;
     // Columns rise first; then the emoji drop on: 2nd, 3rd, and the winner last with a hop.
-    const dropAt = (e: typeof t3[0]) => (e === t3[0] ? 1250 : e === t3[1] ? 850 : 1000);
+    const dropAt = (e: typeof t3[0]) => (e === t3[0] ? 850 : e === t3[1] ? 550 : 680);
     add({
-      id: 'emojis', bg: C.bubble, ink: C.ink, accent: C.sun, haptic: true,
+      id: 'emojis', bg: C.bubble, ink: C.ink, accent: C.sun, haptic: 1425,
       render: () => (
         <Body>
           <Kicker>Top emojis</Kicker>
@@ -420,12 +426,12 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               </div>
             ))}
           </div>
-          <Rise delay={900} className="mt-5 short:mt-3 space-y-1">
+          <Rise delay={700} className="mt-5 short:mt-3 space-y-1">
             {a.users.slice(0, a.isGroup ? 4 : 2).filter(u => u.emojis[0]).map(u => (
               <p key={u.name} className="flex justify-between gap-3 text-lg short:text-base font-semibold tiny:[&:nth-child(n+3)]:hidden"><span className="truncate">{u.name}’s favourite</span><span className="text-2xl shrink-0">{u.emojis[0].key}</span></p>
             ))}
           </Rise>
-          <div><Sticker delay={1500}>{e0.startsWith('😂') || e0.startsWith('🤣') ? 'Sab kuch funny hai 😂' : e0.startsWith('❤') ? 'Pyaar hi pyaar ❤️' : `${e0} ka fan club`}</Sticker></div>
+          <div><Sticker delay={1200}>{e0.startsWith('😂') || e0.startsWith('🤣') ? 'Sab kuch funny hai 😂' : e0.startsWith('❤') ? 'Pyaar hi pyaar ❤️' : `${e0} ka fan club`}</Sticker></div>
         </Body>
       ),
       card: () => ({ bg: C.bubble, ink: C.ink, accent: C.sun, title, kicker: 'Our top emoji', big: nb(`${e0} × ${fmt(t3[0].n)}`), sub: t3.slice(1).map(e => `${e.key} × ${fmt(e.n)}`) }),
@@ -529,10 +535,10 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => (
         <Body>
           <BubbleBurst n={r.n} colors={[u1?.color === C.tomato ? C.sun : C.white, C.cobalt]} />
-          <Kicker delay={1100}>Rapid fire ⚡</Kicker>
-          <Big delay={1200}><Odometer value={r.n} delay={1300} /></Big>
-          <Sub delay={1350}>messages in a single minute, on {fmtDateY(r.date!)} at {r.date!.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.</Sub>
-          <div><Sticker delay={1700}>Ungliyaan garam 🔥</Sticker></div>
+          <Kicker delay={550}>Rapid fire ⚡</Kicker>
+          <Big delay={650}><Odometer value={r.n} delay={750} /></Big>
+          <Sub delay={800}>messages in a single minute, on {fmtDateY(r.date!)} at {r.date!.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.</Sub>
+          <div><Sticker delay={1200}>Ungliyaan garam 🔥</Sticker></div>
         </Body>
       ),
       card: () => ({ bg: C.tomato, ink: C.ink, accent: C.sun, title, kicker: 'Rapid fire', big: `${r.n} in 1 min`, sub: [`on ${fmtDateY(r.date!)}`], emoji: '⚡' }),

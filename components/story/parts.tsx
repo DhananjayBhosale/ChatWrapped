@@ -64,7 +64,7 @@ export const Shapes: React.FC<{ accent: string; variant: number; bottom?: boolea
     <div className="absolute inset-0 overflow-hidden pointer-events-none shapes" aria-hidden="true">
       {v === 0 && <>{top({ ...size('min(60vmin,300px)'), right: '-14vmin' }, 'rounded-full')}{bottom({ ...size('min(34vmin,170px)'), right: '-6vmin' }, 'rounded-[18%]', -20)}</>}
       {v === 1 && <>{top({ ...size('min(46vmin,230px)'), right: '-8vmin' }, 'rounded-[22%]', 18)}{bottom({ ...size('min(44vmin,220px)'), right: '-14vmin' }, 'rounded-full')}</>}
-      {v === 2 && <>{top({ ...size('min(26vmin,130px)'), right: '10vmin' }, 'rounded-full')}{bottom({ ['--s' as string]: 'min(36vmin,180px)', width: 'min(72vmin,360px)', height: 'min(36vmin,180px)', right: '-18vmin', borderRadius: '999px 999px 0 0' }, '')}</>}
+      {v === 2 && <>{top({ ...size('min(40vmin,200px)'), right: '-10vmin' }, 'rounded-full')}{bottom({ ['--s' as string]: 'min(36vmin,180px)', width: 'min(72vmin,360px)', height: 'min(36vmin,180px)', right: '-18vmin', borderRadius: '999px 999px 0 0' }, '')}</>}
       {v === 3 && <>{top({ ...size('min(56vmin,280px)'), right: '-18vmin', background: 'transparent', border: `min(9vmin,44px) solid ${accent}` }, 'rounded-full')}{bottom({ ...size('min(28vmin,140px)'), right: '2vmin' }, 'rounded-[20%]', 30)}</>}
     </div>
   );
@@ -94,7 +94,7 @@ export const Bubbles: React.FC<{ ink: string }> = ({ ink }) => {
 export const Clock: React.FC<{ hourly: number[]; peak: number; ink: string; accent: string }> = ({ hourly, peak, ink, accent }) => {
   const max = Math.max(1, ...hourly);
   const S = 260, c = S / 2;
-  const SWEEP = 1100, START = 250;
+  const SWEEP = 850, START = 150;
   return (
     <svg viewBox={`-28 0 ${S + 56} ${S}`} className="w-full max-w-[min(300px,36svh)] mx-auto block" role="img" aria-label={`Messages by hour; busiest at ${fmtHour(peak)}`}>
       <circle cx={c} cy={c} r={34} fill={ink} />
@@ -156,7 +156,7 @@ export const Calendar: React.FC<{ start: Date; counts: number[]; color: string; 
             {Array.from({ length: m.lead }, (_, k) => <span key={`l${k}`} />)}
             {m.days.map(({ n, i }) => (
               <span key={i} className="relative block aspect-square rounded-[2px]" style={{ background: n === 0 ? empty : color, opacity: n > 0 ? lvl(n) : 1 }}>
-                {i === peak && <span className="absolute -inset-[3px] rounded-full border-2 pop" style={{ borderColor: ring, animationDelay: `${250 + months.length * 45 + 250}ms` }} />}
+                {i === peak && <span className="absolute -inset-[3px] rounded-full border-2 ring-in" style={{ borderColor: ring, animationDelay: `${250 + months.length * 45 + 250}ms` }} />}
               </span>
             ))}
           </div>
@@ -196,7 +196,7 @@ export const EmojiBurst: React.FC<{ emoji: string }> = ({ emoji }) => {
 export const Sticker: React.FC<{ children: React.ReactNode; delay?: number; tilt?: number }> = ({ children, delay = 500, tilt = -3 }) => (
   <div className="slap inline-block mt-6 short:mt-4 max-w-full" style={{ animationDelay: `${delay}ms`, ['--tilt' as string]: `${tilt}deg` }}>
     <div className="relative">
-      <div className="absolute inset-0 rounded-2xl bg-ink translate-x-1 translate-y-1 slap-shadow" style={{ animationDelay: `${delay + 260}ms` }} aria-hidden="true" />
+      <div className="absolute inset-0 rounded-2xl bg-ink translate-x-1 translate-y-1 slap-shadow" style={{ animationDelay: `${delay + 225}ms` }} aria-hidden="true" />
       <div className="relative bg-white text-ink border-[2.5px] border-ink rounded-2xl px-4 py-2 text-lg short:text-base font-semibold break-words">
         {children}
       </div>

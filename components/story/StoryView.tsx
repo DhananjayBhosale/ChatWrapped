@@ -25,7 +25,7 @@ interface Props {
 }
 
 /** How long the colour wipe takes before the headline slide's content starts (ms). */
-const WIPE_MS = 400;
+const WIPE_MS = 270;
 
 const NetBadge: React.FC<{ since: number; ink: string }> = ({ since, ink }) => {
   const n = useRequestCount(since);
@@ -119,10 +119,10 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     return () => window.removeEventListener('keydown', on);
   }, [go, idx, overlay, slides.length]);
 
-  // A small buzz when a big number lands (Android).
+  // A small buzz when the sticker lands (Android).
   useEffect(() => {
     if (!slide.haptic || reduced || !('vibrate' in navigator)) return;
-    const t = window.setTimeout(() => { try { navigator.vibrate(14); } catch { /* not allowed */ } }, 420);
+    const t = window.setTimeout(() => { try { navigator.vibrate(14); } catch { /* not allowed */ } }, typeof slide.haptic === 'number' ? slide.haptic : 420);
     return () => window.clearTimeout(t);
   }, [idx, slide.haptic, reduced]);
 
@@ -203,12 +203,12 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
             </button>
             <span className="flex-1" />
             {auto && (
-              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: slide.bg }} aria-pressed={stopped} aria-label={stopped ? 'Play the story' : 'Pause the story'}>
+              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: wipe ? slides[wipe.to].bg : slide.bg }} aria-pressed={stopped} aria-label={stopped ? 'Play the story' : 'Pause the story'}>
                 {stopped ? <Play size={22} aria-hidden="true" /> : <Pause size={22} aria-hidden="true" />}
               </button>
             )}
             {idx < slides.length - 1 && (
-              <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-1`} style={{ background: slide.bg }} aria-label="Skip to the end">
+              <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-1`} style={{ background: wipe ? slides[wipe.to].bg : slide.bg }} aria-label="Skip to the end">
                 <X size={24} aria-hidden="true" />
               </button>
             )}
