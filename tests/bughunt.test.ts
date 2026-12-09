@@ -1,6 +1,7 @@
 // Bugs found in the 2.0.0 bug hunt. Synthetic chats only.
 import { describe, expect, it } from 'vitest';
 import { parseChatText } from '../utils/parser';
+import { backButton } from '../utils/back';
 
 const RLM = '‏';
 
@@ -24,5 +25,35 @@ describe('Thai-phone exports', () => {
   it('turns a Buddhist-calendar year (2569) into the usual one (2026)', () => {
     const r = parseChatText('12/3/2569 22:30 - Somchai: hi\n13/3/2569 08:05 - Nok: yo');
     expect(r.messages.map(m => [m.date.getFullYear(), m.date.getMonth() + 1, m.date.getDate()])).toEqual([[2026, 3, 12], [2026, 3, 13]]);
+  });
+});
+
+describe('the phone Back button on the story', () => {
+  const fake = () => {
+    const entries = ['/']; let at = 0;
+    const h = {
+      pushState: () => { entries.splice(at + 1); entries.push('story'); at++; },
+      back: () => { if (at > 0) { at--; b.popped(); } },
+    };
+    let backs = 0;
+    const b = backButton(h, () => { backs++; });
+    return { b, h, depth: () => at, backs: () => backs, pressBack: () => h.back() };
+  };
+  it('closes the story instead of leaving the site', () => {
+    const t = fake();
+    t.b.open(); t.b.open();
+    expect(t.depth()).toBe(1);
+    t.pressBack();
+    expect(t.backs()).toBe(1);
+    expect(t.depth()).toBe(0);
+  });
+  it('takes its entry away when the app closes the story, so Back is never pressed for nothing', () => {
+    const t = fake();
+    t.b.open();
+    t.b.close();
+    expect(t.depth()).toBe(0);
+    expect(t.backs()).toBe(0);
+    t.b.close();
+    expect(t.depth()).toBe(0);
   });
 });

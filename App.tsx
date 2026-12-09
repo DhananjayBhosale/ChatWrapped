@@ -8,6 +8,7 @@ import type { Analysis, DateOrder } from './types';
 import { chatNameFromFile } from './utils/parser';
 import { ERROR_TEXT, clearSharedInbox, loadChat, takeSharedChat, type Chat, type LoadStage } from './utils/load';
 import { SAMPLE_NAME, sampleChat } from './utils/sample';
+import { backButton } from './utils/back';
 
 type View = 'landing' | 'loading' | 'ask' | 'story' | 'compare';
 type Input = { file?: File; text?: string; name: string; sample: boolean };
@@ -36,10 +37,14 @@ const App: React.FC = () => {
   const runId = useRef(0);
   const search = useCallback((term: string) => (chat ? chat.search(term, year) : Promise.resolve(null)), [chat, year]);
   const chatRef = useRef<Chat | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const onBack = useRef(() => {});
+  const [nav] = useState(() => backButton(history, () => onBack.current()));
 
   const forget = () => { chatRef.current?.close(); chatRef.current = null; setChat(null); setA(null); };
 
-  const fail = (title: string, body: string) => { forget(); setError({ title, body }); setView('landing'); };
+  const fail = (title: string, body: string) => { nav.close(); forget(); setError({ title, body }); setView('landing'); };
 
   /** Counts one year in the background. The story stays on screen; a "Counting…" screen shows only if it takes a while. */
   const showYear = useCallback(async (c: Chat, y: number | null, id: number) => {
@@ -97,9 +102,20 @@ const App: React.FC = () => {
     if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, []);
 
-  const restart = () => { runId.current++; forget(); setBackFromCompare(false); setInput(null); setYear(null); setView('landing'); };
+  const restart = () => { nav.close(); runId.current++; forget(); setBackFromCompare(false); setInput(null); setYear(null); setView('landing'); };
 
   const story = view === 'story' || view === 'compare';
+
+  // Back closes Compare, then the story (like Start over), instead of leaving the site.
+  onBack.current = () => {
+    if (viewRef.current === 'compare') { setBackFromCompare(true); setView('story'); } else restart();
+  };
+  useEffect(() => { if (story) nav.open(); }, [story, view, nav]);
+  useEffect(() => {
+    const on = () => nav.popped();
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, [nav]);
   const overlay = counting && story ? <Loading p={-1} stage="count" label={counting} /> : null;
 
   if (view === 'loading') return <Loading p={progress.p} stage={progress.stage} />;
