@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { FAQS } from './utils/faq';
+import { FAQS } from './utils/faq.ts';
 
 // Only this app may be contacted. Blocks analytics beacons and any other connection,
 // so "your chat never leaves your device" is enforced by the browser, not just promised.
@@ -46,14 +46,14 @@ const offline = (): Plugin => ({
       .replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
   },
   closeBundle() {
-    const dist = join(__dirname, 'dist');
+    const dist = join(import.meta.dirname, 'dist');
     const skip = /(^|\/)(_headers|_redirects|sw\.js|og-image\.png|robots\.txt|sitemap\.xml|OFL\.txt)$/;
     const files = walk(dist).map(f => '/' + relative(dist, f).split('\\').join('/')).filter(f => !skip.test(f));
     const hash = createHash('sha256');
     for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
     const version = hash.digest('hex').slice(0, 12);
     const shell = ['/', ...files.filter(f => f !== '/index.html')];
-    const src = readFileSync(join(__dirname, 'sw/sw.js'), 'utf8')
+    const src = readFileSync(join(import.meta.dirname, 'sw/sw.js'), 'utf8')
       .replace('__VERSION__', version)
       .replace('__FILES__', JSON.stringify(shell));
     writeFileSync(join(dist, 'sw.js'), src);
