@@ -70,16 +70,19 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
           <p className="font-semibold mt-1">{change >= 0 ? 'more than' : 'fewer than'} {other} ({fmt(B.total)} → {fmt(A.total)})</p>
         </div>
         <div className="mt-6 bg-white text-ink rounded-[28px] p-5 border-[3px] border-ink rise" style={{ animationDelay: '120ms' }}>
-          <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-0 items-baseline">
-            <span /> <span className="text-sm font-bold opacity-70 text-right">{other}</span><span className="text-sm font-bold text-right">{baseYear}</span>
-            {rows.map(([k, b, a]) => (
-              <React.Fragment key={k}>
-                <span className="font-semibold py-2 border-t-2 border-dashed border-ink/20">{k}</span>
-                <span className="py-2 border-t-2 border-dashed border-ink/20 text-right opacity-70 max-w-[7.5rem] truncate">{b}</span>
-                <span className="py-2 border-t-2 border-dashed border-ink/20 text-right font-display font-extrabold max-w-[7.5rem] truncate">{a}</span>
-              </React.Fragment>
-            ))}
+          {/* Each label above its two values, so long values (names, chat types) are never cut. */}
+          <div className="grid grid-cols-2 gap-x-4 pb-1">
+            <span className="text-sm font-bold opacity-70">{other}</span><span className="text-sm font-bold">{baseYear}</span>
           </div>
+          {rows.map(([k, b, a]) => (
+            <div key={k} className="py-2 border-t-2 border-dashed border-ink/20">
+              <p className="text-sm font-semibold opacity-80">{k}</p>
+              <div className="grid grid-cols-2 gap-x-4 items-baseline">
+                <span className="opacity-70 font-semibold break-words min-w-0">{b}</span>
+                <span className="font-display font-extrabold break-words min-w-0">{a}</span>
+              </div>
+            </div>
+          ))}
         </div>
         <button type="button" onClick={() => setShare(true)} className="mt-6 w-full h-14 rounded-2xl bg-ink text-cream font-bold text-lg inline-flex items-center justify-center gap-2">
           <Share2 size={20} /> Share this comparison
