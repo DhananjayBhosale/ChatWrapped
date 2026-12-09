@@ -95,4 +95,6 @@ export interface Analysis {
   vsLastYear: number | null;
   /** vsLastYear compares with the same days of last year (this year is not over in the export). */
   vsSameDays: boolean;
+  /** The chosen year is the newest in the export and the export stops before 31 December. */
+  yearInProgress: boolean;
 }

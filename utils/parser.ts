@@ -147,6 +147,7 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   let last: Raw | null = null;
   let skipped = 0;
   let unknownMarker: string | undefined;
+  let unknownLines = 0;
 
   for (let i = 0; i < lines.length; i++) {
     if (opts.onProgress && i % 20000 === 0) opts.onProgress(i / lines.length);
@@ -172,7 +173,14 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
     let ap = m[7]?.toLowerCase();
     if (m[8]) {
       ap = NATIVE_AMPM[ampmKey(m[8])];
-      if (!ap) { unknownMarker ??= m[8]; last = null; skipped++; continue; }
+      if (!ap) {
+        // A word we don't know where AM/PM would be. If most dated lines have one, the phone writes
+        // AM/PM in a language we can't read (reported below). If only a few do, they are text that
+        // happens to look like a date (a pasted log line): keep it with the message before.
+        unknownMarker ??= m[8]; unknownLines++;
+        if (last && line.length) last.content += '\n' + line.replace(MARKS, '');
+        continue;
+      }
     }
     last = {
       a: +m[1], b: +m[2], c: +m[3], h: +m[4], mi: +m[5], s: m[6] ? +m[6] : 0,
@@ -199,7 +207,7 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   // Exports are in order, but be safe (and stable).
   messages.sort((x, y) => x.date.getTime() - y.date.getTime());
   opts.onProgress?.(1);
-  return { messages, dateOrder: order, ambiguous, skipped, lineCount: lines.length, ...(unknownMarker ? { unknownTimeMarker: unknownMarker } : {}) };
+  return { messages, dateOrder: order, ambiguous, skipped, lineCount: lines.length, ...(unknownMarker && unknownLines * 2 > unknownLines + raws.length ? { unknownTimeMarker: unknownMarker } : {}) };
 };
 
 /** "WhatsApp Chat with College Gang.txt" -> "College Gang". */

@@ -17,19 +17,27 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
   const A = base;
   // The other year is counted in the background worker (and kept), so the page never freezes.
   const [B, setB] = useState<Analysis | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    setB(null);
-    chat.analyze(other).then(b => { if (live) setB(b); }, () => {});
+    setB(null); setFailed(false);
+    chat.analyze(other).then(b => { if (live) setB(b); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [chat, other]);
   if (!B) {
     return (
-      <div className="fixed inset-0 bg-cobalt text-white grid place-items-center px-8" role="status" aria-live="polite">
-        <p className="font-display font-extrabold text-4xl">Counting {other}…</p>
+      <div className="fixed inset-0 bg-cobalt text-white grid place-items-center px-8 text-center" role="status" aria-live="polite">
+        <div>
+          <p className="font-display font-extrabold text-4xl">{failed ? `Couldn’t count ${other}` : `Counting ${other}…`}</p>
+          {failed && <p className="mt-3 font-semibold opacity-90">Your phone may be low on memory. Close other tabs and try again.</p>}
+          <button type="button" onClick={onClose} className="mt-6 inline-flex items-center gap-2 h-11 px-4 rounded-full border-2 border-white font-bold"><ArrowLeft size={20} /> Back to the story</button>
+        </div>
       </div>
     );
   }
+  // A year still going in the export is compared as it stands; say so.
+  const going = [A, B].find(x => x.yearInProgress)?.year ?? null;
+  const goingNote = going !== null ? `${going} isn’t over yet in this chat.` : null;
   const change = B.total ? Math.round(((A.total - B.total) / B.total) * 100) : 0;
   const reply = (x: typeof A) => {
     const r = x.users.map(u => u.replyMedianSec).filter((v): v is number => v !== null);
@@ -48,7 +56,7 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
     id: 'compare', bg: '#2f5bff', ink: '#ffffff', accent: '#ffd84d', duration: 0, render: () => null,
     card: nm => ({
       bg: '#2f5bff', ink: '#ffffff', accent: '#ffd84d', title: `ChatWrapped ${other} vs ${baseYear}`,
-      kicker: `${baseYear} vs ${other}`, big: `${change >= 0 ? '+' : ''}${change}%`, sub: [change >= 0 ? 'more messages' : 'fewer messages'],
+      kicker: `${baseYear} vs ${other}`, big: `${change >= 0 ? '+' : ''}${change}%`, sub: [change >= 0 ? 'more messages' : 'fewer messages', ...(going !== null ? [`(${going} so far)`] : [])],
       rows: rows.filter(r => r[0] !== 'Messages').map(([k, b, a]) => [k, `${k === 'Top chatter' ? nm(b) : b} → ${k === 'Top chatter' ? nm(a) : a}`]),
     }),
   };
@@ -68,6 +76,7 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
           <p className="font-display font-bold">Messages in {baseYear}</p>
           <p className="font-display font-extrabold text-7xl leading-none tracking-tight">{change >= 0 ? '+' : ''}{change}%</p>
           <p className="font-semibold mt-1">{change >= 0 ? 'more than' : 'fewer than'} {other} ({fmt(B.total)} → {fmt(A.total)})</p>
+          {goingNote && <p className="text-sm font-semibold mt-2 opacity-80">{goingNote}</p>}
         </div>
         <div className="mt-6 bg-white text-ink rounded-[28px] p-5 border-[3px] border-ink rise" style={{ animationDelay: '120ms' }}>
           {/* Each label above its two values, so long values (names, chat types) are never cut. */}

@@ -20,8 +20,9 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
 
   useEffect(() => {
     let live = true;
-    if (!term.trim()) { setResult(null); return; }
+    if (!term.trim()) { setResult(null); setBusy(false); return; }
     setBusy(true);
+    setResult(null); // never show the last word's count under a new word
     search(term).then(r => { if (live) setResult(r); }, () => { if (live) setResult(null); }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [term, search]);

@@ -133,3 +133,40 @@ describe('S1: likely Marathi export forms (no real Marathi export seen yet, so t
     expect(r.messages.map(m => [m.sender, m.content])).toEqual([['आशा', 'पहिली ओळ\nदुसरी ओळ'], ['रवी', 'ठीक आहे']]);
   });
 });
+
+describe('A line that only looks like a dated line does not stop the whole chat', () => {
+  it('keeps a pasted log line inside the message it belongs to', () => {
+    const r = parseChatText([
+      '12/03/25, 10:14 - Ravi: server is down again',
+      '2025-03-12 10:15:32 ERROR - Connection: refused',
+      '12/03/25, 10:16 - Asha: restart it',
+    ].join('\n'));
+    expect(r.unknownTimeMarker).toBeUndefined();
+    expect(r.messages.map(m => [m.sender, m.content])).toEqual([
+      ['Ravi', 'server is down again\n2025-03-12 10:15:32 ERROR - Connection: refused'],
+      ['Asha', 'restart it'],
+    ]);
+  });
+  it('keeps a pasted appointment line as text', () => {
+    const r = parseChatText(['12/03/25, 9:00 am - Asha: reminder:', '12/03/2025 10:15 Dentist - Dr Rao: bring reports', '12/03/25, 9:01 am - Ravi: ok'].join('\n'));
+    expect(r.unknownTimeMarker).toBeUndefined();
+    expect(r.messages).toHaveLength(2);
+    expect(r.messages[0].content).toContain('Dentist - Dr Rao');
+  });
+  it('still reports a chat whose times all use an AM/PM word it does not know', () => {
+    const r = parseChatText(['25/12/25, 9:05 ཕྱི་དྲོ - A: hi', '25/12/25, 9:06 ཕྱི་དྲོ - B: hello', '25/12/25, 9:07 ཕྱི་དྲོ - A: ok'].join('\n'));
+    expect(r.unknownTimeMarker).toBe('ཕྱི་དྲོ');
+  });
+});
+
+describe('Compare: a year still going in the export is marked', () => {
+  const lines: string[] = [];
+  for (let mo = 1; mo <= 12; mo++) lines.push(`05/${String(mo).padStart(2, '0')}/24, 10:00 - A: hi`, `06/${String(mo).padStart(2, '0')}/24, 10:00 - B: yo`);
+  lines.push('05/02/25, 10:00 - A: hi', '06/02/25, 10:00 - B: yo');
+  const msgs = parseChatText(lines.join('\n')).messages;
+  it('marks the newest year when the export stops before 31 December', () => {
+    expect(analyze(msgs, 2025).yearInProgress).toBe(true);
+    expect(analyze(msgs, 2024).yearInProgress).toBe(false);
+    expect(analyze(msgs, null).yearInProgress).toBe(false);
+  });
+});
