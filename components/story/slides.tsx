@@ -125,6 +125,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const title = `ChatWrapped ${yearLabel}`;
   const top = a.users.slice(0, a.isGroup ? 5 : 2);
   const [u1, u2] = a.users;
+  // A chat with yourself, or a year when only one of the two wrote.
+  const solo = !a.isGroup && !u2;
+  const we = a.isGroup ? 'This group' : solo ? 'This chat' : 'You two';
   const slides: Slide[] = [];
   const add = (s: Omit<Slide, 'duration'> & { duration?: number }) => slides.push({ duration: 7000, ...s });
 
@@ -173,7 +176,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     id: 'total', bg: C.tomato, ink: C.ink, accent: C.sun, haptic: 725, wipe: true,
     render: () => (
       <Body>
-        <Kicker>{a.isGroup ? 'This group sent' : 'You two sent'}</Kicker>
+        <Kicker>{we} sent</Kicker>
         <Big><Odometer value={a.total} /></Big>
         <Sub>messages{a.year !== null ? ` in ${a.year}` : ''}. That’s about {fmt(Math.max(1, daily))} a day.</Sub>
         {a.vsLastYear !== null && (
@@ -184,7 +187,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <div><Sticker>{totalQuip}</Sticker></div>
       </Body>
     ),
-    card: () => ({ bg: C.tomato, ink: C.ink, accent: C.sun, title, kicker: a.isGroup ? 'This group sent' : 'We sent', big: fmt(a.total), sub: [`messages${a.year !== null ? ` in ${a.year}` : ''}`, `about ${fmt(Math.max(1, daily))} a day`] }),
+    card: () => ({ bg: C.tomato, ink: C.ink, accent: C.sun, title, kicker: a.isGroup || solo ? `${we} sent` : 'We sent', big: fmt(a.total), sub: [`messages${a.year !== null ? ` in ${a.year}` : ''}`, `about ${fmt(Math.max(1, daily))} a day`] }),
   });
 
   // ---- Who talks most
@@ -597,7 +600,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     id: 'type', bg: C.lilac, ink: C.ink, accent: C.tomato, haptic: true, duration: 8000, wipe: true,
     render: () => (
       <Body>
-        <Kicker>{a.isGroup ? 'This group is' : 'You two are'}</Kicker>
+        <Kicker>{a.isGroup || solo ? `${we} is` : 'You two are'}</Kicker>
         <Rise delay={150} className="text-7xl short:text-6xl my-2">{p.emoji}</Rise>
         <Big size="text-[clamp(2.6rem,min(13cqw,8svh),5rem)]">{p.title}</Big>
         <Sub>{p.line}</Sub>
@@ -606,7 +609,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         </Rise>
       </Body>
     ),
-    card: () => ({ bg: C.lilac, ink: C.ink, accent: C.tomato, title, kicker: a.isGroup ? 'This group is' : 'We are', big: p.title, sub: [p.line, ...p.traits.slice(0, 3)], emoji: p.emoji }),
+    card: () => ({ bg: C.lilac, ink: C.ink, accent: C.tomato, title, kicker: a.isGroup || solo ? `${we} is` : 'We are', big: p.title, sub: [p.line, ...p.traits.slice(0, 3)], emoji: p.emoji }),
   });
 
   // ---- Summary
@@ -637,7 +640,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Rise delay={900} className="mt-4 short:mt-3 tiny:hidden">{ctx.badge}</Rise>
       </Body>
     ),
-    card: (nm, hidden) => ({ bg: C.cream, ink: C.ink, accent: C.tomato, title, kicker: !hidden ? chatName : a.isGroup ? 'Our group chat' : `${nm(u1?.name ?? '')} & ${nm(u2?.name ?? '')}`, big: fmt(a.total), sub: ['messages'], rows: summaryRows(nm).slice(1) }),
+    card: (nm, hidden) => ({ bg: C.cream, ink: C.ink, accent: C.tomato, title, kicker: !hidden ? chatName : a.isGroup ? 'Our group chat' : solo ? nm(u1?.name ?? '') : `${nm(u1?.name ?? '')} & ${nm(u2?.name ?? '')}`, big: fmt(a.total), sub: ['messages'], rows: summaryRows(nm).slice(1) }),
   });
 
   // ---- What next

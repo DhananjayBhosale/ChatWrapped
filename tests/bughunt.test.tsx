@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { parseChatText } from '../utils/parser';
 import { backButton } from '../utils/back';
 import { analyze } from '../utils/analyze';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { buildSlides } from '../components/story/slides';
 
 const RLM = '‏';
 
@@ -83,5 +85,19 @@ describe('group chats', () => {
   it('leaves a message that only looks like a number change alone', () => {
     const r = parseChatText([L('05/03/26', 'Ravi', 'my plan changed to plan B'), L('05/03/26', 'Meera', 'ok')].join('\n'));
     expect(r.messages.map(m => m.sender)).toEqual(['Ravi', 'Meera']);
+  });
+});
+
+describe('a chat with only one person writing', () => {
+  const r = parseChatText(['01/02/26, 10:00 - Asha: note one', '02/02/26, 10:00 - Asha: note two'].join('\n'));
+  const slides = buildSlides({ a: analyze(r.messages, 2026), chatName: 'Asha', yearLabel: '2026', isSample: false, badge: null, end: null });
+  const text = (id: string) => renderToStaticMarkup(<>{slides.find(s => s.id === id)!.render()}</>).replace(/<[^>]+>/g, ' ');
+  it('does not say "you two"', () => {
+    expect(text('total')).toContain('This chat sent');
+    expect(text('type')).toContain('This chat is');
+    expect(slides.map(s => text(s.id)).join(' ')).not.toMatch(/you two/i);
+  });
+  it('does not leave a dangling "&" in the summary image when names are hidden', () => {
+    expect(slides.find(s => s.id === 'summary')!.card!(() => 'A.', true).kicker).toBe('A.');
   });
 });
