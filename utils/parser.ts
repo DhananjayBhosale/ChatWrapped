@@ -98,6 +98,8 @@ const buildDate = (r: Raw, order: DateOrder): Date | null => {
   else if (order === 'MDY') [month, day, year] = [r.a, r.b, r.c];
   else [day, month, year] = [r.a, r.b, r.c];
   if (year < 100) year += 2000;
+  // Thai phones write the Buddhist-calendar year (2569 = 2026).
+  else if (year > 2400) year -= 543;
   let h = r.h;
   if (r.ap) h = (h % 12) + (r.ap === 'p' || (r.ap === 'n' && h % 12 >= 6) ? 12 : 0);
   const d = new Date(year, month - 1, day, h, r.mi, r.s);

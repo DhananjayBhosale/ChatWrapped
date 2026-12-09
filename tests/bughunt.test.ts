@@ -19,3 +19,10 @@ describe('Arabic-phone exports', () => {
     expect(hm('25/12/2025، 10:30 م - أحمد: hi')).toEqual([['أحمد', 25, 12, 22, 30, 'hi']]);
   });
 });
+
+describe('Thai-phone exports', () => {
+  it('turns a Buddhist-calendar year (2569) into the usual one (2026)', () => {
+    const r = parseChatText('12/3/2569 22:30 - Somchai: hi\n13/3/2569 08:05 - Nok: yo');
+    expect(r.messages.map(m => [m.date.getFullYear(), m.date.getMonth() + 1, m.date.getDate()])).toEqual([[2026, 3, 12], [2026, 3, 13]]);
+  });
+});
