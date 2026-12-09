@@ -1,7 +1,7 @@
-// M2: the share images must never draw text over text, over the corner shapes,
+// M2: the share images must never draw text over text, outside the margins,
 // or smaller than 40 px. The layout is checked with a stand-in for measureText.
 import { describe, expect, it } from 'vitest';
-import { CIRCLE, LIMIT, MIN_SIZE, PAD, SQUARE_TOP, W, fit, planCard, wrap, type CardPlan, type CardSpec, type Measure } from '../utils/card';
+import { LIMIT, MIN_SIZE, PAD, TOP, W, fit, planCard, wrap, type CardPlan, type CardSpec, type Measure } from '../utils/card';
 import { parseChatText } from '../utils/parser';
 import { analyze } from '../utils/analyze';
 import { buildSlides } from '../components/story/slides';
@@ -15,7 +15,7 @@ const measure: Measure = (font, text) => {
 
 const boxes = (p: CardPlan) => p.texts.map(t => {
   const w = measure(t.font, t.text);
-  const x0 = t.align === 'right' ? t.x - w : t.x;
+  const x0 = t.align === 'right' ? t.x - w : t.align === 'center' ? t.x - w / 2 : t.x;
   return { ...t, x0, x1: x0 + w, y0: t.y - t.size * 0.75, y1: t.y + t.size * 0.2 };
 });
 
@@ -25,15 +25,13 @@ const problems = (p: CardPlan): string[] => {
   for (const t of b) {
     if (t.size < MIN_SIZE) out.push(`"${t.text}" is ${t.size} px`);
     if (t.x0 < PAD - t.size * 0.04 || t.x1 > W - PAD + 0.5) out.push(`"${t.text}" runs past the side margin`);
-    const nx = Math.max(t.x0, Math.min(CIRCLE.x, t.x1)), ny = Math.max(t.y0, Math.min(CIRCLE.y, t.y1));
-    if (Math.hypot(nx - CIRCLE.x, ny - CIRCLE.y) < CIRCLE.r) out.push(`"${t.text}" is on the circle`);
+    if (t.y0 < TOP - t.size * 0.1) out.push(`"${t.text}" runs into the title`);
   }
   for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
     const s = b[i], t = b[j];
     if (s.x0 < t.x1 && t.x0 < s.x1 && s.y0 < t.y1 && t.y0 < s.y1) out.push(`"${s.text}" overlaps "${t.text}"`);
   }
   if (p.bottom > LIMIT) out.push(`text reaches ${Math.round(p.bottom)}, into the watermark`);
-  if (p.square && p.bottom >= SQUARE_TOP) out.push('square drawn under text');
   return out;
 };
 
@@ -65,7 +63,7 @@ describe('M2: share images for a group with long names', () => {
     expect(cards.length).toBeGreaterThan(10);
   });
   for (const hidden of [false, true]) {
-    it(`lays out every card with no overlaps, nothing under 40 px, clear of the shapes (names ${hidden ? 'hidden' : 'shown'})`, () => {
+    it(`lays out every card with no overlaps, nothing under 40 px, inside the margins (names ${hidden ? 'hidden' : 'shown'})`, () => {
       const nm = (n: string) => (hidden ? n.split(' ').map(p => p[0] + '.').join('') : n);
       const found = cards.flatMap(s => problems(planCard(s.card!(nm, hidden), measure)).map(p => `${s.id}: ${p}`));
       expect(found).toEqual([]);
@@ -77,9 +75,9 @@ const base: CardSpec = { bg: '#000', ink: '#fff', accent: '#f00', title: 'ChatWr
 
 describe('M2: rows', () => {
   it('puts a value that does not fit beside its label on its own line', () => {
-    const p = planCard({ ...base, rows: [['🤝 Best duo', 'Priyanka Chaturvedi Office & Bartholomew Maximilian Featherstonehaugh']] }, measure);
+    const p = planCard({ ...base, rows: [['Replied to each other most', 'Priyanka Chaturvedi Office & Bartholomew Maximilian Featherstonehaugh']] }, measure);
     const [label, value] = p.texts.slice(-2);
-    expect(label.text).toBe('🤝 Best duo');
+    expect(label.text).toBe('Replied to each other most');
     expect(value.y).toBeGreaterThan(label.y);
     expect(value.align).toBe('left');
     expect(value.size).toBeGreaterThanOrEqual(MIN_SIZE);
@@ -90,7 +88,7 @@ describe('M2: rows', () => {
     const p = planCard({ ...base, rows: [['Papa', '1,204']] }, measure);
     const [label, value] = p.texts.slice(-2);
     expect(value.y).toBe(label.y);
-    expect(value.size).toBe(58);
+    expect(value.size).toBe(56);
   });
   it('leaves out rows at the end rather than running into the watermark', () => {
     const rows = Array.from({ length: 14 }, (_, i): [string, string] => [`${i + 1}. Priyanka Chaturvedi Office`, 'superlongword, another, third']);
@@ -101,18 +99,15 @@ describe('M2: rows', () => {
   });
 });
 
-describe('M2: the bottom square', () => {
-  it('is drawn when the text ends high up', () => {
-    expect(planCard({ ...base, kicker: 'Longest streak', big: '12', sub: ['days in a row'] }, measure).square).toBe(true);
+describe('M2: centring', () => {
+  it('centres short cards between the title and the watermark', () => {
+    const p = planCard({ ...base, kicker: 'Most days in a row with messages', big: '12', sub: ['1 Jan to 12 Jan'] }, measure);
+    expect(Math.abs((p.top + p.bottom) / 2 - (TOP + LIMIT) / 2)).toBeLessThan(2);
+    expect(p.texts.every(t => t.align === 'center' && t.x === W / 2)).toBe(true);
   });
-  it('is left out when the text would reach it ("On repeat" with a long phrase)', () => {
-    const p = planCard({ ...base, big: '“good morning everyone have a nice day ahead”', sub: ['48 times, mostly Priyanka Chaturvedi Office', 'and nobody else said it even once this year'] }, measure);
-    expect(p.bottom).toBeGreaterThan(SQUARE_TOP);
-    expect(p.square).toBe(false);
+  it('keeps a long phrase inside the margins', () => {
+    const p = planCard({ ...base, big: '“good morning everyone have a nice day ahead”', sub: ['48 times, most often from Priyanka Chaturvedi Office', 'and nobody else said it even once this year'] }, measure);
     expect(problems(p)).toEqual([]);
-  });
-  it('is never drawn on cards with rows', () => {
-    expect(planCard({ ...base, rows: [['A', '1']] }, measure).square).toBe(false);
   });
 });
 
@@ -146,7 +141,7 @@ describe('M2: wrapping', () => {
   it('shrinks the big text rather than breaking a word in it', () => {
     for (const big of ['Aishwarya Kulkarni', 'Thursdays', 'assignment', '2 d 7 h']) {
       const p = planCard({ ...base, kicker: 'Top talkers', big }, measure);
-      const lines = p.texts.filter(t => t.font.startsWith('800')).map(t => t.text);
+      const lines = p.texts.filter(t => t.font.startsWith('700 ') && t.align === 'center').map(t => t.text);
       expect(lines.join(' ').replace(/ /g, ' ')).toBe(big.replace(/ /g, ' '));
       expect(problems(p)).toEqual([]);
     }

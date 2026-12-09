@@ -11,8 +11,6 @@ export interface CardSpec {
   sub?: string[];
   /** Label/value rows (summary and leaderboards). */
   rows?: [string, string][];
-  /** One emoji drawn large in a corner. */
-  emoji?: string;
   title: string; // e.g. "ChatWrapped 2025"
 }
 
@@ -29,23 +27,17 @@ export const maskName = (name: string, hide: boolean): string => {
 };
 
 export const W = 1080, H = 1920, PAD = 96;
-const FONT = '"Bricolage Grotesque", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
-const BODY = 'Onest, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
+const FONT = 'Onest, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
 
-/** The accent circle in the top-right corner. Text keeps this far away from its edge. */
-export const CIRCLE = { x: W - 40, y: 250, r: 300, gap: 24 };
-/** The tilted square in the bottom-left corner (340 px, so it reaches about 240 px from its centre). */
-const SQUARE = { x: 120, y: H - 330, half: 170, tilt: -0.35 };
-/** Text must end above this for the square to be drawn. */
-export const SQUARE_TOP = SQUARE.y - 270;
-/** The lowest point text may reach: the watermark sits below. */
-export const LIMIT = H - 210;
-/** Nothing in the card is drawn smaller than this, apart from the watermark. */
+/** Text sits between these two lines, centred in the space: the title is above, the watermark below. */
+export const TOP = 300;
+export const LIMIT = H - 230;
+/** Nothing in the card is drawn smaller than this, apart from the title and the watermark. */
 export const MIN_SIZE = 40;
 
 export type Measure = (font: string, text: string) => number;
-export interface TextOp { font: string; size: number; text: string; x: number; y: number; align: 'left' | 'right' }
-export interface CardPlan { texts: TextOp[]; rules: number[]; bottom: number; square: boolean }
+export interface TextOp { font: string; size: number; text: string; x: number; y: number; align: 'left' | 'right' | 'center' }
+export interface CardPlan { texts: TextOp[]; rules: number[]; top: number; bottom: number }
 
 const graphemes = (s: string): string[] => {
   try {
@@ -55,13 +47,8 @@ const graphemes = (s: string): string[] => {
   }
 };
 
-/** Room for a line whose ink runs from top to bottom: the circle takes the right side near the top. */
-const room = (top: number, bottom: number): number => {
-  const r = CIRCLE.r + CIRCLE.gap;
-  const dy = top > CIRCLE.y ? top - CIRCLE.y : bottom < CIRCLE.y ? CIRCLE.y - bottom : 0;
-  if (dy >= r) return W - PAD * 2;
-  return Math.min(W - PAD, CIRCLE.x - Math.sqrt(r * r - dy * dy)) - PAD;
-};
+/** The width a line of text may take: the card minus its side margins. */
+const FULL = W - PAD * 2;
 
 /** Splits on ordinary spaces only, so a no-break space keeps "12 days" together.
  *  A word wider than the line is broken, first at its no-break spaces, then between
@@ -96,76 +83,74 @@ export const fit = (width: (t: string) => number, text: string, max: number): st
 const layout = (spec: CardSpec, rows: [string, string][] | null, measure: Measure, bigMax: number, rowGap: number): CardPlan => {
   const texts: TextOp[] = [];
   const rules: number[] = [];
-  let bottom = 0;
-  const put = (font: string, size: number, text: string, x: number, y: number, align: 'left' | 'right' = 'left') => {
+  let top = Infinity, bottom = 0;
+  const put = (font: string, size: number, text: string, x: number, y: number, align: TextOp['align'] = 'center') => {
     texts.push({ font, size, text, x, y, align });
+    top = Math.min(top, y - size * 0.8);
     bottom = Math.max(bottom, y + size * 0.25);
   };
-  // Ink of a line drawn at baseline y in a given size.
-  const span = (y: number, size: number) => room(y - size * 0.8, y + size * 0.25);
+  const C = W / 2;
 
-  let y = rows ? 470 : 760;
-  const kf = `700 64px ${FONT}`;
-  const k0 = y;
-  for (const l of wrap(t => measure(kf, t), spec.kicker, i => span(k0 + i * 78, 64))) { put(kf, 64, l, PAD, y); y += 78; }
+  // Laid out from y = 0, then moved so the whole block sits in the middle of the card.
+  let y = 64;
+  const kf = `600 60px ${FONT}`;
+  for (const l of wrap(t => measure(kf, t), spec.kicker, () => FULL)) { put(kf, 60, l, C, y); y += 76; }
 
   let size = bigMax;
-  const bigFont = () => `800 ${size}px ${FONT}`;
+  const bigFont = () => `700 ${size}px ${FONT}`;
   const bigWidth = (t: string) => measure(bigFont(), t);
-  const bigMaxAt = (i: number) => span(y + size * 0.85 + i * size * 0.95, size);
-  const bigLines = () => wrap(bigWidth, spec.big, bigMaxAt);
   // Shrink before breaking a word: words are broken only at the smallest size.
   const fitsWhole = () => {
-    const l = wrap(bigWidth, spec.big, bigMaxAt, false);
-    return l.length <= 2 && l.every((s, i) => bigWidth(s) <= bigMaxAt(i));
+    const l = wrap(bigWidth, spec.big, () => FULL, false);
+    return l.length <= 2 && l.every(s => bigWidth(s) <= FULL);
   };
   while (size > 90 && !fitsWhole()) size -= 10;
-  y += size * 0.85;
-  const bl = bigLines();
-  bl.forEach((l, i) => { put(bigFont(), size, l, PAD - size * 0.03, y); if (i < bl.length - 1) y += size * 0.95; });
-  y += size * 0.25 + 60; // room for letters that hang below the line ("days")
+  y += size * 0.85 - 10;
+  const bl = wrap(bigWidth, spec.big, () => FULL);
+  bl.forEach((l, i) => { put(bigFont(), size, l, C, y); if (i < bl.length - 1) y += size * 0.98; });
+  y += size * 0.25 + 64; // room for letters that hang below the line ("days")
 
-  const sf = `600 54px ${BODY}`;
+  const sf = `500 52px ${FONT}`;
   for (const s2 of spec.sub || []) {
-    const s0 = y;
-    for (const l of wrap(t => measure(sf, t), s2, i => span(s0 + i * 70, 54))) { put(sf, 54, l, PAD, y); y += 70; }
+    for (const l of wrap(t => measure(sf, t), s2, () => FULL)) { put(sf, 52, l, C, y); y += 68; }
   }
 
   if (rows) {
-    y += 20;
-    const lf = `600 46px ${BODY}`;
-    const vf = (s: number) => `800 ${s}px ${FONT}`;
+    y += 24;
+    const lf = `500 46px ${FONT}`;
+    const vf = (s: number) => `700 ${s}px ${FONT}`;
     for (const [k, v] of rows) {
       rules.push(y - 4);
       y += rowGap * 0.7;
-      const full = span(y, 58);
       const kw = measure(lf, k);
       // Side by side if both fit, the value no smaller than MIN_SIZE.
-      let vs = 58;
-      while (vs > MIN_SIZE && kw + 40 + measure(vf(vs), v) > full) vs -= 2;
-      if (kw + 40 + measure(vf(vs), v) <= full) {
-        put(lf, 46, k, PAD, y);
+      let vs = 56;
+      while (vs > MIN_SIZE && kw + 40 + measure(vf(vs), v) > FULL) vs -= 2;
+      if (kw + 40 + measure(vf(vs), v) <= FULL) {
+        put(lf, 46, k, PAD, y, 'left');
         put(vf(vs), vs, v, W - PAD, y, 'right');
       } else {
         // Otherwise the value goes on its own line under the label, shortened if it must be.
-        put(lf, 46, fit(t => measure(lf, t), k, full), PAD, y);
+        put(lf, 46, fit(t => measure(lf, t), k, FULL), PAD, y, 'left');
         y += 62;
-        const full2 = span(y, 58);
-        vs = 58;
-        while (vs > MIN_SIZE && measure(vf(vs), v) > full2) vs -= 2;
-        put(vf(vs), vs, fit(t => measure(vf(vs), t), v, full2), PAD, y);
+        vs = 56;
+        while (vs > MIN_SIZE && measure(vf(vs), v) > FULL) vs -= 2;
+        put(vf(vs), vs, fit(t => measure(vf(vs), t), v, FULL), PAD, y, 'left');
       }
       y += rowGap * 0.3;
     }
   }
-  return { texts, rules, bottom, square: !rows && bottom < SQUARE_TOP };
+  // Centre the block between TOP and LIMIT (never above TOP).
+  const shift = Math.max(TOP - top, (TOP + LIMIT) / 2 - (top + bottom) / 2);
+  for (const t of texts) t.y += shift;
+  return { texts, rules: rules.map(r => r + shift), top: top + shift, bottom: bottom + shift };
 };
 
 /** Works out where everything goes: shrinks the big text, then the row spacing,
  *  then leaves out the last rows, until it all fits above the watermark. */
 export const planCard = (spec: CardSpec, measure: Measure): CardPlan => {
   let rows = spec.rows?.length ? spec.rows : null;
-  let bigMax = rows ? 230 : 330, rowGap = 108;
+  let bigMax = rows ? 220 : 300, rowGap = 108;
   const go = () => layout(spec, rows, measure, bigMax, rowGap);
   while (go().bottom > LIMIT && bigMax > 110) bigMax -= 20;
   while (go().bottom > LIMIT && rowGap > 76) rowGap -= 6;
@@ -175,7 +160,7 @@ export const planCard = (spec: CardSpec, measure: Measure): CardPlan => {
 
 export const drawCard = async (spec: CardSpec): Promise<Blob> => {
   try {
-    await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('600 40px Onest')]);
+    await Promise.all([document.fonts.load('700 100px Onest'), document.fonts.load('500 40px Onest')]);
   } catch { /* system fonts are fine too */ }
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -183,25 +168,24 @@ export const drawCard = async (spec: CardSpec): Promise<Blob> => {
   const plan = planCard(spec, (font, t) => { ctx.font = font; return ctx.measureText(t).width; });
 
   ctx.fillStyle = spec.bg; ctx.fillRect(0, 0, W, H);
-  // Shapes: the bottom one only when the text ends above it.
+  // A soft panel behind the text, and a short accent line under the title: the same on every card.
+  const box = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); // older browsers: square corners
+    ctx.fill();
+  };
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  box(PAD / 2, 240, W - PAD, H - 240 - 200, 56);
   ctx.fillStyle = spec.accent;
-  ctx.beginPath(); ctx.arc(CIRCLE.x, CIRCLE.y, CIRCLE.r, 0, Math.PI * 2); ctx.fill();
-  if (plan.square) {
-    ctx.save(); ctx.translate(SQUARE.x, SQUARE.y); ctx.rotate(SQUARE.tilt);
-    ctx.fillRect(-SQUARE.half, -SQUARE.half, SQUARE.half * 2, SQUARE.half * 2); ctx.restore();
-  }
+  box(W / 2 - 60, 196, 120, 8, 4);
 
   ctx.fillStyle = spec.ink;
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `700 46px ${FONT}`;
-  ctx.fillText(spec.title, PAD, 170);
-  if (spec.emoji) {
-    ctx.font = `200px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(spec.emoji, W - 230, 340);
-  }
-  ctx.globalAlpha = 0.25;
-  for (const y of plan.rules) ctx.fillRect(PAD, y, W - PAD * 2, 3);
+  ctx.textAlign = 'center';
+  ctx.font = `600 44px ${FONT}`;
+  ctx.fillText(spec.title, W / 2, 160);
+  ctx.globalAlpha = 0.18;
+  for (const y of plan.rules) ctx.fillRect(PAD, y, W - PAD * 2, 2);
   ctx.globalAlpha = 1;
   for (const t of plan.texts) {
     ctx.font = t.font;
@@ -210,12 +194,12 @@ export const drawCard = async (spec: CardSpec): Promise<Blob> => {
   }
 
   // Watermark: where it came from.
-  ctx.font = `700 40px ${BODY}`;
   ctx.textAlign = 'center';
-  ctx.globalAlpha = 0.85;
-  ctx.fillText('chatwrapped.dhananjaytech.app', W / 2, H - 120);
-  ctx.font = `600 34px ${BODY}`;
-  ctx.fillText('by @dhananjay_tech · made on my phone, nothing uploaded', W / 2, H - 68);
+  ctx.globalAlpha = 0.75;
+  ctx.font = `600 38px ${FONT}`;
+  ctx.fillText('chatwrapped.dhananjaytech.app', W / 2, H - 112);
+  ctx.font = `500 32px ${FONT}`;
+  ctx.fillText('Made on my phone. Nothing was uploaded.', W / 2, H - 64);
   ctx.globalAlpha = 1;
 
   return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('no image'))), 'image/png'));

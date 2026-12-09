@@ -1,5 +1,5 @@
 // ChatWrapped service worker: keeps the app on the device so it opens with no internet,
-// and receives chats shared from WhatsApp's share menu (Android). Chats are never sent anywhere.
+// and receives chats shared from WhatsApp's or Arattai's share menu (Android). Chats are never sent anywhere.
 const VERSION = '__VERSION__';
 const SHELL = __FILES__;
 const CACHE = 'chatwrapped-' + VERSION;
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // A chat shared from WhatsApp: keep it in the device's cache for the page to pick up, then open the app.
+  // A shared chat: keep it in the device's cache for the page to pick up, then open the app.
   if (req.method === 'POST' && url.pathname === '/share-target') {
     event.respondWith((async () => {
       try {

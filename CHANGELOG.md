@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0
+
+### New
+
+- **Arattai support.** Choose the zip Arattai makes when you export a chat (it holds `chat_messages.txt`), or share
+  it straight to the installed app on Android. Arattai does not publish its line format, so the reader accepts the
+  common shapes: WhatsApp-style lines, dates with month names, year-first dates, and a date written once above the
+  times. Its "Image omitted" style placeholders count as photos, videos, voice notes and files.
+- **Install button.** The start page has an "Add it to your phone" section: an Install button where the browser
+  offers one, and the steps for iPhone and other browsers.
+
+### Changed
+
+- **Fair wording everywhere.** Slides say what was counted, plainly. Gone: the chat personality, "Ghost of the year",
+  "Meme supplier", "Silent reader" and the Hinglish one-liners. Two-person stats show both people the same way.
+- **A calmer look:** soft pastel colours, one font (Onest), centred and evenly spaced text, no tilted stickers,
+  corner shapes or hard shadows. Share images, the app icon and the link preview match.
+
+
 ## 2.0.0
 
 ChatWrapped 2.0 is a rebuild by [Shivansh Raj Srivastava](https://github.com/ShivanshRajSrivastava). Thank you, Shivansh!

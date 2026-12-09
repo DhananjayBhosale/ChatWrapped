@@ -50,14 +50,7 @@ export interface UserStat {
   doubleTexts: number;
 }
 
-export interface Personality {
-  title: string;
-  emoji: string;
-  line: string;
-  traits: string[];
-}
-
-export interface Award { title: string; emoji: string; name: string; detail: string }
+export interface Award { title: string; name: string; detail: string }
 
 export interface Analysis {
   year: number | null;
@@ -81,14 +74,16 @@ export interface Analysis {
   topPhrase: { phrase: string; n: number; by: string } | null;
   firstMessage: { sender: string; content: string; date: Date } | null;
   longestMessage: { sender: string; content: string; date: Date; words: number } | null;
+  /** Two-person chats: who more often answered a day or more after the other's message (a count, not a judgement). */
   ghost: { name: string; other: string; count: number; longestWaitHours: number } | null;
+  /** The longest time any message waited for an answer from someone else, in hours. */
+  longestWaitHours: number;
   laughs: { total: number; longest: string; longestBy: string };
   gmTotal: number;
   gnTotal: number;
   mediaTotals: Partial<Record<MediaKind, number>>;
   mediaTotal: number;
   awards: Award[];
-  personality: Personality;
   yearOptions: number[];
   yearTotals: Record<number, number>;
   /** Change in messages vs the year before (percent), when there is one. */

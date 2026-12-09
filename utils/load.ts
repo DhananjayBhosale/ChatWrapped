@@ -94,7 +94,7 @@ export const loadChat = (
 
 const INBOX = 'chatwrapped-inbox';
 
-/** A chat shared from WhatsApp's share menu (Android, installed app) waits in the device's cache. */
+/** A chat shared from WhatsApp's or Arattai's share menu (Android, installed app) waits in the device's cache. */
 export const takeSharedChat = async (): Promise<File | null> => {
   if (!('caches' in window)) return null;
   try {
@@ -118,11 +118,11 @@ export const clearSharedInbox = async (): Promise<void> => {
 };
 
 export const ERROR_TEXT: Record<LoadError, { title: string; body: string }> = {
-  'wrong-type': { title: 'That isn’t a WhatsApp export', body: 'Choose the .txt or .zip file WhatsApp makes when you export a chat. The steps are just below.' },
+  'wrong-type': { title: 'That isn’t a chat export', body: 'Choose the .txt or .zip file that WhatsApp or Arattai makes when you export a chat. The steps are below.' },
   'too-big': { title: 'That file is very big', body: 'Export the chat again and pick “Without media”: the chat text is all ChatWrapped needs.' },
   'zip-bad': { title: 'Couldn’t open that zip', body: 'It may be damaged or locked. Export the chat again with “Without media” and try once more.' },
   'zip-empty': { title: 'No chat inside that zip', body: 'The zip has no chat text in it. Export the chat again with “Without media”.' },
   read: { title: 'Couldn’t read that file', body: 'Try exporting the chat again. If it keeps happening, try another browser.' },
-  empty: { title: 'No messages found', body: 'This doesn’t look like a WhatsApp chat export. Telegram and Instagram exports don’t work yet. Follow the steps below to export from WhatsApp.' },
-  'time-format': { title: 'We can’t read the times in this chat yet', body: 'Your phone writes AM and PM in a language ChatWrapped doesn’t know yet, and guessing would get your numbers wrong. Switch WhatsApp to English, export the chat again, and try once more.' },
+  empty: { title: 'No messages found', body: 'This doesn’t look like a WhatsApp or Arattai chat export. Telegram and Instagram exports don’t work yet. The export steps are below. If it is an Arattai export, please report it on GitHub so we can add its format.' },
+  'time-format': { title: 'We can’t read the times in this chat yet', body: 'Your phone writes AM and PM in a language ChatWrapped doesn’t know yet, and guessing would get your numbers wrong. Set the app to English, export the chat again, and try once more.' },
 };

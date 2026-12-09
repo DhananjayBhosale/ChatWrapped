@@ -3,7 +3,7 @@ import { Share2, X, ChevronDown, Pause, Play } from 'lucide-react';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
 import { buildSlides, type Slide } from './slides';
-import { Bubbles, Shapes, reducedMotion, useRequestCount } from './parts';
+import { reducedMotion, useRequestCount } from './parts';
 import ShareSheet from './ShareSheet';
 import WordHunter from './WordHunter';
 import YearPicker from './YearPicker';
@@ -24,15 +24,12 @@ interface Props {
   startAtEnd?: boolean;
 }
 
-/** How long the colour wipe takes before the headline slide's content starts (ms). */
-const WIPE_MS = 270;
-
 const NetBadge: React.FC<{ since: number; ink: string }> = ({ since, ink }) => {
   const n = useRequestCount(since);
   return (
-    <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold border-2" style={{ borderColor: ink, color: ink }}>
-      <span className="w-2.5 h-2.5 rounded-full" style={{ background: n === 0 ? '#16a34a' : '#f59e0b' }} aria-hidden="true" />
-      🔒 {n === 0 ? '0 requests sent since you opened your chat' : `${n} file${n === 1 ? '' : 's'} loaded for the app itself; your chat stays here`}
+    <span className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium bg-white/70" style={{ color: ink }}>
+      <span className="w-2 h-2 rounded-full" style={{ background: n === 0 ? '#5fae86' : '#d9a441' }} aria-hidden="true" />
+      {n === 0 ? 'Nothing sent from this page since you opened your chat' : `${n} file${n === 1 ? '' : 's'} loaded for the app itself. Your chat stays here.`}
     </span>
   );
 };
@@ -41,7 +38,6 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const yearLabel = a.year === null ? 'All time' : String(a.year);
   const [rawIdx, setIdx] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
   const [leaving, setLeaving] = useState<{ i: number; dir: 'next' | 'prev' } | null>(null);
-  const [wipe, setWipe] = useState<{ to: number; color: string } | null>(null);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
@@ -52,7 +48,6 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const reduced = useMemo(reducedMotion, []);
   const stageRef = useRef<HTMLDivElement>(null);
   const leaveTimer = useRef<number>();
-  const wipeTimer = useRef<number>();
 
   const slidesRef = useRef<Slide[]>([]);
   const goRef = useRef<(to: number) => void>(() => {});
@@ -84,24 +79,17 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const paused = held || hidden || overlay;
 
   const go = useCallback((to: number) => {
-    if (to < 0 || to >= slides.length || to === idx || wipe) return;
+    if (to < 0 || to >= slides.length || to === idx) return;
     window.clearTimeout(leaveTimer.current);
     // Moving on plays again (as in story apps): a slide that arrives paused would stay blank.
     setStopped(false);
-    // Headline slides arrive with a colour wipe from the corner (going forward only).
-    if (!reduced && to === idx + 1 && slides[to].wipe) {
-      setLeaving(null);
-      setWipe({ to, color: slides[to].bg });
-      wipeTimer.current = window.setTimeout(() => { setIdx(to); setWipe(null); }, WIPE_MS);
-      return;
-    }
     setLeaving(reduced ? null : { i: idx, dir: to > idx ? 'next' : 'prev' });
     setScrolled(false);
     setIdx(to);
     leaveTimer.current = window.setTimeout(() => setLeaving(null), 470);
-  }, [idx, slides, reduced, wipe]);
+  }, [idx, slides, reduced]);
   goRef.current = go;
-  useEffect(() => () => { window.clearTimeout(leaveTimer.current); window.clearTimeout(wipeTimer.current); }, []);
+  useEffect(() => () => { window.clearTimeout(leaveTimer.current); }, []);
 
   // Pause when the tab is hidden.
   useEffect(() => {
@@ -167,9 +155,6 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
       aria-label={`${i + 1} of ${slides.length}`}
       onScroll={s.interactive && i === idx ? e => setScrolled(e.currentTarget.scrollTop > 4) : undefined}
     >
-      {/* The bottom shape sits behind the footer. Screens that scroll (summary, last screen) have none, so nothing scrolls onto it. */}
-      <Shapes accent={s.accent} variant={i} bottom={!s.interactive} />
-      {!reduced && <Bubbles ink={s.ink} />}
       <div className="relative max-w-md mx-auto min-h-full flex flex-col [container-type:inline-size]">{s.render()}</div>
     </section>
   );
@@ -184,21 +169,20 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
       <div ref={stageRef} className="absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
         {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
         {panel(slide, idx, leaving ? (leaving.dir === 'next' ? 'in-next' : 'in-prev') : '')}
-        {wipe && <div className="absolute inset-0 overflow-hidden z-10 pointer-events-none" aria-hidden="true"><div className="wipe" style={{ background: wipe.color }} /></div>}
       </div>
 
       {/* Top: progress, chat name, year, pause, skip */}
-      <header className={`absolute top-0 inset-x-0 z-20 pointer-events-none ${slide.interactive && scrolled && !wipe ? 'pb-2' : ''}`} style={{ paddingTop: 'max(8px, env(safe-area-inset-top))', color: wipe ? slides[wipe.to].ink : undefined, background: slide.interactive && scrolled && !wipe ? slide.bg : undefined }}>
+      <header className={`absolute top-0 inset-x-0 z-20 pointer-events-none ${slide.interactive && scrolled ? 'pb-2' : ''}`} style={{ paddingTop: 'max(8px, env(safe-area-inset-top))', background: slide.interactive && scrolled ? slide.bg : undefined }}>
         <div className="max-w-md mx-auto px-3">
           <div className="flex gap-1" aria-hidden="true">
             {slides.map((s, i) => (
-              <div key={s.id} className="relative flex-1 h-[5px] rounded-full overflow-hidden">
-                <span className="absolute inset-0" style={{ background: 'currentColor', opacity: i < idx ? 1 : 0.28 }} />
+              <div key={s.id} className="relative flex-1 h-[4px] rounded-full overflow-hidden">
+                <span className="absolute inset-0" style={{ background: 'currentColor', opacity: i < idx ? 0.8 : 0.18 }} />
                 {i === idx && (
                   <div
                     key={`${idx}-${a.year}`}
                     className="absolute inset-0 origin-left progress-fill"
-                    style={{ background: 'currentColor', animation: auto ? `fill ${s.duration}ms linear both` : 'none', transform: auto ? undefined : 'scaleX(1)' }}
+                    style={{ background: 'currentColor', opacity: 0.8, animation: auto ? `fill ${s.duration}ms linear both` : 'none', transform: auto ? undefined : 'scaleX(1)' }}
                     onAnimationEnd={e => { if (e.animationName === 'fill' && auto) go(idx + 1); }}
                   />
                 )}
@@ -206,18 +190,18 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
             ))}
           </div>
           <div className="flex items-center gap-1.5 mt-2 pointer-events-auto">
-            <p className="font-semibold text-sm truncate min-w-0">{chatName}</p>
-            <button type="button" onClick={() => setYears(true)} className="shrink-0 inline-flex items-center gap-0.5 rounded-full border-2 border-current px-2.5 h-9 text-sm font-bold" aria-label={`Showing ${yearLabel}. Change year`}>
+            <p className="font-medium text-sm truncate min-w-0 opacity-80">{chatName}</p>
+            <button type="button" onClick={() => setYears(true)} className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-white/70 px-3 h-9 text-sm font-semibold" aria-label={`Showing ${yearLabel}. Change year`}>
               {yearLabel}<ChevronDown size={16} aria-hidden="true" />
             </button>
             <span className="flex-1" />
             {auto && (
-              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: wipe ? slides[wipe.to].bg : slide.bg }} aria-label={isStopped ? 'Play the story' : 'Pause the story'}>
+              <button type="button" onClick={() => setStopped(s => !s)} className={iconBtn} style={{ background: slide.bg }} aria-label={isStopped ? 'Play the story' : 'Pause the story'}>
                 {isStopped ? <Play size={22} aria-hidden="true" /> : <Pause size={22} aria-hidden="true" />}
               </button>
             )}
             {idx < slides.length - 1 && (
-              <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-1`} style={{ background: wipe ? slides[wipe.to].bg : slide.bg }} aria-label="Skip to the end">
+              <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-1`} style={{ background: slide.bg }} aria-label="Skip to the end">
                 <X size={24} aria-hidden="true" />
               </button>
             )}
@@ -229,9 +213,9 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
       {showFooter && (
         <footer className="absolute bottom-0 inset-x-0 z-20 pointer-events-none" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
           <div className="max-w-md mx-auto px-4 flex items-center justify-between gap-3">
-            <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto text-sm font-semibold opacity-80 hover:opacity-100 py-2">ChatWrapped by @Dhananjay_Tech</a>
+            <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto text-sm font-medium opacity-70 hover:opacity-100 py-2">by @Dhananjay_Tech</a>
             {slide.card && (
-              <button type="button" onClick={() => setShare(slide)} className={`pointer-events-auto inline-flex items-center gap-2 rounded-full px-5 h-12 font-bold text-base shadow-[3px_3px_0_rgba(0,0,0,0.85)] border-2 border-ink bg-white text-ink active:translate-y-[2px] active:shadow-none transition-transform ${slide.id === 'summary' ? 'nudge' : ''}`}>
+              <button type="button" onClick={() => setShare(slide)} className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-5 h-12 font-semibold text-base bg-white text-ink shadow-[0_2px_10px_rgba(47,42,51,0.08)] active:scale-[0.97] transition-transform">
                 <Share2 size={18} aria-hidden="true" /> Share
               </button>
             )}
@@ -239,7 +223,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
         </footer>
       )}
 
-      {(held || isStopped) && !overlay && <div className="absolute inset-x-0 top-24 z-20 text-center text-sm font-bold opacity-80 pointer-events-none">Paused</div>}
+      {(held || isStopped) && !overlay && <div className="absolute inset-x-0 top-24 z-20 text-center text-sm font-semibold opacity-70 pointer-events-none">Paused</div>}
       <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{isStopped ? ', paused' : ''}</p>
     </div>
 
