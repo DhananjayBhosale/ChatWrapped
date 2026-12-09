@@ -75,3 +75,7 @@ body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: no
 .sheet-up { animation: sheetUp 0.35s var(--ease-out) both; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: fadeIn 0.25s ease-out both; }
+
+/* "Working on it" bar when there is no percentage to show */
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.indeterminate { animation: slide 1.1s ease-in-out infinite; }

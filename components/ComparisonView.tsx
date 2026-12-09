@@ -1,20 +1,35 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Share2 } from 'lucide-react';
-import type { Message } from '../types';
-import { analyze, formatDuration } from '../utils/analyze';
+import type { Analysis } from '../types';
+import type { Chat } from '../utils/load';
+import { formatDuration } from '../utils/analyze';
 import { fmt, fmtHour } from './story/parts';
 import ShareSheet from './story/ShareSheet';
 import type { Slide } from './story/slides';
 
-interface Props { messages: Message[]; baseYear: number; years: number[]; onClose: () => void }
+interface Props { chat: Chat; base: Analysis; baseYear: number; years: number[]; onClose: () => void }
 
 /** Two years of the same chat, side by side. */
-const ComparisonView: React.FC<Props> = ({ messages, baseYear, years, onClose }) => {
+const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose }) => {
   const others = years.filter(y => y !== baseYear);
   const [other, setOther] = useState<number>(others.includes(baseYear - 1) ? baseYear - 1 : others[0]);
   const [share, setShare] = useState(false);
-  const A = useMemo(() => analyze(messages, baseYear), [messages, baseYear]);
-  const B = useMemo(() => analyze(messages, other), [messages, other]);
+  const A = base;
+  // The other year is counted in the background worker (and kept), so the page never freezes.
+  const [B, setB] = useState<Analysis | null>(null);
+  useEffect(() => {
+    let live = true;
+    setB(null);
+    chat.analyze(other).then(b => { if (live) setB(b); }, () => {});
+    return () => { live = false; };
+  }, [chat, other]);
+  if (!B) {
+    return (
+      <div className="fixed inset-0 bg-cobalt text-white grid place-items-center px-8" role="status" aria-live="polite">
+        <p className="font-display font-extrabold text-4xl">Counting {other}…</p>
+      </div>
+    );
+  }
   const change = B.total ? Math.round(((A.total - B.total) / B.total) * 100) : 0;
   const reply = (x: typeof A) => {
     const r = x.users.map(u => u.replyMedianSec).filter((v): v is number => v !== null);

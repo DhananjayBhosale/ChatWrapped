@@ -38,9 +38,9 @@ const asciiDigit = (ch: string): string => {
 };
 /** Turns other digit sets into 0-9 at the start of a line. Keeps the length, so offsets still match the original line. */
 const asciiHead = (line: string): string => {
-  const head = line.slice(0, 40);
-  if (!/[^\x00-\x7f]/.test(head)) return line;
-  return head.replace(/\p{Nd}/gu, asciiDigit) + line.slice(40);
+  // A date line starts with a digit (or "[" then a digit). Only look further when that digit isn't 0-9.
+  if (line.charCodeAt(line.charCodeAt(0) === 91 ? 1 : 0) < 0x80) return line;
+  return line.slice(0, 40).replace(/\p{Nd}/gu, asciiDigit) + line.slice(40);
 };
 
 // Invisible direction marks and isolates WhatsApp puts around names and notices.

@@ -1,39 +1,35 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Analysis } from '../../types';
+import type { SearchResult } from '../../utils/search';
+import { useDialog } from '../useDialog';
 import { fmt } from './parts';
 
 const QUICK = ['sorry', 'love', 'bhai', 'thank you', '😂', '❤️', 'pizza', 'miss you'];
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Count how often anyone said a word or phrase. */
-const WordHunter: React.FC<{ a: Analysis; onClose: () => void }> = ({ a, onClose }) => {
+/** Count how often anyone said a word or phrase. The counting runs in the background worker. */
+const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<SearchResult | null>; onClose: () => void }> = ({ a, search, onClose }) => {
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, onClose);
   useEffect(() => { input.current?.focus(); }, []);
 
-  const result = useMemo(() => {
-    const t = term.trim().toLowerCase();
-    if (!t) return null;
-    // Whole words for words ("hi" doesn't match "this"); plain search for emojis and phrases.
-    const wordy = /^[\p{L}\p{M}\p{N}' ]+$/u.test(t);
-    const re = new RegExp(wordy ? `(?<![\\p{L}\\p{M}\\p{N}])${escapeRe(t)}(?![\\p{L}\\p{M}\\p{N}])` : escapeRe(t), 'giu');
-    const counts = new Map<string, number>();
-    for (const m of a.messages) {
-      if (m.kind !== 'text') continue;
-      const hits = m.content.match(re);
-      if (hits) counts.set(m.sender, (counts.get(m.sender) || 0) + hits.length);
-    }
-    const rows = [...counts.entries()].sort((x, y) => y[1] - x[1]);
-    return { rows, total: rows.reduce((s, [, n]) => s + n, 0) };
-  }, [term, a.messages]);
+  useEffect(() => {
+    let live = true;
+    if (!term.trim()) { setResult(null); return; }
+    setBusy(true);
+    search(term).then(r => { if (live) setResult(r); }, () => { if (live) setResult(null); }).finally(() => { if (live) setBusy(false); });
+    return () => { live = false; };
+  }, [term, search]);
 
   const run = (t: string) => { setQ(t); setTerm(t); };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink text-cream overflow-y-auto fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
+    <div ref={box} className="fixed inset-0 z-50 bg-ink text-cream overflow-y-auto fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
       <div className="max-w-md mx-auto px-6 pt-[max(20px,env(safe-area-inset-top))] pb-10">
         <div className="flex items-center justify-between">
           <h2 className="font-display font-extrabold text-3xl">Word Hunter</h2>
@@ -48,27 +44,26 @@ const WordHunter: React.FC<{ a: Analysis; onClose: () => void }> = ({ a, onClose
         <div className="flex flex-wrap gap-2 mt-4">
           {QUICK.map(w => <button key={w} type="button" onClick={() => run(w)} className="rounded-full border-2 border-cream/40 px-3.5 h-10 font-semibold hover:bg-white/10">{w}</button>)}
         </div>
-        {result && (
-          <div className="mt-8" aria-live="polite">
-            {result.total === 0 ? (
-              <p className="text-xl font-semibold">Nobody said “{term}”. Awkward 🫣</p>
-            ) : (
-              <>
-                <p className="font-display font-extrabold text-6xl tnum">{fmt(result.total)}</p>
-                <p className="font-semibold opacity-80 mb-5">times “{term}” {a.year === null ? 'in this chat' : `in ${a.year}`}</p>
-                {result.rows.slice(0, 12).map(([name, n]) => {
-                  const u = a.users.find(x => x.name === name);
-                  return (
-                    <div key={name} className="mb-3">
-                      <div className="flex justify-between font-semibold"><span className="truncate">{name}</span><span className="tnum">{fmt(n)}</span></div>
-                      <div className="h-3 rounded-full bg-white/15 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(n / result.rows[0][1]) * 100}%`, background: u?.color || '#ffd84d' }} /></div>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-          </div>
-        )}
+        <div className="mt-8" aria-live="polite" aria-busy={busy}>
+          {busy && !result && <p className="text-xl font-semibold opacity-80">Counting…</p>}
+          {result && (result.total === 0 ? (
+            <p className="text-xl font-semibold">Nobody said “{term}”. Awkward 🫣</p>
+          ) : (
+            <>
+              <p className="font-display font-extrabold text-6xl tnum">{fmt(result.total)}</p>
+              <p className="font-semibold opacity-80 mb-5">times “{term}” {a.year === null ? 'in this chat' : `in ${a.year}`}</p>
+              {result.rows.slice(0, 12).map(([name, n]) => {
+                const u = a.users.find(x => x.name === name);
+                return (
+                  <div key={name} className="mb-3">
+                    <div className="flex justify-between gap-3 font-semibold"><span className="truncate">{name}</span><span className="tnum shrink-0">{fmt(n)}</span></div>
+                    <div className="h-3 rounded-full bg-white/15 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(n / result.rows[0][1]) * 100}%`, background: u?.color || '#ffd84d' }} /></div>
+                  </div>
+                );
+              })}
+            </>
+          ))}
+        </div>
       </div>
     </div>
   );

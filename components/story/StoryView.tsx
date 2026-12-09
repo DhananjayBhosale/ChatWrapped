@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Share2, X, ChevronDown } from 'lucide-react';
 import type { Analysis } from '../../types';
+import type { SearchResult } from '../../utils/search';
 import { buildSlides, type Slide } from './slides';
 import { Bubbles, Shapes, reducedMotion, useRequestCount } from './parts';
 import ShareSheet from './ShareSheet';
@@ -17,6 +18,8 @@ interface Props {
   onYear: (year: number | null) => void;
   onCompare: () => void;
   onRestart: () => void;
+  /** Word Hunter: counts a word in this year, in the background worker. */
+  search: (term: string) => Promise<SearchResult | null>;
   /** Open on the last screen (coming back from Compare). */
   startAtEnd?: boolean;
 }
@@ -31,7 +34,7 @@ const NetBadge: React.FC<{ since: number; ink: string }> = ({ since, ink }) => {
   );
 };
 
-const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCompare, onRestart, startAtEnd }) => {
+const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCompare, onRestart, search, startAtEnd }) => {
   const yearLabel = a.year === null ? 'All time' : String(a.year);
   const [rawIdx, setIdx] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
   const [leaving, setLeaving] = useState<{ i: number; dir: 'next' | 'prev' } | null>(null);
@@ -201,7 +204,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     </div>
 
       {share?.card && <ShareSheet slide={share} isGroup={a.isGroup} onClose={() => setShare(null)} />}
-      {hunter && <WordHunter a={a} onClose={() => setHunter(false)} />}
+      {hunter && <WordHunter a={a} search={search} onClose={() => setHunter(false)} />}
       {years && <YearPicker a={a} onPick={y => { setYears(false); if (y !== a.year) onYear(y); }} onClose={() => setYears(false)} />}
     </>
   );

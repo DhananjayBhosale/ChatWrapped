@@ -1,62 +1,93 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Landing from './components/landing/Landing';
 import Loading from './components/Loading';
 import AskDate from './components/AskDate';
 import StoryView from './components/story/StoryView';
 import ComparisonView from './components/ComparisonView';
-import type { DateOrder, Message } from './types';
-import { analyze, defaultYear } from './utils/analyze';
+import type { Analysis, DateOrder } from './types';
 import { chatNameFromFile } from './utils/parser';
-import { ERROR_TEXT, loadChat, takeSharedChat, type LoadStage } from './utils/load';
+import { ERROR_TEXT, clearSharedInbox, loadChat, takeSharedChat, type Chat, type LoadStage } from './utils/load';
 import { SAMPLE_NAME, sampleChat } from './utils/sample';
 
 type View = 'landing' | 'loading' | 'ask' | 'story' | 'compare';
 type Input = { file?: File; text?: string; name: string; sample: boolean };
 
-const titleFor = (input: Input, inner: string | null, messages: Message[]) => {
+const titleFor = (input: Input, inner: string | null, senders: string[]) => {
   const fromFile = chatNameFromFile(input.name) || (inner ? chatNameFromFile(inner) : null);
   if (fromFile) return fromFile;
-  const names = [...new Set(messages.map(m => m.sender))];
-  return names.length === 2 ? names.join(' & ') : names.length > 2 ? 'Your group chat' : names[0] || 'Your chat';
+  return senders.length === 2 ? senders.join(' & ') : senders.length > 2 ? 'Your group chat' : senders[0] || 'Your chat';
 };
+
+/** Shown instead of the story only if counting a year takes longer than this (ms). */
+const COUNTING_DELAY = 150;
 
 const App: React.FC = () => {
   const [view, setView] = useState<View>('landing');
   const [progress, setProgress] = useState<{ p: number; stage: LoadStage }>({ p: 0, stage: 'read' });
   const [error, setError] = useState<{ title: string; body: string } | null>(null);
   const [input, setInput] = useState<Input | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [chat, setChat] = useState<Chat | null>(null);
+  const [a, setA] = useState<Analysis | null>(null);
   const [chatName, setChatName] = useState('');
   const [year, setYear] = useState<number | null>(null);
+  const [counting, setCounting] = useState<string | null>(null);
   const [since, setSince] = useState(0);
   const [backFromCompare, setBackFromCompare] = useState(false);
+  const runId = useRef(0);
+  const search = useCallback((term: string) => (chat ? chat.search(term, year) : Promise.resolve(null)), [chat, year]);
+  const chatRef = useRef<Chat | null>(null);
+
+  const forget = () => { chatRef.current?.close(); chatRef.current = null; setChat(null); setA(null); };
+
+  const fail = (title: string, body: string) => { forget(); setError({ title, body }); setView('landing'); };
+
+  /** Counts one year in the background. The story stays on screen; a "Counting…" screen shows only if it takes a while. */
+  const showYear = useCallback(async (c: Chat, y: number | null, id: number) => {
+    const label = y === null ? 'all time' : String(y);
+    const slow = c.hasAnalysis(y) ? 0 : window.setTimeout(() => { if (runId.current === id) setCounting(label); }, COUNTING_DELAY);
+    try {
+      const next = await c.analyze(y);
+      if (runId.current !== id) return;
+      setA(next);
+      setYear(y);
+      setView('story');
+    } catch {
+      if (runId.current === id) fail(ERROR_TEXT.read.title, ERROR_TEXT.read.body);
+    } finally {
+      window.clearTimeout(slow);
+      if (runId.current === id) setCounting(null);
+    }
+  }, []);
 
   const run = useCallback(async (inp: Input, order?: DateOrder) => {
+    const id = ++runId.current;
+    forget();
     setInput(inp);
     setError(null);
     setProgress({ p: 0, stage: inp.file && /\.zip$/i.test(inp.file.name) ? 'unzip' : 'read' });
     setView('loading');
-    const r = await loadChat({ file: inp.file, text: inp.text }, order, (p, stage) => setProgress({ p, stage }));
-    if ('error' in r) {
-      setError(ERROR_TEXT[r.error]);
-      setView('landing');
-      return;
-    }
-    setMessages(r.messages);
-    setChatName(titleFor(inp, r.innerName, r.messages));
-    setYear(defaultYear(r.messages));
+    const r = await loadChat({ file: inp.file, text: inp.text }, order, (p, stage) => { if (runId.current === id) setProgress({ p, stage }); });
+    if (runId.current !== id) { if ('chat' in r) r.chat.close(); return; }
+    if ('error' in r) { fail(ERROR_TEXT[r.error].title, ERROR_TEXT[r.error].body); return; }
+    const c = r.chat;
+    chatRef.current = c;
+    setChat(c);
+    setChatName(titleFor(inp, c.innerName, c.senders));
     setSince(performance.timeOrigin + performance.now());
     setBackFromCompare(false);
-    setView(r.ambiguous && !order ? 'ask' : 'story');
     window.scrollTo(0, 0);
-  }, []);
+    if (c.ambiguous && !order) { setView('ask'); return; }
+    setProgress({ p: 1, stage: 'count' });
+    await showYear(c, c.defaultYear, id);
+  }, [showYear]);
 
   const onFile = useCallback((file: File) => run({ file, name: file.name, sample: false }), [run]);
   const onSample = useCallback(() => run({ text: sampleChat(), name: SAMPLE_NAME, sample: true }), [run]);
 
   // A chat shared from WhatsApp's share menu (Android, after adding ChatWrapped to the home screen).
+  // Any other start clears a shared chat that was never picked up, so nothing stays on the device.
   useEffect(() => {
-    if (!new URLSearchParams(location.search).has('shared')) return;
+    if (!new URLSearchParams(location.search).has('shared')) { clearSharedInbox(); return; }
     history.replaceState(null, '', '/');
     takeSharedChat().then(f => { if (f) onFile(f); });
   }, [onFile]);
@@ -66,31 +97,52 @@ const App: React.FC = () => {
     if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, []);
 
-  const a = useMemo(() => (view === 'story' || view === 'compare') && messages.length ? analyze(messages, year) : null, [messages, year, view]);
+  const restart = () => { runId.current++; forget(); setBackFromCompare(false); setInput(null); setYear(null); setView('landing'); };
 
-  const restart = () => { setBackFromCompare(false); setMessages([]); setInput(null); setYear(null); setView('landing'); };
+  const story = view === 'story' || view === 'compare';
+  const overlay = counting && story ? <Loading p={-1} stage="count" label={counting} /> : null;
 
   if (view === 'loading') return <Loading p={progress.p} stage={progress.stage} />;
-  if (view === 'ask' && input) {
-    const sample = messages.find(m => m.date.getDate() !== m.date.getMonth() + 1) || messages[0];
-    return <AskDate sample={sample} onPick={o => (o === 'DMY' ? setView('story') : run(input, o))} />;
-  }
-  if (view === 'compare' && a && year !== null) {
-    return <ComparisonView messages={messages} baseYear={year} years={a.yearOptions} onClose={() => { setBackFromCompare(true); setView('story'); }} />;
-  }
-  if (view === 'story' && a) {
+  if (view === 'ask' && input && chat) {
     return (
-      <StoryView
-        key={`${year}`}
-        a={a}
-        chatName={chatName}
-        isSample={!!input?.sample}
-        since={since}
-        startAtEnd={backFromCompare}
-        onYear={y => { setBackFromCompare(false); setYear(y); }}
-        onCompare={() => { if (year === null) setYear(a.yearOptions[0]); setView('compare'); }}
-        onRestart={restart}
-      />
+      <AskDate sample={chat.askSample ?? new Date()} onPick={o => {
+        if (o !== 'DMY') { run(input, o); return; }
+        setProgress({ p: 1, stage: 'count' });
+        setView('loading');
+        showYear(chat, chat.defaultYear, runId.current);
+      }} />
+    );
+  }
+  if (view === 'compare' && chat && a && year !== null) {
+    return (
+      <>
+        <ComparisonView chat={chat} base={a} baseYear={year} years={a.yearOptions} onClose={() => { setBackFromCompare(true); setView('story'); }} />
+        {overlay}
+      </>
+    );
+  }
+  if (view === 'story' && chat && a) {
+    return (
+      <>
+        <StoryView
+          key={`${year}`}
+          a={a}
+          chatName={chatName}
+          isSample={!!input?.sample}
+          since={since}
+          startAtEnd={backFromCompare}
+          search={search}
+          onYear={y => { setBackFromCompare(false); showYear(chat, y, runId.current); }}
+          onCompare={() => {
+            if (year !== null) { setView('compare'); return; }
+            // From "All time", compare the newest year.
+            const y = a.yearOptions[0];
+            showYear(chat, y, runId.current).then(() => setView('compare'));
+          }}
+          onRestart={restart}
+        />
+        {overlay}
+      </>
     );
   }
   return <Landing onFile={onFile} onSample={onSample} error={error} />;

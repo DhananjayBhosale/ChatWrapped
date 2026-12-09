@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import type { Slide } from './slides';
 import { drawCard, maskName } from '../../utils/card';
+import { useDialog } from '../useDialog';
 
 /** Make the share image on the device, preview it, then share or save it. */
 const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
@@ -10,6 +11,8 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState('');
   const closeRef = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, onClose);
 
   const spec = useMemo(() => slide.card!(n => maskName(n, hide), hide), [slide, hide]);
 
@@ -37,7 +40,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
+    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-up bg-cream text-ink w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[94vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-3">

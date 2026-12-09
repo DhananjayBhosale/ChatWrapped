@@ -1,9 +1,9 @@
 import React from 'react';
-import type { DateOrder, Message } from '../types';
+import type { DateOrder } from '../types';
 
 /** Asked only when every date in the file reads both ways (e.g. a chat that only ever happened on the 1st–12th). */
-const AskDate: React.FC<{ sample: Message; onPick: (o: DateOrder) => void }> = ({ sample, onPick }) => {
-  const d = sample.date; // read as day/month
+const AskDate: React.FC<{ sample: Date; onPick: (o: DateOrder) => void }> = ({ sample, onPick }) => {
+  const d = sample; // read as day/month
   const asDMY = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   const asMDY = new Date(d.getFullYear(), d.getDate() - 1, d.getMonth() + 1).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   const shown = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;

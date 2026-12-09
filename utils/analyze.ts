@@ -281,7 +281,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     emojiTotal: [...allEmojis.values()].reduce((a, b) => a + b, 0), topPhrase,
     firstMessage: first, longestMessage: longest, ghost,
     laughs: { total: laughTotal, longest: longestLaugh, longestBy: longestLaughBy }, gmTotal, gnTotal,
-    mediaTotals, mediaTotal, awards, yearOptions, yearTotals, vsLastYear, messages: msgs,
+    mediaTotals, mediaTotal, awards, yearOptions, yearTotals, vsLastYear,
   };
   return { ...base, personality: personality(base) };
 };
