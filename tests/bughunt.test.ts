@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChatText } from '../utils/parser';
 import { backButton } from '../utils/back';
+import { analyze } from '../utils/analyze';
 
 const RLM = '‏';
 
@@ -55,5 +56,18 @@ describe('the phone Back button on the story', () => {
     expect(t.backs()).toBe(0);
     t.b.close();
     expect(t.depth()).toBe(0);
+  });
+});
+
+describe('group chats', () => {
+  const L = (d: string, s: string, m: string) => `${d}, 10:00 - ${s}: ${m}`;
+  it('stays a group in a year when only two members wrote', () => {
+    const r = parseChatText([L('05/03/25', 'Aarav', 'hi'), L('05/03/25', 'Meera', 'yo'), L('05/03/25', 'Kabir', 'hey'), L('15/03/26', 'Aarav', 'hi'), L('15/03/26', 'Meera', 'yo')].join('\n'));
+    expect(analyze(r.messages, 2026).isGroup).toBe(true);
+    expect(analyze(r.messages, 2025).isGroup).toBe(true);
+  });
+  it('is still a two-person chat when it has only ever had two people', () => {
+    const r = parseChatText([L('05/03/25', 'Aarav', 'hi'), L('15/03/26', 'Meera', 'yo')].join('\n'));
+    expect(analyze(r.messages, 2026).isGroup).toBe(false);
   });
 });

@@ -200,7 +200,8 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
 
   const total = msgs.length;
   const names = [...users.keys()].sort((a, b) => users.get(b)!.messages - users.get(a)!.messages);
-  const isGroup = names.length > 2;
+  // A group stays a group in a year when only two of its members wrote.
+  const isGroup = names.length > 2 || new Set(all.map(m => m.sender)).size > 2;
   const totalWords = [...allWords.values()].reduce((a, b) => a + b, 0);
 
   const userStats: UserStat[] = names.map((name, i) => {
