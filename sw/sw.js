@@ -43,6 +43,11 @@ const clearOldInbox = async () => {
 };
 
 const isHtml = (res) => (res.headers.get('content-type') || '').includes('text/html');
+// This version's saved copy first; the previous version's only for files it alone has
+// (a tab still open on the old version).
+const saved = async (req) => (await (await caches.open(CACHE)).match(req, LOOSE)) || caches.match(req, LOOSE);
+// Saving a copy must never cost the user the answer (for example when storage is full).
+const keep = async (req, res) => { try { await (await caches.open(CACHE)).put(req, res); } catch (e) { /* not saved this time */ } };
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -69,20 +74,18 @@ self.addEventListener('fetch', (event) => {
   // Pages: always the newest version from the network; the saved copy only when offline or the host fails.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      const saved = () => caches.match('/', LOOSE);
       try {
         const fresh = await fetch(req);
         // Only the app's own page is saved as "the app", and only a good answer:
         // never /robots.txt, a redirect or an error page.
         if (url.pathname === '/' && fresh.ok && !fresh.redirected && isHtml(fresh)) {
-          const cache = await caches.open(CACHE);
-          await cache.put('/', fresh.clone());
+          await keep('/', fresh.clone());
         } else if (url.pathname === '/' && fresh.status >= 500) {
-          return (await saved()) || fresh;
+          return (await saved('/')) || fresh;
         }
         return fresh;
       } catch (e) {
-        return (await saved()) || Response.error();
+        return (await saved('/')) || Response.error();
       }
     })());
     return;
@@ -90,13 +93,12 @@ self.addEventListener('fetch', (event) => {
 
   // Files: from the device first (they never change: their names carry a hash), else the network.
   event.respondWith((async () => {
-    const hit = await caches.match(req, LOOSE);
+    const hit = await saved(req);
     if (hit) return hit;
     const res = await fetch(req);
     // Some hosts answer a missing file with the app page and status 200. Never save that as a script.
     if (res.ok && !isHtml(res) && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'))) {
-      const cache = await caches.open(CACHE);
-      await cache.put(req, res.clone());
+      await keep(req, res.clone());
     }
     return res;
   })());
