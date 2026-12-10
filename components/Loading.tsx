@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { LoadStage } from '../utils/load';
 import { reducedMotion } from './story/parts';
-
-const LINES = ['Reading your chat…', 'Working out who is who…', 'Counting the laughs…', 'Finding who texts at 3 AM…', 'Measuring the longest silence…', 'Almost there…'];
+import { LOADING_LINES as LINES } from '../utils/voice';
 
 /** The number on screen walks to the real percentage instead of jumping. With reduced motion it is the real number at once. */
 const useCount = (target: number) => {

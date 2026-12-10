@@ -17,7 +17,7 @@ and make up two or three lines in the same shape, with invented names.
 ## Making a change
 
 1. Use Node 20.19 or newer (`.nvmrc` says 22), then `npm ci`.
-2. `npm run dev` to try it, with the sample chat ("Try a sample chat").
+2. `npm run dev` to try it, with the sample chat ("See a sample story").
 3. Every change in behaviour comes with a test in `tests/`. Use made-up chats.
 4. Before you open the pull request: `npm test` and `npm run build` both pass.
 5. For anything you can see, add a before and after screenshot to the pull request.

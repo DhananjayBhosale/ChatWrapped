@@ -26,6 +26,11 @@
 .hp-fill { animation: hpFill 2.6s linear both; }
 .hp-segs { transition: opacity 0.45s var(--ease-out); }
 .hp-paused * { animation-play-state: paused !important; }
+/* A tap skips to the next slide. The screen presses in, not the frame (the frame's entrance holds its transform). */
+.hp-tap { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.hp-screen { transition: transform 0.12s var(--ease-out); }
+.hp-tap:active .hp-screen { transform: scale(0.985); }
+@media (hover: hover) and (pointer: fine) { .hp-tap { cursor: pointer; } }
 
 .hp-roll { display: inline-flex; align-items: baseline; line-height: 1; }
 .hp-digit { display: block; height: 1em; overflow: hidden; }

@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.3.1
+
+### New
+
+- **Three more slides**, from numbers the app already counted: **After midnight** (how much of the chat happens
+  between 12 and 5 AM), **No reply? No problem** (who wrote again after a full day of silence) and **Weekend chat /
+  Weekday chat**. Each is left out when the chat has nothing to say about it.
+- **Share images in six colours** (Classic, Midnight, Mango, Rani pink, Paan, Chai), with an optional stamp such as
+  "Certified yappers" or "No days off".
+- **A caption to copy** with your share image. It uses only what is on the image, so hidden names stay hidden.
+- **Word Hunter starts with a question** and five words to tap: yaar, haha, sorry, love you, good morning.
+
+### Changed
+
+- The start page asks "Who kept the chat alive?" and has a proper **See a sample story** button. Tap the phone
+  preview to flip to its next slide.
+- In the story, the part of the progress bar that is playing is orange.
+- A short first message ("ok") is shown big, the way it deserves.
+- The chat type arrives like a poster, and its traits sit in a tidy row.
+- The clock slide goes dark when your busiest hour is at night.
+- The story ends on your total again, rolling up one more time.
+- The share sheet puts the picture first, with its colours right under it.
+
+### Fixed
+
+- The share sheet no longer stutters as it opens on a slow phone: the picture is drawn after the sheet has slid up.
+- The ghost slide no longer says someone was "left on read". An exported chat cannot show whether a message was read,
+  so it now says what the numbers show: a reply that took a day or more.
+
 ## 2.3.0
 
 ### Changed

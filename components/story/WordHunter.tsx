@@ -5,7 +5,8 @@ import type { SearchResult } from '../../utils/search';
 import { useDialog } from '../useDialog';
 import { fmt, Odometer } from './parts';
 
-const QUICK = ['sorry', 'love', 'bhai', 'thank you', '😂', '❤️', 'pizza', 'miss you'];
+/** Words most chats have, to start from. A tap counts it. */
+const QUICK = ['yaar', 'haha', 'sorry', 'love you', 'good morning'];
 
 /** Count how often anyone said a word or phrase. The counting runs in the background worker. */
 const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<SearchResult | null>; onClose: () => void }> = ({ a, search, onClose }) => {
@@ -38,7 +39,7 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
             <h2 className="text-[1.5rem] md:text-section font-semibold tracking-[-0.02em] leading-[1.15]">Word Hunter</h2>
             <button type="button" onClick={onClose} className="w-11 h-11 -mr-2.5 grid place-items-center rounded-control focus-visible:rounded-control text-paper/65 hover:text-paper transition-colors" aria-label="Close"><X size={22} /></button>
           </div>
-          <p className="text-paper/65 mt-1">Who said it, and how often?</p>
+          <p className="text-paper/65 mt-1">Who said “yaar” more? Tap one, or type your own.</p>
 
           <form className="relative mt-6" onSubmit={e => { e.preventDefault(); setTerm(q); }} role="search">
             <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder="Any word, phrase or emoji" aria-label="Word or phrase to count"
@@ -46,8 +47,11 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
             <button type="submit" className="absolute right-0.5 top-0.5 w-11 h-11 grid place-items-center rounded-control focus-visible:rounded-control text-paper/65 hover:text-paper transition-colors" aria-label="Count"><Search size={20} className={busy ? 'busy' : undefined} /></button>
           </form>
 
-          <div className="flex flex-wrap gap-2 mt-3">
-            {QUICK.map(w => <button key={w} type="button" onClick={() => run(w)} className="h-11 px-3.5 rounded-control focus-visible:rounded-control border border-white/15 text-label text-paper/80 hover:border-white/40 hover:text-paper transition-colors">{w}</button>)}
+          <div className="flex flex-wrap gap-2 mt-3" role="group" aria-label="Words to try">
+            {QUICK.map((w, i) => (
+              <button key={w} type="button" onClick={() => run(w)} aria-pressed={term === w} style={{ '--d': `${160 + i * 60}ms` } as React.CSSProperties}
+                className={`rise-d h-11 px-4 rounded-control focus-visible:rounded-control border text-label transition-colors ${term === w ? 'border-paper text-paper' : 'border-white/25 text-paper/80 hover:border-white/50 hover:text-paper'}`}>{w}</button>
+            ))}
           </div>
 
           <div className="mt-10" aria-live="polite" aria-busy={busy}>

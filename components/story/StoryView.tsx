@@ -224,7 +224,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
                     <div
                       key={`${idx}-${a.year}`}
                       className="absolute inset-0 origin-left progress-fill"
-                      style={{ background: 'currentColor', animation: auto ? `fill ${s.duration}ms linear both` : 'none', transform: auto ? undefined : 'scaleX(1)' }}
+                      style={{ background: '#ff5a36', animation: auto ? `fill ${s.duration}ms linear both` : 'none', transform: auto ? undefined : 'scaleX(1)' }}
                       onAnimationEnd={e => { if (e.animationName === 'fill' && auto) go(idx + 1); }}
                     />
                   )}

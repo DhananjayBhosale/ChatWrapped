@@ -25,7 +25,8 @@
 @keyframes wipe { from { transform: translate(50%, -50%) scale(0); } to { transform: translate(50%, -50%) scale(4); } }
 .wipe { position: absolute; top: 0; right: 0; width: calc(50% + 50vh); aspect-ratio: 1; border-radius: 50%; will-change: transform; animation: wipe 0.3s cubic-bezier(0.6, 0, 0.4, 1) both; }
 
-/* Progress: the current segment fills for the slide's whole duration (the "fill" keyframes, linear, set inline). */
+/* Progress: the segment that is playing fills in the accent for the slide's whole duration (the "fill" keyframes, linear, set inline).
+   Finished segments are the text colour at full strength, the ones still to come at 25%. */
 .progress-fill { backface-visibility: hidden; }
 
 /* Tap: a faint block on the side that was tapped, fading out. */

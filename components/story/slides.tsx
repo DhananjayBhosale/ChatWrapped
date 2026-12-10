@@ -2,6 +2,8 @@ import React from 'react';
 import type { Analysis, MediaKind } from '../../types';
 import type { CardSpec } from '../../utils/card';
 import { formatDuration } from '../../utils/analyze';
+import { ACCENT, Big, Body, HERO, HERO_MD, HERO_SM, INK, Kicker, Note, PAPER, ROW, Sub, heroFor, landed, step } from './bits';
+import { extraSlides } from './extraSlides';
 import { Burst, CAL_LEVELS, Calendar, Clock, Odometer, Rise, fmt, fmtDate, fmtDateY, fmtHour, plural } from './parts';
 
 export interface Slide {
@@ -31,11 +33,6 @@ export interface SlideCtx {
   end: React.ReactNode;
 }
 
-/** The two surfaces and the one accent. See docs/design.md. */
-const ACCENT = '#ff5a36';
-const PAPER = { bg: '#f6f5f1', ink: '#121212', accent: ACCENT };
-const INK = { bg: '#121212', ink: '#f6f5f1', accent: ACCENT };
-
 /** Keeps "1 d 17 h" and "50% · 50%" together on one line. */
 const nb = (s: string) => s.replace(/ /g, '\u00a0');
 
@@ -46,45 +43,6 @@ const MEDIA_LABEL: Record<MediaKind, [string, string]> = {
   document: ['Document', 'Documents'], contact: ['Contact', 'Contacts'], location: ['Location', 'Locations'], media: ['Photo or video', 'Photos or videos'],
 };
 
-const HERO = 'text-[clamp(3.2rem,min(22cqw,13svh),8.5rem)]';
-const HERO_MD = 'text-[clamp(2.8rem,min(17cqw,10svh),6rem)]';
-const HERO_SM = 'text-[clamp(2.4rem,min(13cqw,8svh),4.75rem)]';
-/** A long number gets a smaller size, so it stays on one line. */
-const heroFor = (text: string) => (text.length <= 5 ? HERO : text.length <= 7 ? HERO_MD : HERO_SM);
-
-const Kicker: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 0 }) => (
-  // The dimming is on an inner element: the rise animation ends at full opacity and holds it.
-  <Rise as="p" delay={delay} className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.65]">{children}</span></Rise>
-);
-/** The headline. pop: a word or phrase that pops in instead of rising. */
-const Big: React.FC<{ children: React.ReactNode; delay?: number; size?: string; accent?: boolean; className?: string; pop?: boolean }> = ({ children, delay = 80, size = HERO, accent, className = '', pop }) => pop ? (
-  <div className={`pop origin-left font-semibold ${size} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words ${className}`} style={{ animationDelay: `${delay}ms`, ...(accent ? { color: ACCENT } : null) }}>{children}</div>
-) : (
-  <Rise delay={delay} className={`font-semibold ${size} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words ${className}`} style={accent ? { color: ACCENT } : undefined}>{children}</Rise>
-);
-const Sub: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 160 }) => (
-  <Rise as="p" delay={delay} className="text-[clamp(1rem,min(4.4cqw,2.8svh),1.125rem)] leading-snug max-w-[34ch]">{children}</Rise>
-);
-/** When a one-liner's bubble has landed, for a typing beat that starts at `delay`: used for the haptic. */
-const landed = (delay = 450) => delay + 700;
-/**
- * A one-liner about the number above it, as a chat message: three typing dots for half a second, then a small
- * flat bubble lands in their place. The bubble is the slide's text colour, its text the slide's background.
- */
-const Note: React.FC<{ children: React.ReactNode; delay?: number; typing?: boolean }> = ({ children, delay = 450, typing = false }) => (
-  <div className="grid justify-items-start mt-6 short:mt-4" style={{ ['--d' as string]: `${delay}ms`, ['--t' as string]: typing ? '500ms' : '0ms' }}>
-    {typing && <span className="s-bubble s-typing [grid-area:1/1] self-end" aria-hidden="true"><span><i /><i /><i /></span></span>}
-    <div className="s-bubble s-land [grid-area:1/1]"><p className="text-[0.9375rem] font-medium leading-snug break-words">{children}</p></div>
-  </div>
-);
-/** Rows of a list arrive one at a time. */
-const step = (i: number, from = 320, by = 70): React.CSSProperties => ({ animationDelay: `${from + Math.min(i, 6) * by}ms` });
-/** A slide's text column. It stays between the free bands at the top and bottom (see --band-top in index.css). */
-const Body: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`relative flex-1 flex flex-col justify-center px-5 pt-[var(--band-top)] pb-[var(--band-bottom)] ${className}`}>{children}</div>
-);
-/** A label and a value on one line, with a 1px line above. */
-const ROW = 's-rule-t flex justify-between items-baseline gap-4 py-2 short:py-1.5';
 const ListTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="text-sm font-medium opacity-[0.65] mb-2">{children}</p>;
 
 /** A thin bar: the accent for the one that matters, the text colour at 30% for the rest. */
@@ -128,7 +86,7 @@ const Split: React.FC<{ left: { name: string; messages: number; pct: number }; r
   );
 };
 
-/** Two ticks, as on a message that was read. They start grey and turn blue with a pop. */
+/** Two ticks, as on a chat message. They start grey and turn blue with a pop. Flavour only: an export cannot tell whether a message was read. */
 const Ticks: React.FC = () => {
   const d = 'M1 7.5l3.2 3.2L11 3.5M7.2 10.7L14 3.5';
   return (
@@ -184,9 +142,26 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // ---- First message
   if (a.firstMessage && a.year !== null) {
     const f = a.firstMessage;
+    const when = `${fmtDateY(f.date)}, ${f.date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`;
+    // A very short first message ("ok") is the joke: it gets the headline size.
+    const short = [...f.content.trim()].length <= 12;
+    const firstLen = [...f.content.trim()].length;
+    const firstSize = firstLen <= 4 ? HERO : firstLen <= 7 ? HERO_MD : HERO_SM;
     add({
       id: 'first', ...PAPER, haptic: 900,
-      render: () => (
+      render: () => short ? (
+        <Body>
+          <Kicker>The first thing said in {yearLabel}</Kicker>
+          <div className="grid justify-items-start mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
+            <span className="s-bubble s-typing [grid-area:1/1] self-start !px-4 !py-3" aria-hidden="true"><span><i /><i /><i /></span></span>
+            <div className="s-bubble s-land [grid-area:1/1] !px-6 !py-5 !rounded-[28px_28px_28px_6px]">
+              <p className={`font-semibold ${firstSize} leading-[0.95] tracking-[-0.045em] break-words`}>{f.content.trim()}</p>
+            </div>
+          </div>
+          <Sub delay={980}>{f.sender}, {when}</Sub>
+          <Note delay={1300} typing>Yahi se shuru hua.</Note>
+        </Body>
+      ) : (
         <Body>
           <Kicker>The first thing said in {yearLabel}</Kicker>
           {/* Someone is typing… then the first message lands where the dots were. */}
@@ -196,9 +171,10 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               <p className="font-semibold text-[clamp(1.375rem,min(6.6cqw,3.9svh),2rem)] leading-[1.14] tracking-[-0.025em] break-words line-clamp-6">“{f.content.length > 160 ? f.content.slice(0, 157) + '…' : f.content}”</p>
             </div>
           </div>
-          <Sub delay={980}>{f.sender}, {fmtDateY(f.date)}, {f.date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</Sub>
+          <Sub delay={980}>{f.sender}, {when}</Sub>
         </Body>
       ),
+      card: nm => ({ ...PAPER, title, kicker: `The first thing said in ${yearLabel}`, big: short ? f.content.trim() : `“${f.content.length > 70 ? f.content.slice(0, 67) + '…' : f.content}”`, sub: [nm(f.sender), when] }),
     });
   }
 
@@ -319,7 +295,8 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const h = a.peakHour;
   const night = h >= 22 || h < 4;
   add({
-    id: 'clock', ...PAPER, haptic: 1000,
+    // Night on ink, day on paper. The clock draws in currentColor, so its spokes and labels follow the surface.
+    id: 'clock', ...(night ? INK : PAPER), haptic: 1000,
     render: () => (
       <Body>
         <Kicker>You talk the most at</Kicker>
@@ -328,7 +305,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Note delay={900}>{night ? 'Raat ke ullu.' : h < 12 ? 'Subah subah shuru.' : h < 17 ? 'Lunch break = chat break.' : 'Shaam ki chai, chat ke saath.'}</Note>
       </Body>
     ),
-    card: () => ({ ...PAPER, title, kicker: 'We talk the most at', big: fmtHour(h), sub: [night ? 'night owls' : 'our busiest hour'] }),
+    card: () => ({ ...(night ? INK : PAPER), title, kicker: 'We talk the most at', big: fmtHour(h), sub: [night ? 'night owls' : 'our busiest hour'] }),
   });
 
   // ---- Weekday
@@ -389,13 +366,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <div className="s-float-up">
           <Kicker>Ghost of {yearLabel}</Kicker>
           <Big accent size={HERO_MD}><span className="s-fade-once inline-block max-w-full">{g.name}</span></Big>
-          <Sub>left {g.other} on read <Ticks /> for a day or more <b className="font-semibold">{plural(g.count, 'time')}</b>.</Sub>
+          <Sub>kept {g.other} waiting <Ticks /> a day or more, <b className="font-semibold">{plural(g.count, 'time')}</b>.</Sub>
           <Sub delay={240}>Longest wait: {nb(formatDuration(g.longestWaitHours * 3600))}.</Sub>
-          <Note delay={550} typing>Seen karke bhool gaye?</Note>
+          <Note delay={550} typing>Reply dena bhool gaye?</Note>
           </div>
         </Body>
       ),
-      card: nm => ({ ...INK, title, kicker: `Ghost of ${yearLabel}`, big: nm(g.name), sub: [`left ${nm(g.other)} on read ${plural(g.count, 'time')}`] }),
+      card: nm => ({ ...INK, title, kicker: `Ghost of ${yearLabel}`, big: nm(g.name), sub: [`kept ${nm(g.other)} waiting a day or more`, plural(g.count, 'time')] }),
     });
   }
 
@@ -531,12 +508,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   if (a.topPhrase) {
     const p = a.topPhrase;
     add({
-      id: 'phrase', ...INK, haptic: 450, wipe: true,
+      id: 'phrase', ...INK, haptic: 520, wipe: true,
       render: () => (
         <Body>
           <Kicker>On repeat</Kicker>
-          <Big accent pop delay={160} size={HERO_SM}>“{p.phrase}”</Big>
-          <Sub delay={320}>{fmt(p.n)} times, mostly by {p.by}.</Sub>
+          <div className={`s-land-soft font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words [text-wrap:balance]`} style={{ color: ACCENT }}>“{p.phrase}”</div>
+          <Sub delay={560}><b className="font-semibold tnum">{fmt(p.n)}</b> times, mostly by {p.by}.</Sub>
+          <Note delay={850} typing>Yeh toh tumhara takiya kalaam hai.</Note>
         </Body>
       ),
       card: nm => ({ ...INK, title, kicker: 'On repeat', big: `“${p.phrase}”`, sub: [`${fmt(p.n)} times, mostly ${nm(p.by)}`] }),
@@ -637,23 +615,28 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     });
   }
 
+  // ---- More slides, kept in their own file
+  for (const s of extraSlides(ctx)) add(s);
+
   // ---- Chat type
   const p = a.personality;
+  // A poster on ink: the kicker, then the name settles upright, then the line, then the traits one by one.
   add({
-    id: 'type', ...PAPER, haptic: 500, duration: 8000, wipe: true,
+    id: 'type', ...INK, haptic: 550, duration: 8000, wipe: true,
     render: () => (
       <Body>
         <Kicker>{a.isGroup || solo ? `${we} is` : 'You two are'}</Kicker>
-        <Big pop delay={160} size={HERO_SM}>{p.title}</Big>
-        <Sub delay={320}>{p.line}</Sub>
-        <div className="s-rule-t mt-6 short:mt-4 pt-3 short:pt-2.5">
-          <p className="text-[0.9375rem] leading-snug break-words">
-            {p.traits.map((t, i) => <span key={t} className="rise inline-block whitespace-pre-wrap" style={step(i, 480, 90)}><span className="opacity-[0.7]">{i ? ' · ' : ''}{t}</span></span>)}
-          </p>
-        </div>
+        <div className={`s-settle font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words [text-wrap:balance]`} style={{ color: ACCENT }}>{p.title}</div>
+        <Sub delay={560}>{p.line}</Sub>
+        {p.traits.length > 0 && (
+          <ul className="flex flex-wrap gap-x-2 gap-y-2 mt-5 short:mt-3">
+            {p.traits.map((t, i) => <li key={t} className="rise s-line rounded-full px-3 py-1 text-[0.9375rem] leading-snug max-w-full break-words" style={{ animationDelay: `${700 + Math.min(i, 5) * 80}ms` }}>{t}</li>)}
+          </ul>
+        )}
+        {!solo && <Note delay={1100} typing>{a.isGroup ? 'Yeh group aisa hi hai.' : 'Yeh toh bilkul tum dono ho.'}</Note>}
       </Body>
     ),
-    card: () => ({ ...PAPER, title, kicker: a.isGroup || solo ? `${we} is` : 'We are', big: p.title, sub: [p.line, ...p.traits.slice(0, 3)] }),
+    card: () => ({ ...INK, title, kicker: a.isGroup || solo ? `${we} is` : 'We are', big: p.title, sub: [p.line, ...p.traits.slice(0, 3)] }),
   });
 
   // ---- Summary

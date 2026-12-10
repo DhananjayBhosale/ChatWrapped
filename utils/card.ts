@@ -197,7 +197,8 @@ const drawTabular = (ctx: CanvasRenderingContext2D, text: string, right: number,
   }
 };
 
-export const drawCard = async (spec: CardSpec): Promise<Blob> => {
+/** paint, when given, draws extra marks (a stamp) over the background and under the text. */
+export const drawCard = async (spec: CardSpec, paint?: (ctx: CanvasRenderingContext2D, spec: CardSpec) => void): Promise<Blob> => {
   try {
     await Promise.all(['400 52px Onest', '500 48px Onest', '600 100px Onest'].map(f => document.fonts.load(f)));
   } catch { /* system fonts are fine too */ }
@@ -218,6 +219,8 @@ export const drawCard = async (spec: CardSpec): Promise<Blob> => {
   ctx.globalAlpha = 0.65;
   ctx.font = `500 40px ${FONT}`;
   ctx.fillText(spec.title, PAD, 150);
+
+  if (paint) { paint(ctx, spec); ctx.fillStyle = spec.ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; }
 
   ctx.globalAlpha = 0.16;
   for (const y of plan.rules) ctx.fillRect(PAD, y, FULL, 2);

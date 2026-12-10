@@ -47,6 +47,8 @@
 .bar-grow { transform-origin: left center; animation: fill 0.7s var(--ease-out) var(--d, 0ms) both; }
 
 .backdrop-in { animation: fadeIn 0.2s ease-out both; }
+/* The share sheet's height: the small-viewport unit where the browser has it, so the address bar never hides the buttons. */
+.sheet-max { max-height: 94vh; max-height: 96svh; }
 .poster-in { animation: posterIn 0.4s var(--ease-spring) both; }
 .xfade { animation: fadeIn 0.15s ease-out both; }
 .zoom-in { animation: zoomIn 0.25s var(--ease-out) both; }
