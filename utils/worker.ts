@@ -6,18 +6,21 @@ import { parseChatText } from './parser';
 import { ChatEngine, type ChatMeta } from './engine';
 import type { Analysis, DateOrder } from '../types';
 import type { SearchResult } from './search';
+import type { QuizRound } from './quiz';
 
 export type WorkerError = 'zip-empty' | 'zip-bad' | 'read' | 'empty' | 'time-format';
 export type WorkerIn =
   | { type: 'load'; file?: File; text?: string; dateOrder?: DateOrder }
   | { type: 'analyze'; id: number; year: number | null }
-  | { type: 'search'; id: number; term: string; year: number | null };
+  | { type: 'search'; id: number; term: string; year: number | null }
+  | { type: 'quiz'; id: number; year: number | null; n: number };
 export type WorkerOut =
   | { type: 'progress'; p: number; stage: 'unzip' | 'read' | 'parse' }
   | ({ type: 'loaded'; dateOrder: DateOrder; ambiguous: boolean; innerName: string | null; count: number } & ChatMeta)
   | { type: 'error'; error: WorkerError }
   | { type: 'analysis'; id: number; a: Analysis }
   | { type: 'search'; id: number; result: SearchResult | null }
+  | { type: 'quiz'; id: number; rounds: QuizRound[] }
   | { type: 'failed'; id: number };
 
 const post = (m: WorkerOut) => (self as unknown as Worker).postMessage(m);
@@ -69,6 +72,7 @@ self.onmessage = async (ev: MessageEvent<WorkerIn>) => {
   try {
     if (!engine) throw new Error('no chat');
     if (d.type === 'analyze') post({ type: 'analysis', id: d.id, a: engine.analysis(d.year) });
+    else if (d.type === 'quiz') post({ type: 'quiz', id: d.id, rounds: engine.quiz(d.year, d.n) });
     else post({ type: 'search', id: d.id, result: engine.search(d.term, d.year) });
   } catch {
     post({ type: 'failed', id: d.id });

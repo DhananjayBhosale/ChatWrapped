@@ -1,0 +1,70 @@
+import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import type { Analysis, UserStat } from '../../types';
+import { fmt } from '../story/parts';
+import Page from './Page';
+import { METRICS, showValue } from './metrics';
+
+interface Props { a: Analysis; onBack: () => void }
+
+const d = (ms: number) => ({ '--d': `${ms}ms` } as React.CSSProperties);
+
+const Pick: React.FC<{ label: string; value: string; users: UserStat[]; other: string; onChange: (v: string) => void; bg: string }> = ({ label, value, users, other, onChange, bg }) => (
+  <label className={`relative flex-1 min-w-0 ${bg} rounded-tile px-4 md:px-6 py-3 md:py-4 block`}>
+    <span className="block text-[0.8125rem]">{label}</span>
+    <span className="flex items-center gap-1.5">
+      <select value={value} onChange={e => onChange(e.target.value)}
+        className="appearance-none bg-transparent w-full min-w-0 truncate pr-6 text-xl md:text-[1.75rem] font-semibold tracking-[-0.02em] focus:outline-none">
+        {users.filter(u => u.name !== other).map(u => <option key={u.name} value={u.name}>{u.name}</option>)}
+      </select>
+      <ChevronDown size={20} className="absolute right-4 md:right-6 bottom-4 md:bottom-5 pointer-events-none" aria-hidden="true" />
+    </span>
+  </label>
+);
+
+/** Two people, every count side by side. The bigger number of each pair is in a block; no one is called anything. */
+const HeadToHead: React.FC<Props> = ({ a, onBack }) => {
+  const [l, setL] = useState(a.users[0]?.name ?? '');
+  const [r, setR] = useState(a.users[1]?.name ?? '');
+  const L = a.users.find(u => u.name === l) ?? a.users[0];
+  const R = a.users.find(u => u.name === r) ?? a.users[1];
+  if (!L || !R) return null;
+  const both = L.messages + R.messages || 1;
+  const lPct = Math.round((L.messages / both) * 100);
+
+  return (
+    <Page title="Head to head" onBack={onBack} bg="bg-paper" sub="Pick any two people">
+      <div className="mt-6 flex gap-2.5 md:gap-4 items-stretch">
+        <Pick label="One" value={l} users={a.users} other={r} onChange={setL} bg="bg-peach" />
+        <Pick label="Other" value={r} users={a.users} other={l} onChange={setR} bg="bg-sky" />
+      </div>
+
+      <div className="mt-6 tile-in" style={d(80)}>
+        <div className="flex justify-between text-[0.9375rem] font-semibold tnum"><span>{lPct}%</span><span>{100 - lPct}%</span></div>
+        <div className="mt-1.5 h-3 rounded-full overflow-hidden flex" aria-hidden="true">
+          <span className="block h-full bg-peach" style={{ width: `${lPct}%` }} />
+          <span className="block h-full bg-sky flex-1" />
+        </div>
+        <p className="mt-1.5 text-center text-[0.8125rem]">of the {fmt(L.messages + R.messages)} messages these two sent</p>
+      </div>
+
+      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] gap-y-1.5 text-[0.9375rem] md:text-base tnum">
+        {METRICS.map((m, i) => {
+          const lv = m.value(L, a), rv = m.value(R, a);
+          // The larger count, or the shorter reply time, sits in a block. Ties (as shown) and missing values: neither.
+          const same = lv === null || rv === null || showValue(m, L, a) === showValue(m, R, a);
+          const lead = same ? 0 : (m.asc ? lv! < rv! : lv! > rv!) ? -1 : 1;
+          return (
+            <React.Fragment key={m.key}>
+              <span className={`tile-in justify-self-end min-w-[4.5rem] text-right px-3 py-1.5 rounded-full ${lead === -1 ? 'bg-peach font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, L, a)}</span>
+              <span className="tile-in self-center text-center px-3 md:px-8 text-[0.8125rem] md:text-sm" style={d(120 + i * 30)}>{m.label}</span>
+              <span className={`tile-in justify-self-start min-w-[4.5rem] px-3 py-1.5 rounded-full ${lead === 1 ? 'bg-sky font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, R, a)}</span>
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </Page>
+  );
+};
+
+export default HeadToHead;

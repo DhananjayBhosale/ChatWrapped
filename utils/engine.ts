@@ -4,6 +4,7 @@
 import type { Analysis, Message } from '../types';
 import { analyze, defaultYear } from './analyze';
 import { countTerm, type SearchResult } from './search';
+import { quizRounds, type QuizRound } from './quiz';
 
 export interface ChatMeta {
   senders: string[];
@@ -41,5 +42,9 @@ export class ChatEngine {
 
   search(term: string, year: number | null): SearchResult | null {
     return countTerm(this.inYear(year), term);
+  }
+
+  quiz(year: number | null, n: number): QuizRound[] {
+    return quizRounds(this.inYear(year), n);
   }
 }

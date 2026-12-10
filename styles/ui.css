@@ -63,3 +63,7 @@
 /* Year picker in Compare: the dark pill fades between years instead of jumping. */
 .seg-pill { opacity: 0; transition: opacity 0.15s ease-out; }
 [aria-checked='true'] > .seg-pill { opacity: 1; }
+
+/* Start menu tiles and table rows: rise in once. "backwards" fill, so nothing stays on the element and the press still works. */
+.tile-in { animation: rise 0.5s var(--ease-out) var(--d, 0ms) backwards; }
+@media (prefers-reduced-motion: reduce) { .tile-in { animation: none; } }

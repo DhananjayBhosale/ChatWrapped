@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.4.0
+
+### New
+
+- **A start menu.** Once the chat is read, ChatWrapped asks what you want to see instead of starting the story:
+  **Show me the story**, **Everyone**, **Word Hunter**, **Who said it?** and **Head to head**.
+- **Everyone:** a table of every person in the chat (messages, share, words per message, media, typical reply,
+  laughs, emojis, conversations started, good mornings), sortable by any column. Tap a name for everything about
+  that person: good nights, messages from 12 to 5 AM and 5 to 9 AM, top emojis, the words they use more than others
+  and what they shared. On a phone it is a list with sort chips.
+- **Who said it?:** ten real messages from the chat; guess who sent each one. Every sender comes up about equally
+  often, so the answer is not simply whoever writes most. It all stays on the device.
+- **Head to head:** pick any two people and see every count side by side.
+- **Word Hunter** now also says who said the word first, and shows it month by month. It opens from the menu, with
+  the word already typed on a laptop.
+
+### Changed
+
+- **Pastel blocks.** Every screen is a calm pastel block (peach, sky, butter, mint, lilac) with ink text, centred,
+  with a big circle and a quarter circle behind the slides. The story's progress bar is ink.
+- **On a laptop** the story fills a wide block with previous and next buttons, and the menu is a grid of tiles.
+- Word Hunter's starter words are ones any chat has, work groups included: ok, haha, thanks, sorry, good morning.
+- The last slide has **Back to the menu**, and the story's top bar has a menu button.
+- Share images keep their own colours (Classic, Midnight, Mango and the rest) for now.
+
 ## 2.3.1
 
 ### New

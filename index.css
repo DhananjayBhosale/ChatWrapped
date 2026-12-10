@@ -23,7 +23,7 @@
 }
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; line-height: 1.55; overscroll-behavior-y: none; }
-:focus-visible { outline: 2px solid #ff5a36; outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid #2b2a33; outline-offset: 3px; border-radius: 6px; }
 .tnum { font-variant-numeric: tabular-nums; }
 
 @layer components {

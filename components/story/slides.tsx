@@ -2,7 +2,7 @@ import React from 'react';
 import type { Analysis, MediaKind } from '../../types';
 import type { CardSpec } from '../../utils/card';
 import { formatDuration } from '../../utils/analyze';
-import { ACCENT, Big, Body, HERO, HERO_MD, HERO_SM, INK, Kicker, Note, PAPER, ROW, Sub, heroFor, landed, step } from './bits';
+import { ACCENT, Big, Body, HERO, HERO_MD, HERO_SM, INK, Kicker, Note, PAPER, ROW, SLIDE_INK, Sub, heroFor, landed, pastelFor, step } from './bits';
 import { extraSlides } from './extraSlides';
 import { Burst, CAL_LEVELS, Calendar, Clock, Odometer, Rise, fmt, fmtDate, fmtDateY, fmtHour, plural } from './parts';
 
@@ -11,6 +11,8 @@ export interface Slide {
   bg: string;
   ink: string;
   accent: string;
+  /** Two other pastels, for the shapes behind the text. */
+  shapes?: [string, string];
   /** How long it stays before moving on by itself (ms). */
   duration: number;
   /** Has buttons or a list to read: does not move on by itself. */
@@ -118,10 +120,14 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const we = a.isGroup ? 'This group' : solo ? 'This chat' : 'You two';
   const slides: Slide[] = [];
   // --s-bg: the slide's own background, for a bubble's text and the gap in the split bar.
-  const add = (s: Omit<Slide, 'duration'> & { duration?: number }) => slides.push({
-    duration: 7000, ...s,
-    render: () => <div className="contents" style={{ ['--s-bg' as string]: s.bg }}>{s.render()}</div>,
-  });
+  // On screen each slide takes the next pastel, with ink text; the share image (card) keeps its own colours.
+  const add = (s: Omit<Slide, 'duration'> & { duration?: number }) => {
+    const { bg, shapes } = pastelFor(slides.length);
+    slides.push({
+      duration: 7000, ...s, bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes,
+      render: () => <div className="contents" style={{ ['--s-bg' as string]: bg }}>{s.render()}</div>,
+    });
+  };
 
   // ---- Intro
   add({
@@ -131,9 +137,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Kicker>{ctx.isSample ? 'Sample chat · ' : ''}{chatName}</Kicker>
         <Big size="text-[clamp(2.8rem,min(17cqw,10svh),5.5rem)]">Chat<br />Wrapped<br /><span style={{ color: ACCENT }}>{yearLabel}</span></Big>
         <Sub>Your chat in numbers. Made on your phone, and it stays there.</Sub>
-        <Rise delay={240} className="mt-6 short:mt-4">{ctx.badge}</Rise>
+        <Rise delay={240} className="mt-6 short:mt-4 flex justify-center">{ctx.badge}</Rise>
         <Rise delay={320} className="s-rule-t mt-6 short:mt-4 pt-3">
-          <p className="text-sm leading-snug opacity-[0.65]">Tap the right side for next, left to go back. Hold, or press P, to pause.</p>
+          <p className="text-sm leading-snug opacity-[0.65] text-center">Tap the right side for next, left to go back. Hold, or press P, to pause. On a laptop, use the arrow keys.</p>
         </Rise>
       </Body>
     ),
