@@ -2,6 +2,7 @@ import React from 'react';
 import type { Analysis, MediaKind } from '../../types';
 import type { CardSpec } from '../../utils/card';
 import { formatDuration } from '../../utils/analyze';
+import { extraSlides } from './extraSlides';
 import { CAL_LEVELS, Calendar, Clock, Odometer, Rise, fmt, fmtDate, fmtDateY, fmtHour, plural } from './parts';
 
 export interface Slide {
@@ -589,6 +590,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       card: nm => ({ ...PAPER, title, kicker: 'This group’s', big: 'Awards', rows: a.awards.slice(0, 6).map(w => [w.title, w.name.split(' & ').map(nm).join(' & ')]) }),
     });
   }
+
+  // ---- More slides, kept in their own file
+  for (const s of extraSlides(ctx)) add(s);
 
   // ---- Chat type
   const p = a.personality;

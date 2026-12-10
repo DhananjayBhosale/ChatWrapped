@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Share2, X } from 'lucide-react';
+import { Copy, Download, Share2, X } from 'lucide-react';
 import type { Slide } from './slides';
 import { drawCard, maskName } from '../../utils/card';
+import { CARD_THEMES, paintStamp, stampFor, themed } from '../../utils/cardThemes';
+import { captionFor } from '../../utils/voice';
+import { buzz } from '../../utils/haptics';
 import { useDialog } from '../useDialog';
 
 /** Instagram, Facebook and similar apps open links in their own browser, which often can't share or download files. */
@@ -14,25 +17,28 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState('');
   const [big, setBig] = useState(false);
+  const [theme, setTheme] = useState(CARD_THEMES[0]);
+  const [stamp, setStamp] = useState(true);
   const inApp = useMemo(() => inAppBrowser(navigator.userAgent), []);
   const closeRef = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
 
-  const spec = useMemo(() => slide.card!(n => maskName(n, hide), hide), [slide, hide]);
+  const spec = useMemo(() => themed(slide.card!(n => maskName(n, hide), hide), theme), [slide, hide, theme]);
+  const caption = useMemo(() => captionFor(slide.id, spec), [slide.id, spec]);
 
   useEffect(() => {
     let live = true;
     let made: string | null = null;
     setUrl(null);
-    drawCard(spec).then(blob => {
+    drawCard(spec, stamp ? paintStamp(stampFor(slide.id)) : undefined).then(blob => {
       if (!live) return;
       made = URL.createObjectURL(blob);
       setUrl(made);
       setFile(new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }));
     }).catch(() => setMsg('Couldn’t make the image on this browser.'));
     return () => { live = false; if (made) URL.revokeObjectURL(made); };
-  }, [spec, slide.id]);
+  }, [spec, slide.id, stamp]);
 
   useEffect(() => { closeRef.current?.focus(); }, []);
 
@@ -40,9 +46,16 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
 
   const doShare = async () => {
     if (!file) return;
-    try { await navigator.share({ files: [file], title: 'My ChatWrapped' }); setMsg(''); }
+    try { await navigator.share({ files: [file], title: 'My ChatWrapped' }); setMsg(''); buzz('win'); }
     catch (e) { if ((e as Error).name !== 'AbortError') setMsg('Sharing didn’t work here. Use “Save image” instead.'); }
   };
+
+  const copyCaption = async () => {
+    try { await navigator.clipboard.writeText(caption); setMsg('Caption copied. Paste it with your story.'); buzz('tick'); }
+    catch { setMsg('Couldn’t copy here. Press and hold the caption to copy it.'); }
+  };
+
+  const toggle = "relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent";
 
   return (
     <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
@@ -62,7 +75,12 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             <label className="relative flex items-center justify-between gap-3 min-h-[56px] py-2 border-b border-line cursor-pointer">
               <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
               <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
-              <span aria-hidden="true" className="relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
+              <span aria-hidden="true" className={toggle} />
+            </label>
+            <label className="relative flex items-center justify-between gap-3 min-h-[48px] py-2 border-b border-line cursor-pointer">
+              <span className="font-medium leading-snug">Stamp</span>
+              <input type="checkbox" checked={stamp} onChange={e => { setStamp(e.target.checked); buzz('tap'); }} className="peer sr-only" />
+              <span aria-hidden="true" className={toggle} />
             </label>
             {canShare && (
               <button type="button" onClick={doShare} className="btn-primary w-full">
@@ -76,9 +94,26 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             {inApp
               ? <p className="text-label text-ink">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
               : <p className="label">Made on this device. It goes only where you send it.</p>}
-            {msg && <p className="text-label text-accent-ink">{msg}</p>}
           </div>
         </div>
+        <div className="mt-4 flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1 py-1" role="radiogroup" aria-label="Colour">
+          {CARD_THEMES.map(t => {
+            const on = t.id === theme.id;
+            return (
+              <button key={t.id} type="button" role="radio" aria-checked={on} aria-label={t.name} title={t.name}
+                onClick={() => { setTheme(t); buzz('tap'); }}
+                className={`pop shrink-0 w-11 h-11 rounded-full grid place-items-center border ${on ? 'border-ink ring-2 ring-ink ring-offset-2 ring-offset-surface' : 'border-line'}`}
+                style={{ background: t.bg ?? slide.bg }}>
+                <span className="w-3.5 h-3.5 rounded-full" style={{ background: t.accent ?? slide.accent }} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex items-start gap-3 rounded-control border border-line bg-paper p-3">
+          <p className="flex-1 min-w-0 text-label text-ink whitespace-pre-line break-words select-text">{caption}</p>
+          <button type="button" onClick={copyCaption} className="shrink-0 -m-1 w-11 h-11 grid place-items-center rounded-control hover:bg-ink/5" aria-label="Copy the caption"><Copy size={18} aria-hidden="true" /></button>
+        </div>
+        {msg && <p className="mt-2 text-label text-accent-ink" role="status">{msg}</p>}
       </div>
       {big && url && (
         <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>

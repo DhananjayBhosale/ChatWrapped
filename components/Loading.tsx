@@ -1,7 +1,6 @@
 import React from 'react';
 import type { LoadStage } from '../utils/load';
-
-const LINES = ['Reading your chat…', 'Working out who is who…', 'Counting the laughs…', 'Finding who texts at 3 AM…', 'Measuring the longest silence…', 'Almost there…'];
+import { LOADING_LINES as LINES } from '../utils/voice';
 
 /** Full-screen progress while the chat is read on the device. p < 0 means "working, no percentage". */
 const Loading: React.FC<{ p: number; stage: LoadStage; label?: string }> = ({ p, stage, label }) => {
