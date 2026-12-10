@@ -9,6 +9,11 @@ import type { Slide } from './story/slides';
 
 interface Props { chat: Chat; base: Analysis; baseYear: number; years: number[]; onClose: () => void }
 
+const PAGE = 'max-w-5xl mx-auto px-5 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-16';
+const BACK = 'inline-flex items-center gap-2 h-11 -ml-2 px-2 rounded-control focus-visible:rounded-control text-label text-muted hover:text-ink transition-colors';
+/** "+12" or "−12": a real minus sign, so the two line up in a column. */
+const signed = (n: number, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}${unit}`;
+
 /** Two years of the same chat, side by side. */
 const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose }) => {
   const others = years.filter(y => y !== baseYear);
@@ -26,11 +31,11 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
   }, [chat, other]);
   if (!B) {
     return (
-      <div className="fixed inset-0 bg-cobalt text-white grid place-items-center px-8 text-center" role="status" aria-live="polite">
-        <div>
-          <p className="font-display font-extrabold text-4xl">{failed ? `Couldn’t count ${other}` : `Counting ${other}…`}</p>
-          {failed && <p className="mt-3 font-semibold opacity-90">Your phone may be low on memory. Close other tabs and try again.</p>}
-          <button type="button" onClick={onClose} className="mt-6 inline-flex items-center gap-2 h-11 px-4 rounded-full border-2 border-white font-bold"><ArrowLeft size={20} /> Back to the story</button>
+      <div className="fixed inset-0 overflow-y-auto bg-paper text-ink" role="status" aria-live="polite">
+        <div className={PAGE}>
+          <button type="button" onClick={onClose} className={BACK}><ArrowLeft size={18} aria-hidden="true" /> Back to the story</button>
+          <p className="mt-8 text-[1.5rem] md:text-section font-semibold tracking-[-0.02em] leading-[1.15]">{failed ? `Couldn’t count ${other}` : `Counting ${other}…`}</p>
+          {failed && <p className="mt-3 text-muted max-w-[60ch]">Your phone may be low on memory. Close other tabs and try again.</p>}
         </div>
       </div>
     );
@@ -43,58 +48,70 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
     const r = x.users.map(u => u.replyMedianSec).filter((v): v is number => v !== null);
     return r.length ? formatDuration(Math.min(...r)) : '–';
   };
-  const rows: [string, string, string][] = [
-    ['Messages', fmt(B.total), fmt(A.total)],
-    ['Longest streak', `${B.streak.days} d`, `${A.streak.days} d`],
+  const kind = (x: typeof A) => x.personality.title.replace(/^The /, '');
+  // Metric, the other year, this year, and the difference where it is a plain number.
+  const rows: [string, string, string, string?][] = [
+    ['Messages', fmt(B.total), fmt(A.total), signed(A.total - B.total)],
+    ['Longest streak', `${B.streak.days} d`, `${A.streak.days} d`, signed(A.streak.days - B.streak.days, ' d')],
     ['Busiest hour', fmtHour(B.peakHour), fmtHour(A.peakHour)],
     ['Top emoji', B.topEmojis[0]?.key ?? '–', A.topEmojis[0]?.key ?? '–'],
     ['Fastest reply', reply(B), reply(A)],
     ['Top chatter', B.users[0]?.name ?? '–', A.users[0]?.name ?? '–'],
-    ['Chat type', `${B.personality.emoji} ${B.personality.title.replace(/^The /, '')}`, `${A.personality.emoji} ${A.personality.title.replace(/^The /, '')}`],
+    ['Chat type', kind(B), kind(A)],
   ];
+  const pct = `${change >= 0 ? '+' : '−'}${Math.abs(change)}%`;
   const slide: Slide = {
-    id: 'compare', bg: '#2f5bff', ink: '#ffffff', accent: '#ffd84d', duration: 0, render: () => null,
+    id: 'compare', bg: '#121212', ink: '#f6f5f1', accent: '#ff5a36', duration: 0, render: () => null,
     card: nm => ({
-      bg: '#2f5bff', ink: '#ffffff', accent: '#ffd84d', title: `ChatWrapped ${other} vs ${baseYear}`,
+      bg: '#121212', ink: '#f6f5f1', accent: '#ff5a36', title: `ChatWrapped ${other} vs ${baseYear}`,
       kicker: `${baseYear} vs ${other}`, big: `${change >= 0 ? '+' : ''}${change}%`, sub: [change >= 0 ? 'more messages' : 'fewer messages', ...(going !== null ? [`(${going} so far)`] : [])],
       rows: rows.filter(r => r[0] !== 'Messages').map(([k, b, a]) => [k, `${k === 'Top chatter' ? nm(b) : b} → ${k === 'Top chatter' ? nm(a) : a}`]),
     }),
   };
 
   return (
-    <div className="fixed inset-0 overflow-y-auto bg-cobalt text-white">
-      <div className="max-w-md mx-auto px-6 pt-[max(16px,env(safe-area-inset-top))] pb-12">
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-2 h-11 font-bold -ml-1"><ArrowLeft size={22} /> Back to the story</button>
-        <h1 className="font-display font-extrabold text-5xl leading-none mt-4">{baseYear} vs …</h1>
-        <div className="flex flex-wrap gap-2 mt-4" role="radiogroup" aria-label="Compare with">
+    <div className="fixed inset-0 overflow-y-auto bg-paper text-ink">
+      <div className={PAGE}>
+        <button type="button" onClick={onClose} className={BACK}><ArrowLeft size={18} aria-hidden="true" /> Back to the story</button>
+
+        <h1 className="mt-6 text-[2rem] leading-[1.05] tracking-[-0.03em] font-semibold md:text-[3.25rem] md:tracking-[-0.035em]">{baseYear} vs {other}</h1>
+
+        {others.length > 1 && <p className="label mt-6" aria-hidden="true">Compare {baseYear} with</p>}
+        <div className={others.length > 1 ? 'mt-2 inline-flex flex-wrap gap-1 p-1 bg-surface border border-line rounded-card' : 'hidden'} role="radiogroup" aria-label="Compare with">
           {others.map(y => (
             <button key={y} type="button" role="radio" aria-checked={y === other} onClick={() => setOther(y)}
-              className={`h-11 px-5 rounded-full font-bold border-2 border-white ${y === other ? 'bg-white text-ink' : ''}`}>{y}</button>
+              className={`h-11 min-w-[4.25rem] px-4 rounded-control focus-visible:rounded-control tnum transition-colors duration-150 ${y === other ? 'bg-ink text-paper font-semibold' : 'text-muted font-medium hover:text-ink'}`}>{y}</button>
           ))}
         </div>
-        <div className="mt-6 bg-sun text-ink rounded-[28px] p-6 border-[3px] border-ink shadow-[6px_6px_0_#141414] rise">
-          <p className="font-display font-bold">Messages in {baseYear}</p>
-          <p className="font-display font-extrabold text-7xl leading-none tracking-tight">{change >= 0 ? '+' : ''}{change}%</p>
-          <p className="font-semibold mt-1">{change >= 0 ? 'more than' : 'fewer than'} {other} ({fmt(B.total)} → {fmt(A.total)})</p>
-          {goingNote && <p className="text-sm font-semibold mt-2 opacity-80">{goingNote}</p>}
-        </div>
-        <div className="mt-6 bg-white text-ink rounded-[28px] p-5 border-[3px] border-ink rise" style={{ animationDelay: '120ms' }}>
-          {/* Each label above its two values, so long values (names, chat types) are never cut. */}
-          <div className="grid grid-cols-2 gap-x-4 pb-1">
-            <span className="text-sm font-bold opacity-70">{other}</span><span className="text-sm font-bold">{baseYear}</span>
+
+        <section className="mt-10 pt-8 border-t border-line rise" aria-label={`Messages in ${baseYear}`}>
+          <p className="label">Messages in {baseYear}</p>
+          <p className="mt-2 text-hero text-accent">{pct}</p>
+          <p className="mt-3 text-body max-w-[60ch]">{change >= 0 ? 'more than' : 'fewer than'} {other} <span className="text-muted tnum whitespace-nowrap">({fmt(B.total)} → {fmt(A.total)})</span></p>
+          {goingNote && <p className="label mt-2">{goingNote}</p>}
+        </section>
+
+        <div className="mt-10 rise" style={{ animationDelay: '60ms' }} role="table" aria-label={`${other} and ${baseYear} side by side`}>
+          <div role="row" className="grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-5 pb-3 border-b border-ink">
+            <span role="columnheader" className="label hidden md:block">Metric</span>
+            <span role="columnheader" className="label tnum">{other}</span>
+            <span role="columnheader" className="text-label text-ink tnum">{baseYear}</span>
           </div>
-          {rows.map(([k, b, a]) => (
-            <div key={k} className="py-2 border-t-2 border-dashed border-ink/20">
-              <p className="text-sm font-semibold opacity-80">{k}</p>
-              <div className="grid grid-cols-2 gap-x-4 items-baseline">
-                <span className="opacity-70 font-semibold break-words min-w-0">{b}</span>
-                <span className="font-display font-extrabold break-words min-w-0">{a}</span>
-              </div>
+          {/* On phones each label sits above its two values, so long values (names, chat types) are never cut. */}
+          {rows.map(([k, b, a, d]) => (
+            <div key={k} role="row" className="grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-5 gap-y-1 md:items-baseline py-4 border-b border-line">
+              <span role="rowheader" className="label col-span-2 md:col-span-1">{k}</span>
+              <span role="cell" className="min-w-0 break-words text-[1.375rem] md:text-[1.75rem] leading-[1.2] tracking-[-0.02em] font-semibold tnum text-muted">{b}</span>
+              <span role="cell" className="min-w-0 break-words text-[1.375rem] md:text-[1.75rem] leading-[1.2] tracking-[-0.02em] font-semibold tnum">
+                {a}
+                {d && d !== '0' && d !== '0 d' && <span className="ml-2 text-label tracking-normal text-muted whitespace-nowrap">{d}</span>}
+              </span>
             </div>
           ))}
         </div>
-        <button type="button" onClick={() => setShare(true)} className="mt-6 w-full h-14 rounded-2xl bg-ink text-cream font-bold text-lg inline-flex items-center justify-center gap-2">
-          <Share2 size={20} /> Share this comparison
+
+        <button type="button" onClick={() => setShare(true)} className="btn-primary mt-10 w-full sm:w-auto">
+          <Share2 size={18} aria-hidden="true" /> Share this comparison
         </button>
       </div>
       {share && <ShareSheet slide={slide} isGroup={A.isGroup} onClose={() => setShare(false)} />}

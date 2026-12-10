@@ -1,23 +1,29 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face{font-family:B;src:url(../public/fonts/bricolage-grotesque-latin.woff2);font-weight:600 800}
-@font-face{font-family:O;src:url(../public/fonts/onest-latin.woff2);font-weight:400 700}
-*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#ff5a36;color:#141414;font-family:O,sans-serif;position:relative}
-.blob{position:absolute;width:520px;height:520px;border-radius:50%;background:#ffd84d;right:-120px;top:-170px}
-.sq{position:absolute;width:220px;height:220px;border-radius:40px;background:#141414;left:-70px;bottom:-90px;transform:rotate(-18deg)}
-.tx{position:absolute;left:70px;top:70px;width:600px}
-.logo{display:flex;align-items:center;gap:14px;font-family:B;font-weight:800;font-size:34px}
-.logo i{width:52px;height:52px;border-radius:14px;background:#141414;display:grid;place-items:center;color:#ffd84d;font-style:normal;font-size:26px}
-h1{font-family:B;font-weight:800;font-size:80px;line-height:.92;letter-spacing:-.045em;margin-top:40px}
-p{font-size:28px;font-weight:600;margin-top:22px}
-.pill{display:inline-block;margin-top:26px;background:#141414;color:#f6f1e7;border-radius:999px;padding:12px 24px;font-size:26px;font-weight:700}
-.ph{position:absolute;width:230px;height:420px;border-radius:34px;border:7px solid #141414;padding:24px 20px;display:flex;flex-direction:column;justify-content:center;box-shadow:10px 10px 0 #141414}
-.ph b{font-family:B;font-weight:800;font-size:70px;letter-spacing:-.04em;line-height:.95}
-.ph span{font-weight:700;font-size:20px}
-.p1{right:255px;top:120px;background:#2f5bff;color:#fff;transform:rotate(-7deg)}
-.p2{right:30px;top:150px;background:#f6f1e7;transform:rotate(6deg)}
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Source of public/og-image.png (1200×630), the link preview.
+     Render: open this file at exactly 1200×630 (device scale 1), wait for the font, take a screenshot.
+     Design: docs/design.md. Ink page, one accent, Onest only. -->
+<style>
+@font-face{font-family:Onest;src:url(../public/fonts/onest-latin.woff2) format('woff2');font-weight:400 700}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;background:#121212;color:#f6f5f1;font-family:Onest,system-ui,sans-serif;position:relative;-webkit-font-smoothing:antialiased}
+.tx{position:absolute;left:72px;top:72px;bottom:72px;width:660px;display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:14px;font-weight:600;font-size:28px;letter-spacing:-.02em}
+.logo svg{width:44px;height:44px;display:block}
+h1{font-weight:600;font-size:80px;line-height:1;letter-spacing:-.04em;margin-top:auto}
+.tx p{font-size:26px;line-height:1.4;font-weight:400;margin-top:24px;color:rgba(246,245,241,.65)}
+/* One story slide, flat and upright */
+.ph{position:absolute;right:72px;top:72px;bottom:72px;width:310px;border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:28px;display:flex;flex-direction:column;justify-content:center}
+.bar{position:absolute;left:28px;right:28px;top:28px;display:flex;gap:6px}
+.bar i{flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,.2)}
+.bar i:first-child{background:#f6f5f1}
+.ph span{font-size:20px;font-weight:500;line-height:1.35;color:rgba(246,245,241,.65)}
+.ph b{font-weight:600;font-size:92px;line-height:.95;letter-spacing:-.045em;color:#ff5a36;font-variant-numeric:tabular-nums;margin:12px 0 14px -3px}
+.ph span.sub{color:#f6f5f1;font-weight:400}
 </style></head><body>
-<div class="blob"></div><div class="sq"></div>
-<div class="tx"><div class="logo"><i>•••</i>ChatWrapped</div><h1>Your WhatsApp year, Wrapped.</h1><p>Top emojis, streaks, the ghost of the year.</p><span class="pill">🔒 Your chat never leaves your phone</span></div>
-<div class="ph p1"><span>You talk the most at</span><b>11 PM</b><span>Raat ke ullu 🦉</span></div>
-<div class="ph p2"><span>Top emoji</span><b style="font-size:96px">😂</b><span>1,204 times</span></div>
+<div class="tx">
+  <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ff5a36"/><path d="M15 22c0-5 4-9 9-9h16c5 0 9 4 9 9v12c0 5-4 9-9 9H29l-9 8v-8.6A9 9 0 0 1 15 34z" fill="#ffffff"/><circle cx="25" cy="28" r="3" fill="#ff5a36"/><circle cx="32" cy="28" r="3" fill="#ff5a36"/><circle cx="39" cy="28" r="3" fill="#ff5a36"/></svg>ChatWrapped</div>
+  <h1>Your WhatsApp<br>year, as a story.</h1>
+  <p>Runs on your phone. Your chat is never uploaded.</p>
+</div>
+<div class="ph"><div class="bar"><i></i><i></i><i></i><i></i><i></i></div><span>You two sent</span><b>4,671</b><span class="sub">messages in 2025</span></div>
 </body></html>
