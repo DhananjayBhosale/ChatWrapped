@@ -1,0 +1,67 @@
+/* Start page motion (components/landing). Rules: docs/design.md. Only transform and opacity move. */
+
+/* ── Load: the headline arrives one word at a time ─────────────────────────── */
+@keyframes lpWord { from { opacity: 0; transform: translateY(0.35em); } to { opacity: 1; transform: none; } }
+.lp-word { display: inline-block; animation: lpWord 0.55s var(--ease-out) both; }
+
+/* ── Scroll: each section rises in once (hidden only after the observer is watching) ── */
+[data-reveal='pending'] .rv,
+[data-reveal='pending'] .rv-row { opacity: 0; }
+[data-reveal='in'] .rv { animation: rise 0.5s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+[data-reveal='in'] .rv-row { animation: rise 0.45s var(--ease-out) both; animation-delay: calc(120ms + var(--i, 0) * 40ms); }
+/* Switching app or phone: the new steps arrive one at a time. */
+.steps-swapped > .rv-row { animation: rise 0.35s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
+
+/* ── Hero phone: a loop of story slides ────────────────────────────────────── */
+@keyframes hpIn { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes hpOut { from { transform: none; opacity: 1; } to { transform: translateX(-33%); opacity: 0.4; } }
+@keyframes hpFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hpRoll { from { transform: translateY(0); } to { transform: translateY(-83.3333%); } }
+@keyframes hpFromLeft { from { transform: translateX(-104%); } to { transform: none; } }
+@keyframes hpFromRight { from { transform: translateX(104%); } to { transform: none; } }
+@keyframes hpSpoke { from { opacity: 0; transform: scale(0.45); } to { opacity: 1; transform: none; } }
+
+.hp-in { animation: hpIn 0.45s var(--ease-out) both; }
+.hp-out { animation: hpOut 0.45s var(--ease-out) both; }
+.hp-fill { animation: hpFill 2.6s linear both; }
+.hp-segs { transition: opacity 0.45s var(--ease-out); }
+.hp-paused * { animation-play-state: paused !important; }
+
+.hp-roll { display: inline-flex; align-items: baseline; line-height: 1; }
+.hp-digit { display: block; height: 1em; overflow: hidden; }
+.hp-digit > span { display: block; animation: hpRoll 0.9s var(--ease-out) both; }
+.hp-digit i { display: block; height: 1em; line-height: 1; font-style: normal; }
+
+.hp-from-left { animation: hpFromLeft 0.8s var(--ease-out) 0.3s both; }
+.hp-from-right { animation: hpFromRight 0.8s var(--ease-out) 0.3s both; }
+.hp-grow { animation: hpFill 0.8s var(--ease-out) 0.4s both; }
+.hp-spoke { transform-origin: 50px 50px; animation: hpSpoke 0.5s var(--ease-out) both; }
+
+/* ── Live request counter ──────────────────────────────────────────────────── */
+@keyframes lpPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.live-dot { width: 8px; height: 8px; border-radius: 9999px; background: #ff5a36; flex: none; animation: lpPulse 2s ease-in-out infinite; }
+
+/* ── Small touches ─────────────────────────────────────────────────────────── */
+.seg-thumb { transition: transform 0.25s var(--ease-out); }
+
+.lp-nudge { display: inline-block; transition: transform 0.2s var(--ease-out); }
+.lp-cta-icon { transition: transform 0.2s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .lp-nudge-row:hover .lp-nudge { transform: translateX(4px); }
+  .lp-cta:hover .lp-cta-icon { transform: translateY(-2px); }
+}
+
+@keyframes faqOpen { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details[open] > .faq-body { animation: faqOpen 0.25s var(--ease-out) both; }
+.faq-chevron { transition: transform 0.2s var(--ease-out); }
+details[open] .faq-chevron { transform: rotate(180deg); }
+
+/* ── File drop ─────────────────────────────────────────────────────────────── */
+@keyframes dropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dropOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dropMsg { from { transform: scale(0.96); } to { transform: none; } }
+@keyframes dropBreathe { from { opacity: 0.35; } to { opacity: 0.9; } }
+.drop-overlay { animation: dropIn 0.15s ease-out both; }
+.drop-overlay.is-leaving { animation: dropOut 0.15s ease-in both; }
+.drop-msg { animation: dropMsg 0.2s var(--ease-out) both; }
+.drop-outline { animation: dropBreathe 1.4s ease-in-out infinite alternate; }

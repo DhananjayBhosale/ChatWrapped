@@ -11,6 +11,10 @@ export const inAppBrowser = (ua: string) => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Li
 const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
   const [hide, setHide] = useState(isGroup);
   const [url, setUrl] = useState<string | null>(null);
+  // The picture before this one. It stays on screen under the new one, so changing "Hide names" fades across instead of blinking.
+  const [old, setOld] = useState<string | null>(null);
+  const last = useRef<string | null>(null);
+  const swap = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState('');
   const [big, setBig] = useState(false);
@@ -23,16 +27,22 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
 
   useEffect(() => {
     let live = true;
-    let made: string | null = null;
-    setUrl(null);
+    setOld(last.current);
+    setUrl(null); // nothing can be saved until the new picture exists
     drawCard(spec).then(blob => {
       if (!live) return;
-      made = URL.createObjectURL(blob);
+      const before = last.current;
+      const made = URL.createObjectURL(blob);
+      last.current = made;
+      swap.current = !!before;
       setUrl(made);
       setFile(new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }));
-    }).catch(() => setMsg('Couldn’t make the image on this browser.'));
-    return () => { live = false; if (made) URL.revokeObjectURL(made); };
+      // The old picture is already on screen; its address is freed once the fade is over.
+      if (before) window.setTimeout(() => URL.revokeObjectURL(before), 1000);
+    }).catch(() => { if (live) { setOld(null); setMsg('Couldn’t make the image on this browser.'); } });
+    return () => { live = false; };
   }, [spec, slide.id]);
+  useEffect(() => () => { if (last.current) URL.revokeObjectURL(last.current); }, []);
 
   useEffect(() => { closeRef.current?.focus(); }, []);
 
@@ -45,7 +55,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   };
 
   return (
-    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
+    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-up bg-surface text-ink w-full sm:max-w-md rounded-t-[20px] sm:rounded-card px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[94vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-3">
@@ -53,10 +63,16 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
           <button ref={closeRef} type="button" onClick={onClose} className="-mr-2.5 w-11 h-11 grid place-items-center rounded-control hover:bg-ink/5" aria-label="Close"><X size={20} /></button>
         </div>
         <div className="flex gap-4 items-start">
-          <div className="w-[38%] shrink-0 aspect-[9/16] rounded-control overflow-hidden border border-line bg-paper">
-            {url
-              ? <button type="button" onClick={() => setBig(true)} className="block w-full h-full" aria-label="Show the image full size"><img src={url} alt="Preview of the image you will share" className="w-full h-full object-cover" /></button>
-              : <div className="w-full h-full animate-pulse bg-ink/5" />}
+          <div className="relative w-[38%] shrink-0 aspect-[9/16] rounded-control overflow-hidden border border-line bg-paper">
+            {!url && !old && <div className="w-full h-full bg-ink/10 skeleton" />}
+            {old && <img src={old} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />}
+            {/* First picture: scales in. A changed picture: fades over the old one. */}
+            {url && (
+              <button key={url} type="button" onClick={() => setBig(true)} onAnimationEnd={() => setOld(null)}
+                className={`relative block w-full h-full ${swap.current ? 'xfade' : 'poster-in'}`} aria-label="Show the image full size">
+                <img src={url} alt="Preview of the image you will share" className="w-full h-full object-cover" />
+              </button>
+            )}
           </div>
           <div className="flex-1 min-w-0 space-y-3">
             <label className="relative flex items-center justify-between gap-3 min-h-[56px] py-2 border-b border-line cursor-pointer">
@@ -76,14 +92,14 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             {inApp
               ? <p className="text-label text-ink">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
               : <p className="label">Made on this device. It goes only where you send it.</p>}
-            {msg && <p className="text-label text-accent-ink">{msg}</p>}
+            {msg && <p key={msg} className="text-label text-accent-ink note-in">{msg}</p>}
           </div>
         </div>
       </div>
       {big && url && (
         <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>
-          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control" />
-          <p className="text-label text-paper text-center mt-3">Press and hold the picture to save it. Tap anywhere else to go back.</p>
+          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control zoom-in" />
+          <p className="text-label text-paper text-center mt-3 fade-d" style={{ '--d': '150ms' } as React.CSSProperties}>Press and hold the picture to save it. Tap anywhere else to go back.</p>
         </div>
       )}
     </div>

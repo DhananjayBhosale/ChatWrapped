@@ -8,15 +8,16 @@ const AskDate: React.FC<{ sample: Date; onPick: (o: DateOrder) => void }> = ({ s
   const asMDY = new Date(d.getFullYear(), d.getDate() - 1, d.getMonth() + 1).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   const shown = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
   return (
-    <div className="fixed inset-0 bg-paper text-ink grid place-items-center px-5" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <div className="fixed inset-0 bg-paper text-ink grid place-items-center px-5 fade-in" role="dialog" aria-modal="true" aria-labelledby="ask-title">
       <div className="w-full max-w-sm">
-        <h1 id="ask-title" className="text-section max-md:text-[1.5rem]">One quick question</h1>
-        <p className="mt-3 text-muted">Your chat writes a date as <b className="tnum font-semibold text-ink">{shown}</b>. Which day is that?</p>
+        <h1 id="ask-title" className="text-section max-md:text-[1.5rem] rise">One quick question</h1>
+        <p className="mt-3 text-muted rise-d" style={{ '--d': '70ms' } as React.CSSProperties}>Your chat writes a date as <b className="tnum font-semibold text-ink">{shown}</b>. Which day is that?</p>
+        {/* The entrance sits on the wrappers, so the buttons stay free to press in. */}
         <div className="mt-6 space-y-3">
-          <button type="button" autoFocus onClick={() => onPick('DMY')} className="btn-primary w-full">{asDMY}</button>
-          <button type="button" onClick={() => onPick('MDY')} className="btn-secondary w-full">{asMDY}</button>
+          <div className="rise-d" style={{ '--d': '140ms' } as React.CSSProperties}><button type="button" autoFocus onClick={() => onPick('DMY')} className="btn-primary w-full">{asDMY}</button></div>
+          <div className="rise-d" style={{ '--d': '210ms' } as React.CSSProperties}><button type="button" onClick={() => onPick('MDY')} className="btn-secondary w-full">{asMDY}</button></div>
         </div>
-        <p className="label mt-4">Phones in India write day first; phones set to US English write month first.</p>
+        <p className="label mt-4 fade-d" style={{ '--d': '320ms' } as React.CSSProperties}>Phones in India write day first; phones set to US English write month first.</p>
       </div>
     </div>
   );
