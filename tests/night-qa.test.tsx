@@ -1,5 +1,5 @@
 // Bugs found in the 11 Dec live-site check. Synthetic chats only.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parseChatText } from '../utils/parser';
 import { analyze } from '../utils/analyze';
@@ -24,5 +24,25 @@ describe('line-clamped text', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('landing page for screen readers', () => {
+  // Lighthouse (11 Dec): the export steps list had role="tabpanel" on the <ol>, which hides that it is a list,
+  // and the hidden file input had no name.
+  const render = async () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal('navigator', { userAgent: 'test', standalone: false });
+    try {
+      const { default: Landing } = await import('../components/landing/Landing');
+      return renderToStaticMarkup(<Landing onFile={() => {}} onSample={() => {}} error={null} />);
+    } finally { vi.unstubAllGlobals(); }
+  };
+  it('keeps lists as lists: no role on <ol> or <ul>', async () => {
+    expect((await render()).match(/<(ol|ul)\b[^>]*\brole=/g)).toBeNull();
+  });
+  it('gives the file input a name', async () => {
+    const input = (await render()).match(/<input[^>]*type="file"[^>]*>/)?.[0] ?? '';
+    expect(input).toMatch(/aria-label="[^"]+"/);
   });
 });
