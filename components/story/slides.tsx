@@ -583,8 +583,11 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>The longest message</Kicker>
           <Rise delay={80} className="mt-4 short:mt-3 mb-4">
-            <div className="bg-surface border border-line rounded-card px-5 py-4 short:py-3 text-base leading-normal break-words line-clamp-[9] short:line-clamp-6 tiny:line-clamp-4">
-              {l.content.slice(0, 420)}{l.content.length > 420 ? '…' : ''}
+            {/* The padding sits outside the clamped text: inside it, the next line would show under the "…". */}
+            <div className="bg-surface border border-line rounded-card px-5 py-4 short:py-3">
+              <div className="text-base leading-normal break-words line-clamp-[9] short:line-clamp-6 tiny:line-clamp-4">
+                {l.content.slice(0, 420)}{l.content.length > 420 ? '…' : ''}
+              </div>
             </div>
           </Rise>
           <Sub><b className="font-semibold tnum">{fmt(l.words)}</b> words, by {l.sender}.</Sub>
