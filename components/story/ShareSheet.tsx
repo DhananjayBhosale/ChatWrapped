@@ -6,6 +6,7 @@ import { CARD_THEMES, paintStamp, stampFor, themed } from '../../utils/cardTheme
 import { captionFor } from '../../utils/voice';
 import { buzz } from '../../utils/haptics';
 import { useDialog } from '../useDialog';
+import { reducedMotion } from './parts';
 
 /** Instagram, Facebook and similar apps open links in their own browser, which often can't share or download files. */
 export const inAppBrowser = (ua: string) => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Snapchat|musical_ly|BytedanceWebview|Twitter/i.test(ua);
@@ -31,11 +32,15 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const spec = useMemo(() => themed(slide.card!(n => maskName(n, hide), hide), theme), [slide, hide, theme]);
   const caption = useMemo(() => captionFor(slide.id, spec), [slide.id, spec]);
 
+  const opened = useRef(false);
   useEffect(() => {
     let live = true;
     setOld(last.current);
     setUrl(null); // nothing can be saved until the new picture exists
-    drawCard(spec, stamp ? paintStamp(stampFor(slide.id)) : undefined).then(blob => {
+    // The first picture is drawn after the sheet has slid up, so the drawing never makes the sheet stutter.
+    const wait = opened.current || reducedMotion() ? 0 : 380;
+    opened.current = true;
+    const timer = window.setTimeout(() => drawCard(spec, stamp ? paintStamp(stampFor(slide.id)) : undefined).then(blob => {
       if (!live) return;
       const before = last.current;
       const made = URL.createObjectURL(blob);
@@ -45,8 +50,8 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
       setFile(new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }));
       // The old picture is already on screen; its address is freed once the fade is over.
       if (before) window.setTimeout(() => URL.revokeObjectURL(before), 1000);
-    }).catch(() => { if (live) { setOld(null); setMsg('Couldn’t make the image on this browser.'); } });
-    return () => { live = false; };
+    }).catch(() => { if (live) { setOld(null); setMsg('Couldn’t make the image on this browser.'); } }), wait);
+    return () => { live = false; window.clearTimeout(timer); };
   }, [spec, slide.id, stamp]);
   useEffect(() => () => { if (last.current) URL.revokeObjectURL(last.current); }, []);
 

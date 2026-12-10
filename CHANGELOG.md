@@ -25,6 +25,7 @@
 
 ### Fixed
 
+- The share sheet no longer stutters as it opens on a slow phone: the picture is drawn after the sheet has slid up.
 - The ghost slide no longer says someone was "left on read". An exported chat cannot show whether a message was read,
   so it now says what the numbers show: a reply that took a day or more.
 
