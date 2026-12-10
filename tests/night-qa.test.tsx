@@ -97,3 +97,20 @@ describe('Everyone with a one-message chat', () => {
     expect(html).toMatch(/\b1 message\b/);
   });
 });
+
+describe('first message with a very long word', () => {
+  // A first message that is one long link or word ran off the right edge of the screen: the bubble sizes to its
+  // content, and break-words does not let a word break when the box works out its smallest width.
+  it.each([
+    ['a long link', 'https://example.com/' + 'a'.repeat(300)],
+    ['one long word', 'Supercalifragilisticexpialidocious'],
+    ['a 12-letter word (shown at headline size)', 'hahahahahaha'],
+  ])('lets %s break inside the bubble', (_, text) => {
+    const a = analyze(parseChatText(`13/02/25, 9:15 pm - Priya: ${text}\n13/02/25, 9:16 pm - Rohan: ok`).messages, 2025);
+    const s = buildSlides({ a, chatName: 'T', yearLabel: '2025', isSample: false, badge: null, end: null }).find(x => x.id === 'first');
+    expect(s).toBeDefined();
+    const html = renderToStaticMarkup(<>{s!.render()}</>);
+    const p = html.match(/<p class="([^"]*)">[^<]*(Supercali|example\.com|hahahahahaha)/)?.[1] ?? '';
+    expect(p).toContain('[overflow-wrap:anywhere]');
+  });
+});
