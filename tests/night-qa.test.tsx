@@ -148,7 +148,14 @@ describe('Signature words and top phrase with contractions', () => {
   // The top phrase "don’t worry" was counted 28 times (one person) instead of 56.
   it('leaves out filler contractions and counts both apostrophes as one', () => {
     const a = analyze(mixedApostrophes(), null);
-    for (const u of a.users) for (const w of u.signature) expect(w).not.toMatch(/^(i|don|it|that|can)['’]/);
+    for (const u of a.users) {
+      expect(u.signature.length).toBeGreaterThan(0);
+      for (const w of u.signature) expect(w).not.toMatch(/^(i|don|it|that|can)['’]/);
+    }
     expect(a.topPhrase?.n).toBe(56);
+  });
+  it.each(["won't", 'they’re', "what's", 'let’s', "he's", "wouldn't", 'there’s', "you'll"])('treats %s as filler', async w => {
+    const { isContentWord, tokenize } = await import('../utils/text');
+    expect(tokenize(w).filter(isContentWord)).toEqual([]);
   });
 });
