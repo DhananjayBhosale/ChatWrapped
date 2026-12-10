@@ -61,6 +61,10 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 /* "Working on it" bar when there is no percentage to show */
 .indeterminate { animation: slide 1.1s ease-in-out infinite; }
 
+/* A button that gives a little under the thumb. */
+.press { transition: transform 0.12s var(--ease-out); }
+.press:active { transform: scale(0.92); }
+
 /* The story pauses every animation while it is held, hidden or a sheet is open. */
 .is-paused * { animation-play-state: paused !important; }
 .is-stopped .progress-fill, .is-stopped .ambient { animation-play-state: paused !important; }
