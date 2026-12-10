@@ -314,6 +314,7 @@ describe('counting', () => {
     expect(a.total).toBe(1);
     expect(a.isGroup).toBe(false);
     expect(a.ghost).toBeNull();
+    expect(a.personality.title).toBeTruthy();
     expect(() => analyze([], null)).not.toThrow();
   });
 

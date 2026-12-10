@@ -1,38 +1,44 @@
 <p align="center">
-  <a href="https://chatwrapped.dhananjaytech.app"><img src="public/og-image.png" alt="ChatWrapped: a summary of your WhatsApp or Arattai chat" width="100%"></a>
+  <a href="https://chatwrapped.dhananjaytech.app"><img src="docs/readme/banner.png" alt="ChatWrapped: your WhatsApp chat, wrapped" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://chatwrapped.dhananjaytech.app"><img src="https://img.shields.io/badge/live-chatwrapped.dhananjaytech.app-e39d7e?style=flat-square" alt="Live site"></a>
+  <a href="https://chatwrapped.dhananjaytech.app"><img src="https://img.shields.io/badge/live-chatwrapped.dhananjaytech.app-ff5a36?style=flat-square" alt="Live site"></a>
   <a href="https://github.com/DhananjayBhosale/ChatWrapped/actions/workflows/ci.yml"><img src="https://github.com/DhananjayBhosale/ChatWrapped/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
-  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/0_requests-leave_your_phone-6fb994?style=flat-square" alt="0 requests leave your phone"></a>
-  <a href="#install-it-on-your-phone"><img src="https://img.shields.io/badge/PWA-works_offline-7ca3d4?style=flat-square" alt="PWA, works offline"></a>
+  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/0_requests-leave_your_phone-2fe39a?style=flat-square" alt="0 requests leave your phone"></a>
+  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/PWA-works_offline-141414?style=flat-square" alt="PWA, works offline"></a>
 </p>
 
-<p align="center"><b>Turn a WhatsApp or Arattai chat export into a short story of plain numbers, without the chat ever leaving your phone.</b></p>
+<p align="center"><b>Turn a WhatsApp or Arattai chat export into a story you can share, without the chat ever leaving your phone.</b></p>
+
+<table>
+  <tr>
+    <td width="38%" align="center"><img src="docs/readme/story.webp" alt="The story playing: messages sent, who talks more, every day of the year, busiest hour, ghost of the year, top emojis, summary" width="270"></td>
+    <td>
 
 ## What you get
 
-- **A story, slide by slide:** messages and how many each person sent, busiest day and hour, most days in a row,
-  every day of the year, the longest gap, usual reply times, most used emojis, messages with a laugh, good morning
-  and good night messages, words each person uses more, and, in groups, who did what most.
-- **Plain, fair wording.** Every slide says what was counted. No labels about what kind of person someone is, and no
-  guesses about what a message was: a photo is counted as a photo, not as a meme.
+- **A story, slide by slide:** how many messages, who talks more, your longest streak, the hour you talk most,
+  every day of the year, the ghost of the year, top emojis, laughs, good mornings vs good nights,
+  signature words, group awards and your chat's personality.
 - **Share images** of any slide, with a **Hide names** switch that turns names into initials.
-- **Count a word:** how many times each person wrote any word, phrase or emoji.
+- **Word hunt:** how many times any word, phrase or emoji was said.
 - **Compare two years** side by side.
-- **WhatsApp and Arattai.** Groups work too (Arattai exports one-to-one chats only), and so do Hindi, Marathi and
-  other Indian scripts, Hinglish, and whole emojis like ❤️ and 👍🏽.
+- **Groups** work too, and so do Hindi, Marathi and other Indian scripts, Hinglish, and whole emojis like ❤️ and 👍🏽.
+- **WhatsApp and Arattai.** Arattai exports one-to-one chats only; choose the zip it makes.
+- **Install it from the page.** No app store, no APK: tap **Install ChatWrapped** on the start page (or **Share →
+  Add to Home Screen** on iPhone). It opens with no internet, and on Android it appears in WhatsApp's and Arattai's
+  share menu.
 
 Try it with the made-up sample chat first: <https://chatwrapped.dhananjaytech.app>
 
-## Install it on your phone
+  </td>
+  </tr>
+</table>
 
-ChatWrapped is a web app (PWA): no app store and no APK. Open the site and use **Install ChatWrapped** on the page
-(Android Chrome and desktop Chrome or Edge), or **Share → Add to Home Screen** in Safari on iPhone. Once installed it
-opens like an app and works offline. On Android it also appears in WhatsApp's and Arattai's share menu: export the
-chat and pick ChatWrapped. iPhone does not let web apps appear in the share menu, so there you save the export to
-Files and choose it in ChatWrapped.
+| Start | Who talks more | Ghost of the year | Share |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/readme/landing.png" alt="Start page" width="200"> | <img src="docs/readme/slide-tug.png" alt="Who talks more slide" width="200"> | <img src="docs/readme/slide-ghost.png" alt="Ghost of the year slide" width="200"> | <img src="docs/readme/share.png" alt="Share sheet with a share image" width="200"> |
 
 ## Your chat never leaves your phone
 
@@ -52,10 +58,10 @@ Files and choose it in ChatWrapped.
    after you open your chat, and nothing goes to any other site.
 4. Want to be sure? Set the Network tab to **Offline** and reload. Everything still works.
 
-The part that reads your chat (WhatsApp and Arattai) is one file: [`utils/parser.ts`](utils/parser.ts). The counting is
+The part that reads your chat is one file: [`utils/parser.ts`](utils/parser.ts). The counting is
 [`utils/analyze.ts`](utils/analyze.ts).
 
-## Export a WhatsApp chat
+## Export a WhatsApp or Arattai chat
 
 Use **Without media**: ChatWrapped only needs the text, and the file stays small. Group chats work too.
 
@@ -76,6 +82,10 @@ Use **Without media**: ChatWrapped only needs the text, and the file stays small
 Both Android (`12/03/26, 10:30 pm - Name: text`) and iPhone (`[12/03/26, 10:30:15 PM] Name: text`) exports work,
 as `.txt` or the `.zip` WhatsApp makes, with 12 or 24 hour clocks and any date order. If a chat's date order is
 truly ambiguous, the app asks one question.
+
+**Arattai** works the same way: in the chat, tap **⋮** → **More** → **Export chat** → **Without media** on Android
+(on iPhone, tap the name → **Export chat** → **Export without media**), then choose the zip here. Arattai can only
+export one-to-one chats.
 
 ## Run locally
 
@@ -111,7 +121,7 @@ utils/card.ts         share images, drawn on the device
 components/story/     the story: slides.tsx, StoryView.tsx (the player), ShareSheet, WordHunter, YearPicker
 components/landing/   the start page
 components/ComparisonView.tsx   year vs year
-sw/sw.js              offline copy of the app and the WhatsApp share target
+sw/sw.js              offline copy of the app and the share target
 design/               sources of the link preview, banner and icons
 tests/                vitest tests
 ```
@@ -130,7 +140,7 @@ Thank you to **Shivansh Raj Srivastava** ([@ShivanshRajSrivastava](https://githu
 for the 2.0 rebuild: correct numbers for Indian chats, share images, the new look, offline use and the privacy lock.
 
 Fonts: Bricolage Grotesque and Onest (SIL Open Font License, `public/fonts/OFL.txt`).
-Not affiliated with WhatsApp or Meta.
+Not affiliated with WhatsApp, Meta, Arattai or Zoho.
 
 ## Licence
 

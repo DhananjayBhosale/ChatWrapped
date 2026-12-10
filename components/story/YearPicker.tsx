@@ -16,15 +16,15 @@ const YearPicker: React.FC<{ a: Analysis; onPick: (y: number | null) => void; on
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-up bg-cream text-ink w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[80vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-bold text-2xl">Which year?</h2>
+          <h2 className="font-display font-extrabold text-2xl">Which year?</h2>
           <button type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X size={24} /></button>
         </div>
         <div className="space-y-2">
           {opts.map(([y, label, n], i) => (
             <button key={label} ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(y)}
-              className={`w-full flex justify-between items-center h-14 px-5 rounded-2xl font-semibold text-lg ${y === a.year ? 'bg-ink text-cream' : 'bg-white hover:bg-butter'}`}
+              className={`w-full flex justify-between items-center h-14 px-5 rounded-2xl border-2 border-ink font-bold text-lg ${y === a.year ? 'bg-ink text-cream' : 'bg-white hover:bg-sun'}`}
               aria-current={y === a.year}>
-              <span>{label}</span><span className="text-base font-medium opacity-75 tnum">{fmt(n)} messages</span>
+              <span>{label}</span><span className="text-base font-semibold opacity-80 tnum">{fmt(n)} messages</span>
             </button>
           ))}
         </div>

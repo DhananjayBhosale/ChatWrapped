@@ -5,19 +5,19 @@ export default {
     extend: {
       // Phone browsers show less height than the screen (their own bars): slides get more compact.
       screens: { short: { raw: '(max-height: 760px)' }, tiny: { raw: '(max-height: 660px)' } },
-      // Soft pastels. Text is always ink; each pastel has a darker accent in components/story/slides.tsx.
       colors: {
-        ink: '#2f2a33',
-        cream: '#f7f3ec',
-        peach: '#fbe4d8',
-        butter: '#f8eec8',
-        mint: '#d9efe3',
-        sky: '#dbe7f6',
-        lilac: '#e7dff5',
-        blush: '#f6dde7',
-        rose: '#c9607f',
+        ink: '#141414',
+        cream: '#f6f1e7',
+        tomato: '#ff5a36',
+        sun: '#ffd84d',
+        cobalt: '#2f5bff',
+        mint: '#2ee6a6',
+        lilac: '#b9a2ff',
+        bubble: '#ff8ac0',
+        forest: '#0f7a55',
       },
       fontFamily: {
+        display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
         sans: ['Onest', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
     },

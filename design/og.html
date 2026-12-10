@@ -1,25 +1,23 @@
-<!doctype html><html><head><meta charset="utf-8"><title>ChatWrapped preview images</title>
-<!-- Source of public/og-image.png (1200×630, open this file) and .github/social-preview.png (1280×640, add ?social).
-     Open it from a local server at the repo root (fonts load from ../public/fonts/), then right-click the picture and save it. -->
-<style>body{margin:0;background:#ddd}canvas{display:block;max-width:100%}</style></head><body>
-<canvas id="c"></canvas>
-<script type="module">
-const social = location.search.includes('social');
-const W = social ? 1280 : 1200, H = social ? 640 : 630, X = W / 2;
-const f = new FontFace('Onest', 'url(../public/fonts/onest-latin.woff2)', { weight: '400 700' }); await f.load(); document.fonts.add(f);
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#fbe4d8"/><path d="M15 22c0-5 4-9 9-9h16c5 0 9 4 9 9v12c0 5-4 9-9 9H29l-9 8v-8.6A9 9 0 0 1 15 34z" fill="#2f2a33"/><circle cx="25" cy="28" r="2.6" fill="#fbe4d8"/><circle cx="32" cy="28" r="2.6" fill="#fbe4d8"/><circle cx="39" cy="28" r="2.6" fill="#fbe4d8"/></svg>`;
-const img = new Image(); img.src = 'data:image/svg+xml;base64,' + btoa(svg); await img.decode();
-const c = document.getElementById('c'); c.width = W; c.height = H; const x = c.getContext('2d');
-x.fillStyle = '#f7f3ec'; x.fillRect(0, 0, W, H);
-x.save(); x.beginPath(); x.roundRect(X - 44, 62, 88, 88, 22); x.clip(); x.drawImage(img, X - 44, 62, 88, 88); x.restore();
-x.fillStyle = '#2f2a33'; x.textAlign = 'center';
-x.font = '700 84px Onest'; x.fillText('ChatWrapped', X, 250);
-x.font = '500 38px Onest'; x.globalAlpha = 0.8; x.fillText('A summary of your WhatsApp or Arattai chat', X, 312); x.globalAlpha = 1;
-[['#fbe4d8', 'Messages', '4,671'], ['#dbe7f6', 'Busiest hour', '11 PM'], ['#d9efe3', 'Days in a row', '42'], ['#f6dde7', 'Most used emoji', '😂']].forEach(([bg, k, v], i) => {
-  const cx = X + (i - 1.5) * 300;
-  x.fillStyle = bg; x.beginPath(); x.roundRect(cx - 125, 370, 250, 160, 28); x.fill();
-  x.fillStyle = '#2f2a33'; x.globalAlpha = 0.7; x.font = '600 26px Onest'; x.fillText(k, cx, 420);
-  x.globalAlpha = 1; x.font = '700 56px Onest, "Apple Color Emoji"'; x.fillText(v, cx, 490);
-});
-x.globalAlpha = 0.7; x.font = '500 26px Onest'; x.fillText('Made on your phone. Nothing is uploaded.', X, 585);
-</script></body></html>
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(../public/fonts/bricolage-grotesque-latin.woff2);font-weight:600 800}
+@font-face{font-family:O;src:url(../public/fonts/onest-latin.woff2);font-weight:400 700}
+*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#ff5a36;color:#141414;font-family:O,sans-serif;position:relative}
+.blob{position:absolute;width:520px;height:520px;border-radius:50%;background:#ffd84d;right:-120px;top:-170px}
+.sq{position:absolute;width:220px;height:220px;border-radius:40px;background:#141414;left:-70px;bottom:-90px;transform:rotate(-18deg)}
+.tx{position:absolute;left:70px;top:70px;width:600px}
+.logo{display:flex;align-items:center;gap:14px;font-family:B;font-weight:800;font-size:34px}
+.logo i{width:52px;height:52px;border-radius:14px;background:#141414;display:grid;place-items:center;color:#ffd84d;font-style:normal;font-size:26px}
+h1{font-family:B;font-weight:800;font-size:80px;line-height:.92;letter-spacing:-.045em;margin-top:40px}
+p{font-size:28px;font-weight:600;margin-top:22px}
+.pill{display:inline-block;margin-top:26px;background:#141414;color:#f6f1e7;border-radius:999px;padding:12px 24px;font-size:26px;font-weight:700}
+.ph{position:absolute;width:230px;height:420px;border-radius:34px;border:7px solid #141414;padding:24px 20px;display:flex;flex-direction:column;justify-content:center;box-shadow:10px 10px 0 #141414}
+.ph b{font-family:B;font-weight:800;font-size:70px;letter-spacing:-.04em;line-height:.95}
+.ph span{font-weight:700;font-size:20px}
+.p1{right:255px;top:120px;background:#2f5bff;color:#fff;transform:rotate(-7deg)}
+.p2{right:30px;top:150px;background:#f6f1e7;transform:rotate(6deg)}
+</style></head><body>
+<div class="blob"></div><div class="sq"></div>
+<div class="tx"><div class="logo"><i>•••</i>ChatWrapped</div><h1>Your WhatsApp year, Wrapped.</h1><p>Top emojis, streaks, the ghost of the year.</p><span class="pill">🔒 Your chat never leaves your phone</span></div>
+<div class="ph p1"><span>You talk the most at</span><b>11 PM</b><span>Raat ke ullu 🦉</span></div>
+<div class="ph p2"><span>Top emoji</span><b style="font-size:96px">😂</b><span>1,204 times</span></div>
+</body></html>

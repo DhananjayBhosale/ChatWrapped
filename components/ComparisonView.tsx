@@ -4,7 +4,6 @@ import type { Analysis } from '../types';
 import type { Chat } from '../utils/load';
 import { formatDuration } from '../utils/analyze';
 import { fmt, fmtHour } from './story/parts';
-import { INK, P } from './story/slides';
 import ShareSheet from './story/ShareSheet';
 import type { Slide } from './story/slides';
 
@@ -27,11 +26,11 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
   }, [chat, other]);
   if (!B) {
     return (
-      <div className="fixed inset-0 bg-sky text-ink grid place-items-center px-8 text-center" role="status" aria-live="polite">
+      <div className="fixed inset-0 bg-cobalt text-white grid place-items-center px-8 text-center" role="status" aria-live="polite">
         <div>
-          <p className="font-bold text-3xl">{failed ? `Couldn’t count ${other}` : `Counting ${other}…`}</p>
-          {failed && <p className="mt-3 font-medium opacity-80">Your phone may be low on memory. Close other tabs and try again.</p>}
-          <button type="button" onClick={onClose} className="mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white/70 font-semibold"><ArrowLeft size={20} /> Back to the story</button>
+          <p className="font-display font-extrabold text-4xl">{failed ? `Couldn’t count ${other}` : `Counting ${other}…`}</p>
+          {failed && <p className="mt-3 font-semibold opacity-90">Your phone may be low on memory. Close other tabs and try again.</p>}
+          <button type="button" onClick={onClose} className="mt-6 inline-flex items-center gap-2 h-11 px-4 rounded-full border-2 border-white font-bold"><ArrowLeft size={20} /> Back to the story</button>
         </div>
       </div>
     );
@@ -49,51 +48,52 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
     ['Longest streak', `${B.streak.days} d`, `${A.streak.days} d`],
     ['Busiest hour', fmtHour(B.peakHour), fmtHour(A.peakHour)],
     ['Top emoji', B.topEmojis[0]?.key ?? '–', A.topEmojis[0]?.key ?? '–'],
-    ['Shortest usual reply time', reply(B), reply(A)],
-    ['Most messages', B.users[0]?.name ?? '–', A.users[0]?.name ?? '–'],
+    ['Fastest reply', reply(B), reply(A)],
+    ['Top chatter', B.users[0]?.name ?? '–', A.users[0]?.name ?? '–'],
+    ['Chat type', `${B.personality.emoji} ${B.personality.title.replace(/^The /, '')}`, `${A.personality.emoji} ${A.personality.title.replace(/^The /, '')}`],
   ];
   const slide: Slide = {
-    id: 'compare', bg: P.sky.bg, ink: INK, accent: P.sky.accent, duration: 0, render: () => null,
+    id: 'compare', bg: '#2f5bff', ink: '#ffffff', accent: '#ffd84d', duration: 0, render: () => null,
     card: nm => ({
-      bg: P.sky.bg, ink: INK, accent: P.sky.accent, title: `ChatWrapped ${other} vs ${baseYear}`,
+      bg: '#2f5bff', ink: '#ffffff', accent: '#ffd84d', title: `ChatWrapped ${other} vs ${baseYear}`,
       kicker: `${baseYear} vs ${other}`, big: `${change >= 0 ? '+' : ''}${change}%`, sub: [change >= 0 ? 'more messages' : 'fewer messages', ...(going !== null ? [`(${going} so far)`] : [])],
-      rows: rows.filter(r => r[0] !== 'Messages').map(([k, b, a]) => [k, `${k === 'Most messages' ? nm(b) : b} → ${k === 'Most messages' ? nm(a) : a}`]),
+      rows: rows.filter(r => r[0] !== 'Messages').map(([k, b, a]) => [k, `${k === 'Top chatter' ? nm(b) : b} → ${k === 'Top chatter' ? nm(a) : a}`]),
     }),
   };
 
   return (
-    <div className="fixed inset-0 overflow-y-auto bg-sky text-ink">
-      <div className="max-w-md mx-auto px-6 pt-[max(16px,env(safe-area-inset-top))] pb-12 text-center">
-        <div className="text-left"><button type="button" onClick={onClose} className="inline-flex items-center gap-2 h-11 font-semibold -ml-1"><ArrowLeft size={22} /> Back to the story</button></div>
-        <h1 className="font-bold text-4xl leading-tight mt-4">Compare {baseYear} with</h1>
-        <div className="flex flex-wrap justify-center gap-2 mt-4" role="radiogroup" aria-label="Compare with">
+    <div className="fixed inset-0 overflow-y-auto bg-cobalt text-white">
+      <div className="max-w-md mx-auto px-6 pt-[max(16px,env(safe-area-inset-top))] pb-12">
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-2 h-11 font-bold -ml-1"><ArrowLeft size={22} /> Back to the story</button>
+        <h1 className="font-display font-extrabold text-5xl leading-none mt-4">{baseYear} vs …</h1>
+        <div className="flex flex-wrap gap-2 mt-4" role="radiogroup" aria-label="Compare with">
           {others.map(y => (
             <button key={y} type="button" role="radio" aria-checked={y === other} onClick={() => setOther(y)}
-              className={`h-11 px-5 rounded-full font-semibold ${y === other ? 'bg-ink text-cream' : 'bg-white/70'}`}>{y}</button>
+              className={`h-11 px-5 rounded-full font-bold border-2 border-white ${y === other ? 'bg-white text-ink' : ''}`}>{y}</button>
           ))}
         </div>
-        <div className="mt-6 bg-white/70 rounded-[28px] p-6 rise">
-          <p className="font-semibold opacity-75">Messages in {baseYear}</p>
-          <p className="font-bold text-6xl leading-tight tracking-[-0.02em] tnum">{change >= 0 ? '+' : ''}{change}%</p>
-          <p className="font-medium mt-1">{change >= 0 ? 'more than' : 'fewer than'} {other} ({fmt(B.total)} → {fmt(A.total)})</p>
-          {goingNote && <p className="text-sm font-medium mt-2 opacity-70">{goingNote}</p>}
+        <div className="mt-6 bg-sun text-ink rounded-[28px] p-6 border-[3px] border-ink shadow-[6px_6px_0_#141414] rise">
+          <p className="font-display font-bold">Messages in {baseYear}</p>
+          <p className="font-display font-extrabold text-7xl leading-none tracking-tight">{change >= 0 ? '+' : ''}{change}%</p>
+          <p className="font-semibold mt-1">{change >= 0 ? 'more than' : 'fewer than'} {other} ({fmt(B.total)} → {fmt(A.total)})</p>
+          {goingNote && <p className="text-sm font-semibold mt-2 opacity-80">{goingNote}</p>}
         </div>
-        <div className="mt-4 bg-white rounded-[28px] p-5 rise text-left" style={{ animationDelay: '120ms' }}>
+        <div className="mt-6 bg-white text-ink rounded-[28px] p-5 border-[3px] border-ink rise" style={{ animationDelay: '120ms' }}>
           {/* Each label above its two values, so long values (names, chat types) are never cut. */}
           <div className="grid grid-cols-2 gap-x-4 pb-1">
-            <span className="text-sm font-semibold opacity-60">{other}</span><span className="text-sm font-semibold">{baseYear}</span>
+            <span className="text-sm font-bold opacity-70">{other}</span><span className="text-sm font-bold">{baseYear}</span>
           </div>
           {rows.map(([k, b, a]) => (
-            <div key={k} className="py-2 border-t" style={{ borderColor: 'rgba(47,42,51,0.1)' }}>
-              <p className="text-sm font-medium opacity-70">{k}</p>
+            <div key={k} className="py-2 border-t-2 border-dashed border-ink/20">
+              <p className="text-sm font-semibold opacity-80">{k}</p>
               <div className="grid grid-cols-2 gap-x-4 items-baseline">
-                <span className="opacity-60 font-medium break-words min-w-0">{b}</span>
-                <span className="font-bold break-words min-w-0">{a}</span>
+                <span className="opacity-70 font-semibold break-words min-w-0">{b}</span>
+                <span className="font-display font-extrabold break-words min-w-0">{a}</span>
               </div>
             </div>
           ))}
         </div>
-        <button type="button" onClick={() => setShare(true)} className="mt-6 w-full h-14 rounded-2xl bg-ink text-cream font-semibold text-lg inline-flex items-center justify-center gap-2">
+        <button type="button" onClick={() => setShare(true)} className="mt-6 w-full h-14 rounded-2xl bg-ink text-cream font-bold text-lg inline-flex items-center justify-center gap-2">
           <Share2 size={20} /> Share this comparison
         </button>
       </div>
