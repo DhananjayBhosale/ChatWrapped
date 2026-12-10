@@ -33,15 +33,18 @@ const URL_RE = /https?:\/\/\S+|www\.\S+/gi;
 // Letters plus vowel signs (matras) and the joiners Marathi uses (र्‍य), so Indian-script words stay whole.
 const NOT_WORD = /[^\p{L}\p{M}\p{N}'’\u200c\u200d\s]/gu;
 
-/** Lower-case words of a message, links and punctuation removed. */
+/** Lower-case words of a message, links and punctuation removed. iPhone's curly ’ becomes a plain ', so "don’t" and "don't" are one word. */
 export const tokenize = (text: string): string[] =>
-  text.toLowerCase().replace(URL_RE, ' ').replace(NOT_WORD, ' ').split(/\s+/).map(w => w.replace(/^['’\u200c\u200d]+|['’\u200c\u200d]+$/g, '')).filter(Boolean);
+  text.toLowerCase().replace(/[‘’]/g, "'").replace(URL_RE, ' ').replace(NOT_WORD, ' ').split(/\s+/).map(w => w.replace(/^['’\u200c\u200d]+|['’\u200c\u200d]+$/g, '')).filter(Boolean);
 
 const LATIN = /^[\p{Script=Latin}\p{N}'’]+$/u;
 
+/** A filler word. The list spells contractions without the apostrophe ("dont", "im"), so "don't" counts as filler too. */
+export const isStop = (w: string): boolean => STOP.has(w) || STOP.has(w.replace(/'/g, ''));
+
 /** A word worth counting: not filler, not a number, long enough. */
 export const isContentWord = (w: string): boolean => {
-  if (STOP.has(w) || /^\p{N}+$/u.test(w)) return false;
+  if (isStop(w) || /^\p{N}+$/u.test(w)) return false;
   if (/^(?:a?(?:ha|he|hu|hi)+h?|lo+l+|lmf?ao+|x+d+|hm+)$/.test(w)) return false; // laughs and hmms aren't words
   if (LATIN.test(w)) return w.length >= 3;
   return [...w].length >= 2;

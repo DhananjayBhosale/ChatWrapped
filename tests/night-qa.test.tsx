@@ -141,3 +141,14 @@ describe('Word Hunter with iPhone and Android apostrophes', () => {
     expect(countTerm(msgs, "i'm")?.total).toBe(2);
   });
 });
+
+describe('Signature words and top phrase with contractions', () => {
+  // Signature words came out as "i’m, don’t, it’s" for the iPhone person and "i'm, don't, it's" for the Android one:
+  // the filler list has "im", "dont", "its", but the words kept their apostrophes, and the two kinds counted as different words.
+  // The top phrase "don’t worry" was counted 28 times (one person) instead of 56.
+  it('leaves out filler contractions and counts both apostrophes as one', () => {
+    const a = analyze(mixedApostrophes(), null);
+    for (const u of a.users) for (const w of u.signature) expect(w).not.toMatch(/^(i|don|it|that|can)['’]/);
+    expect(a.topPhrase?.n).toBe(56);
+  });
+});
