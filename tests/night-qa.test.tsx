@@ -46,3 +46,24 @@ describe('landing page for screen readers', () => {
     expect(input).toMatch(/aria-label="[^"]+"/);
   });
 });
+
+describe('Head to head with large text', () => {
+  // With the phone's text size at 150% (360px wide) or 175% (390px), the table scrolled sideways and the right-hand
+  // numbers were cut off: the cells' side padding and minimum width were in rem, so they grew with the text, and
+  // labels like "mornings" could not break. Measured in Chromium: 13px over at 150%, 76px at 175%, 138px at 200%.
+  const cells = async () => {
+    const { default: HeadToHead } = await import('../components/menu/HeadToHead');
+    const a = analyze(parseChatText(sampleChat()).messages, null);
+    const html = renderToStaticMarkup(<HeadToHead a={a} onBack={() => {}} />);
+    return classesOf(html).filter(c => c.includes('tile-in') && !c.includes('mt-6'));
+  };
+  it('sizes the table cells in px, so only the text grows', async () => {
+    const remSized = (await cells()).flat().filter(c => /^(?:px|pl|pr|mx)-\d/.test(c) || /^min-w-\[[\d.]+rem\]$/.test(c));
+    expect(remSized).toEqual([]);
+  });
+  it('lets a long label break inside a word instead of widening the table', async () => {
+    const labels = (await cells()).filter(c => c.includes('self-center'));
+    expect(labels.length).toBeGreaterThan(5);
+    for (const c of labels) expect(c).toContain('[overflow-wrap:anywhere]');
+  });
+});
