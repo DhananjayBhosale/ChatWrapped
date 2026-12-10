@@ -144,4 +144,6 @@ Not affiliated with WhatsApp, Meta, Arattai or Zoho.
 
 ## Licence
 
-<!-- LICENSE: pending owner -->
+Copyright (C) 2026 Dhananjay Bhosale. ChatWrapped is free software under the
+[GNU Affero General Public License, version 3](LICENSE): you may use, change and share it, and if you share it or
+run a changed copy as a website, you must share your source code under the same licence.
