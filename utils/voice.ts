@@ -37,7 +37,7 @@ const CAPTIONS: Record<string, Line[]> = {
     b => `Sabse zyada baatein ${b} pe. Subah uthna kiska kaam hai?`,
   ],
   ghost: [
-    (b, s) => `${b} ${s}. Seen karke bhool gaye?`,
+    (b, s) => `${b} ${s}. Reply dena bhool gaye?`,
     (b, s) => `Official hai: ${b} ${s}.`,
   ],
   replies: [

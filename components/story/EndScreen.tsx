@@ -1,6 +1,8 @@
 import React from 'react';
 import { CalendarDays, GitCompare, Search, Share2 } from 'lucide-react';
 import type { Analysis } from '../../types';
+import { HERO_MD, HERO_SM } from './bits';
+import { Odometer, fmt } from './parts';
 
 interface Props {
   a: Analysis;
@@ -24,10 +26,11 @@ const Btn: React.FC<{ onClick: () => void; icon: React.ReactNode; children: Reac
 );
 
 // Heading first, then one action every 70ms, then the links.
-const FIRST = 160, STEP = 70;
+const FIRST = 260, STEP = 70;
 const at = (i: number): React.CSSProperties => ({ '--d': `${i}ms` } as React.CSSProperties);
 
 const EndScreen: React.FC<Props> = ({ a, yearLabel, onShare, onHunt, onCompare, onYears, onReplay, onRestart }) => {
+  const big = fmt(a.total).length <= 6 ? HERO_MD : HERO_SM;
   const actions = 2 + (onCompare ? 1 : 0) + (onYears ? 1 : 0);
   const after = FIRST + actions * STEP;
   let n = 0;
@@ -36,7 +39,11 @@ const EndScreen: React.FC<Props> = ({ a, yearLabel, onShare, onHunt, onCompare, 
   // Doesn't move on by itself and may be taller than a small phone: it scrolls like a normal page, with no footer over it.
   <div className="relative flex-1 flex flex-col justify-center px-6 pt-[var(--band-top)] pb-10">
     <div className="w-full max-w-md">
-      <h2 className="text-section rise">That’s your {yearLabel}. What next?</h2>
+      {/* End on the number again: the total rolls in, then the line under it. */}
+      <h2 className="rise">
+        <span className={`block font-semibold ${big} leading-[0.95] tracking-[-0.045em]`} style={{ color: '#ff5a36' }}><Odometer value={a.total} delay={200} /></span>
+        <span className="block text-section mt-3 short:mt-2">{a.total === 1 ? 'message' : 'messages'}. That’s your {yearLabel}.</span>
+      </h2>
       <p className="mt-2 text-label text-paper/65 rise-d" style={at(70)}>
         {onYears ? `This chat covers ${a.yearOptions.length} years. ` : ''}Share it, count a word, or watch it again.
       </p>

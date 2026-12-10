@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Lock, ShieldCheck, Upload, UserX, WifiOff } from 'lucide-react';
+import { ChevronDown, Download, Lock, Play, ShieldCheck, Upload, UserX, WifiOff } from 'lucide-react';
 import { FAQS } from '../../utils/faq';
 import { useInstall } from '../../utils/install';
 import { useRequestCount } from '../story/parts';
@@ -48,7 +48,7 @@ const LiveRequests: React.FC = () => {
   }, []);
   const n = useRequestCount(since ?? Infinity);
   return (
-    <p className="label tnum flex items-center gap-2 mt-3 rise" style={{ animationDelay: '560ms' }} title="Counts everything this page asks the network for.">
+    <p className="label tnum flex items-center gap-2 mt-3 rise" style={{ animationDelay: '640ms' }} title="Counts everything this page asks the network for.">
       <span className="live-dot" aria-hidden="true" />
       {since === null ? 'Watching the network…' : `${n} ${n === 1 ? 'request' : 'requests'} since this page loaded`}
       <span className="sr-only">. Counts everything this page asks the network for.</span>
@@ -56,7 +56,9 @@ const LiveRequests: React.FC = () => {
   );
 };
 
-const HEADLINE = 'Your WhatsApp year, as a story.';
+/** Two lines: the question in ink, the answer in the accent. */
+const HEADLINE = ['Who kept the chat alive?', 'Find out, slide by slide.'];
+const wordsBefore = (line: number) => HEADLINE.slice(0, line).join(' ').split(' ').filter(Boolean).length;
 
 const INSIDE = [
   'Messages and who talks more', 'Longest streak', 'Your chat clock', 'Every day of the year',
@@ -195,30 +197,38 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
       </header>
 
       <main>
-        <section className={`${COLUMN} pt-12 pb-16 md:py-24 grid md:grid-cols-12 gap-x-8 gap-y-8 items-center`}>
+        <section className={`${COLUMN} pt-8 pb-16 md:py-24 grid md:grid-cols-12 gap-x-8 gap-y-6 md:gap-y-8 items-center`}>
           <div className="md:col-span-7 md:row-start-1 md:self-end">
             <p className="label flex items-center gap-2 rise"><Lock size={15} aria-hidden="true" /> Your chat never leaves your phone</p>
-            <h1 className="text-title mt-4 [text-wrap:balance]" aria-label={HEADLINE}>
+            <h1 className="text-title mt-4" aria-label={HEADLINE.join(' ')}>
               <span aria-hidden="true">
-                {HEADLINE.split(' ').map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<span className="lp-word" style={{ animationDelay: `${80 + i * 50}ms` }}>{w}</span></React.Fragment>)}
+                {HEADLINE.map((line, l) => (
+                  <span key={l} className={`block [text-wrap:balance] ${l ? 'text-accent' : ''}`}>
+                    {line.split(' ').map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<span className="lp-word" style={{ animationDelay: `${80 + (wordsBefore(l) + i) * 50}ms` }}>{w}</span></React.Fragment>)}
+                  </span>
+                ))}
               </span>
             </h1>
-            <p className="mt-5 text-muted max-w-[60ch] rise" style={{ animationDelay: '240ms' }}>
-              Who talks more, your longest streak, the hour you chat most and the words you each keep using, told slide by slide. Works with chats exported from WhatsApp or Arattai.
+            <p className="mt-4 text-muted max-w-[60ch] rise" style={{ animationDelay: '320ms' }}>
+              Who talks more, who replies late, and the hour you both stay up. WhatsApp or Arattai. The file stays on this phone.
             </p>
 
-            <div className="mt-8">
+            <div className="mt-6">
               <input ref={input} id="file-input" type="file" accept=".txt,.zip,text/plain,application/zip" className="sr-only" tabIndex={-1}
                 onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
-              <div className="rise" style={{ animationDelay: '320ms' }}>
-                <button type="button" onClick={() => input.current?.click()} className="btn-primary lp-cta w-full sm:w-auto">
-                  <Upload size={18} className="lp-cta-icon" aria-hidden="true" /> Choose your chat file
-                </button>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="rise" style={{ animationDelay: '400ms' }}>
+                  <button type="button" onClick={() => input.current?.click()} className="btn-primary lp-cta w-full sm:w-auto">
+                    <Upload size={18} className="lp-cta-icon" aria-hidden="true" /> Choose your chat file
+                  </button>
+                </div>
+                <div className="rise" style={{ animationDelay: '460ms' }}>
+                  <button type="button" onClick={onSample} className="btn-secondary w-full sm:w-auto">
+                    <Play size={16} aria-hidden="true" /> See a sample story
+                  </button>
+                </div>
               </div>
-              {!touch && <p className="label mt-3 rise" style={{ animationDelay: '400ms' }}>Or drop the .txt or .zip anywhere on this page.</p>}
-              <div className="mt-1 rise" style={{ animationDelay: '400ms' }}>
-                <button type="button" onClick={onSample} className="link inline-flex items-center min-h-[44px] font-medium">Try a sample chat</button>
-              </div>
+              {!touch && <p className="label mt-3 rise" style={{ animationDelay: '520ms' }}>Or drop the .txt or .zip anywhere on this page.</p>}
             </div>
 
             {error && (
@@ -231,13 +241,13 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
           </div>
           <div className="md:col-span-5 md:col-start-8 md:row-start-1 md:row-span-2 md:justify-self-end"><HeroPhone /></div>
           <div className="md:col-span-7 md:row-start-2 md:self-start">
-            <ul className="label flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-2 rise" style={{ animationDelay: '480ms' }} aria-label="Privacy">
+            <ul className="label flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-2 rise" style={{ animationDelay: '560ms' }} aria-label="Privacy">
               {[[<ShieldCheck key="a" size={16} aria-hidden="true" />, 'Never uploaded'], [<UserX key="b" size={16} aria-hidden="true" />, 'No sign-up'], [<WifiOff key="c" size={16} aria-hidden="true" />, 'Works offline']].map(([i, t]) => (
                 <li key={t as string} className="inline-flex items-center gap-2">{i}{t}</li>
               ))}
             </ul>
             <LiveRequests />
-            <a href="#how" className="link text-label mt-1 inline-flex items-center min-h-[44px] rise" style={{ animationDelay: '640ms' }}>How do I export a chat?</a>
+            <a href="#how" className="link text-label mt-1 inline-flex items-center min-h-[44px] rise" style={{ animationDelay: '720ms' }}>How do I export a chat?</a>
           </div>
         </section>
 

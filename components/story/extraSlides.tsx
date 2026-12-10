@@ -1,27 +1,11 @@
-import React from 'react';
 import type { Slide, SlideCtx } from './slides';
-import { Rise, fmt, plural } from './parts';
+import { ACCENT, Big, Body, HERO, HERO_MD, HERO_SM, INK, Kicker, Note, PAPER, ROW, Sub, landed, step } from './bits';
+import { Odometer, fmt, plural } from './parts';
 
 // Three more slides, worked out from numbers the analysis already has.
 // Each one is left out when the chat has nothing worth saying about it.
 
 type Extra = Omit<Slide, 'duration'>;
-
-const ACCENT = '#ff5a36';
-const PAPER = { bg: '#f6f5f1', ink: '#121212', accent: ACCENT };
-const INK = { bg: '#121212', ink: '#f6f5f1', accent: ACCENT };
-
-const Frame: React.FC<{ kicker: string; big: React.ReactNode; sub: React.ReactNode; note: string; children?: React.ReactNode }> = ({ kicker, big, sub, note, children }) => (
-  <div className="relative flex-1 flex flex-col justify-center px-5 pt-[var(--band-top)] pb-[var(--band-bottom)]">
-    <Rise as="p" className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.65]">{kicker}</span></Rise>
-    <Rise delay={60} className="font-semibold text-[clamp(2.8rem,min(17cqw,10svh),6rem)] leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words" style={{ color: ACCENT }}>{big}</Rise>
-    <Rise as="p" delay={120} className="text-[clamp(1rem,min(4.4cqw,2.8svh),1.125rem)] leading-snug max-w-[34ch]">{sub}</Rise>
-    {children}
-    <Rise delay={240} className="s-rule-t mt-6 short:mt-4 pt-3 short:pt-2.5">
-      <p className="text-[0.9375rem] leading-snug opacity-[0.7] break-words">{note}</p>
-    </Rise>
-  </div>
-);
 
 /** Messages sent between midnight and 5 AM, as a share of the chat. */
 const afterMidnight = ({ a }: SlideCtx): Extra | null => {
@@ -31,18 +15,22 @@ const afterMidnight = ({ a }: SlideCtx): Extra | null => {
   const most = Math.max(1, ...a.hourly);
   const title = `ChatWrapped ${a.year ?? 'all time'}`;
   return {
-    id: 'midnight', ...INK, haptic: true,
+    id: 'midnight', ...INK, haptic: landed(900), wipe: true,
     render: () => (
-      <Frame kicker="After midnight" big={`${pct}%`}
-        sub={<>of this chat happens between 12 and 5 AM. That’s <b className="font-semibold tnum">{fmt(n)}</b> messages.</>}
-        note={pct < 20 ? 'Thoda late, par theek hai.' : pct < 35 ? 'Neend kisko chahiye.' : 'Yeh chat suraj se allergic hai.'}>
-        <Rise delay={180} className="mt-5 flex items-end gap-[3px] h-16" >
+      <Body>
+        <Kicker>After midnight</Kicker>
+        <Big accent size={HERO}><Odometer value={pct} suffix="%" /></Big>
+        <Sub>of this chat happens between 12 and 5 AM. That’s <b className="font-semibold tnum">{fmt(n)}</b> messages.</Sub>
+        {/* The day, hour by hour: 24 bars grow from zero, left to right; the five after midnight are in the accent. */}
+        <div className="mt-5 short:mt-3 flex items-end gap-[3px] h-16 short:h-12" aria-hidden="true">
           {a.hourly.map((v, h) => (
-            <span key={h} aria-hidden="true" className="grow-y flex-1 rounded-[2px]"
-              style={{ height: `${Math.max(4, (v / most) * 100)}%`, background: h < 5 ? ACCENT : 'currentColor', opacity: h < 5 ? 1 : 0.3, animationDelay: `${200 + h * 18}ms` }} />
+            <span key={h} className="grow-y flex-1 rounded-[2px]"
+              style={{ height: `${Math.max(4, (v / most) * 100)}%`, background: h < 5 ? ACCENT : 'currentColor', opacity: h < 5 ? 1 : 0.3, animationDelay: `${240 + h * 22}ms` }} />
           ))}
-        </Rise>
-      </Frame>
+        </div>
+        <p className="rise flex justify-between mt-1.5 text-xs font-medium" style={{ animationDelay: '300ms' }} aria-hidden="true"><span className="opacity-[0.65]">12 AM</span><span className="opacity-[0.65]">12 PM</span><span className="opacity-[0.65]">11 PM</span></p>
+        <Note delay={900} typing>{pct < 20 ? 'Thoda late, par theek hai.' : pct < 35 ? 'Neend kisko chahiye.' : 'Yeh chat suraj se allergic hai.'}</Note>
+      </Body>
     ),
     card: () => ({ ...INK, title, kicker: 'After midnight', big: `${pct}%`, sub: ['of our chat is between 12 and 5 AM', `${fmt(n)} messages`] }),
   };
@@ -51,15 +39,24 @@ const afterMidnight = ({ a }: SlideCtx): Extra | null => {
 /** Who writes again after a full day with no reply, most often. */
 const followUp = ({ a }: SlideCtx): Extra | null => {
   if (a.users.length < 2) return null;
-  const [top, next] = [...a.users].sort((x, y) => y.doubleTexts - x.doubleTexts);
+  const ranked = [...a.users].sort((x, y) => y.doubleTexts - x.doubleTexts);
+  const [top, next] = ranked;
   if (top.doubleTexts < 3 || top.doubleTexts === next.doubleTexts) return null;
   const title = `ChatWrapped ${a.year ?? 'all time'}`;
+  const rows = ranked.slice(0, 3).filter(u => u.doubleTexts > 0 || u === next);
   return {
-    id: 'followup', ...PAPER,
+    id: 'followup', ...PAPER, haptic: landed(750),
     render: () => (
-      <Frame kicker="No reply? No problem" big={top.name}
-        sub={<>wrote again after a full day with no reply, <b className="font-semibold tnum">{plural(top.doubleTexts, 'time')}</b>.</>}
-        note="Reply nahi aaya. Phir bhi likh diya." />
+      <Body>
+        <Kicker>No reply? No problem</Kicker>
+        <Big accent pop delay={160} size={top.name.length <= 8 ? HERO_MD : HERO_SM}>{top.name}</Big>
+        <Sub delay={300}>wrote again after a full day with no reply, <b className="font-semibold tnum">{plural(top.doubleTexts, 'time')}</b>.</Sub>
+        <div className="mt-6 short:mt-4">
+          <p className="rise text-sm font-medium mb-2" style={step(0, 380)}><span className="opacity-[0.65]">Wrote again, with no reply yet</span></p>
+          {rows.map((u, i) => <p key={u.name} style={step(i, 450)} className={`rise ${ROW} tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate">{u.name}</span><span className="font-semibold tnum shrink-0">{plural(u.doubleTexts, 'time')}</span></p>)}
+        </div>
+        <Note delay={750} typing>Reply nahi aaya. Phir bhi likh diya.</Note>
+      </Body>
     ),
     card: nm => ({ ...PAPER, title, kicker: 'No reply? No problem', big: nm(top.name), sub: [`wrote again ${plural(top.doubleTexts, 'time')}`, 'after a full day with no reply'] }),
   };
@@ -75,25 +72,29 @@ const weekend = ({ a }: SlideCtx): Extra | null => {
   const times = more ? off / work : work / off;
   if (times < 1.25) return null;
   const x = `${times.toFixed(1).replace(/\.0$/, '')}×`;
+  // The whole part rolls; the tenth and the × ride along as its suffix.
+  const [whole, tenth] = times.toFixed(1).replace(/\.0$/, '').split('.');
   const title = `ChatWrapped ${a.year ?? 'all time'}`;
   const rows: [string, number][] = [['Sat and Sun', off], ['Mon to Fri', work]];
   return {
-    id: 'weekend', ...PAPER,
+    id: 'weekend', ...PAPER, haptic: landed(800),
     render: () => (
-      <Frame kicker={more ? 'This is a weekend chat' : 'This is a weekday chat'} big={x}
-        sub={more ? 'more messages on a Saturday or Sunday than on a working day.' : 'more messages on a working day than on a Saturday or Sunday.'}
-        note={more ? 'Mon to Fri: busy. Sat, Sun: full power.' : 'Class aur office ke beech ka timepass.'}>
-        <Rise delay={180} className="mt-5 space-y-2.5">
+      <Body>
+        <Kicker>{more ? 'This is a weekend chat' : 'This is a weekday chat'}</Kicker>
+        <Big accent size={HERO}><Odometer value={Number(whole)} suffix={`${tenth ? `.${tenth}` : ''}×`} /></Big>
+        <Sub>{more ? 'more messages on a Saturday or Sunday than on a working day.' : 'more messages on a working day than on a Saturday or Sunday.'}</Sub>
+        <div className="mt-6 short:mt-4">
           {rows.map(([label, v], i) => (
-            <div key={label}>
-              <div className="flex justify-between text-sm"><span className="opacity-[0.65]">{label}</span><span className="font-semibold tnum">{fmt(v)} a day</span></div>
-              <span className="block h-2 mt-1" aria-hidden="true">
-                <span className="s-bar block h-full rounded-[2px]" style={{ width: `${Math.max(2, (v / Math.max(off, work)) * 100)}%`, background: (i === 0) === more ? ACCENT : 'currentColor', opacity: (i === 0) === more ? 1 : 0.3, animationDelay: `${220 + i * 80}ms` }} />
+            <div key={label} className="rise mb-3 short:mb-2" style={step(i, 320, 110)}>
+              <div className="flex justify-between items-baseline gap-4 mb-1.5"><span className="font-medium">{label}</span><span className="font-semibold tnum shrink-0">{fmt(v)} a day</span></div>
+              <span className="block h-2 w-full" aria-hidden="true">
+                <span className="s-bar block h-full rounded-[2px]" style={{ width: `${Math.max(2, (v / Math.max(off, work)) * 100)}%`, background: (i === 0) === more ? ACCENT : 'currentColor', opacity: (i === 0) === more ? 1 : 0.3, animationDelay: `${420 + i * 110}ms` }} />
               </span>
             </div>
           ))}
-        </Rise>
-      </Frame>
+        </div>
+        <Note delay={800} typing>{more ? 'Mon to Fri: busy. Sat, Sun: full power.' : 'Class aur office ke beech ka timepass.'}</Note>
+      </Body>
     ),
     card: () => ({ ...PAPER, title, kicker: more ? 'A weekend chat' : 'A weekday chat', big: x, sub: [more ? 'more on Sat and Sun' : 'more on working days'], rows: rows.map(([k, v]) => [k, fmt(v)]) }),
   };

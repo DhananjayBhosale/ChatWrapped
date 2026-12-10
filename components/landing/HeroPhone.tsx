@@ -87,7 +87,7 @@ const SLIDES: { tone: 'ink' | 'paper'; body: React.ReactNode }[] = [
       <>
         <p className="text-label text-paper/65 rise" style={d(120)}>Ghost of 2025</p>
         <p className="font-semibold text-accent text-[3.5rem] leading-[0.95] tracking-[-0.045em] mt-2 rise" style={d(220)}>Meera</p>
-        <p className="mt-3 rise" style={d(420)}>left Aarav on read <span className="tnum">43</span> times</p>
+        <p className="mt-3 rise" style={d(420)}>kept Aarav waiting a day or more, <span className="tnum">43</span> times</p>
       </>
     ),
   },
@@ -95,7 +95,7 @@ const SLIDES: { tone: 'ink' | 'paper'; body: React.ReactNode }[] = [
 
 /**
  * A short loop of story slides with the sample chat's numbers. A wide card on phones, a phone frame from md.
- * Decorative: hidden from assistive tech. Stops while the tab is hidden or the preview is off screen.
+ * Decorative: hidden from assistive tech and not focusable; a tap or click skips to the next slide. Stops while the tab is hidden or the preview is off screen.
  */
 const HeroPhone: React.FC = () => {
   const root = useRef<HTMLDivElement>(null);
@@ -131,6 +131,9 @@ const HeroPhone: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [reduced, active, step.run]);
 
+  // A tap skips ahead: the next slide comes in at once, and its timer and bar start over.
+  const next = () => setStep(s => ({ i: (s.i + 1) % SLIDES.length, prev: reduced ? null : s.i, run: s.run + 1 }));
+
   const { i, prev, run } = step;
   const layer = (n: number, cls: string, key: string) => (
     <div key={key} className={`absolute inset-0 px-6 flex flex-col justify-center ${SLIDES[n].tone === 'ink' ? 'bg-ink text-paper' : 'bg-paper text-ink'} ${cls}`}>
@@ -139,9 +142,9 @@ const HeroPhone: React.FC = () => {
   );
 
   return (
-    <div ref={root} aria-hidden="true" style={d(200)}
-      className={`rise w-full max-w-md md:w-[272px] md:rounded-[28px] md:border md:border-line md:bg-surface md:p-2 ${active ? '' : 'hp-paused'}`}>
-      <div className="relative aspect-[5/4] md:aspect-[9/18] rounded-card md:rounded-[20px] overflow-hidden bg-ink border border-ink/15">
+    <div ref={root} aria-hidden="true" style={d(200)} onClick={next}
+      className={`hp-tap rise w-full max-w-md md:w-[272px] md:rounded-[28px] md:border md:border-line md:bg-surface md:p-2 ${active ? '' : 'hp-paused'}`}>
+      <div className="hp-screen relative aspect-[5/4] md:aspect-[9/18] rounded-card md:rounded-[20px] overflow-hidden bg-ink border border-ink/15">
         {prev !== null && layer(prev, 'hp-out', `s${run - 1}`)}
         {layer(i, prev !== null ? 'hp-in' : '', `s${run}`)}
         {(['paper', 'ink'] as const).map(c => (

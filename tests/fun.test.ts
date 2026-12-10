@@ -53,9 +53,9 @@ describe('share-card themes', () => {
 
 describe('captions', () => {
   it('uses only what is on the card, and ends with the site', () => {
-    const c = captionFor('ghost', { ...base, kicker: 'Ghost of 2025', big: 'M.', sub: ['left A. on read 43 times'] });
+    const c = captionFor('ghost', { ...base, kicker: 'Ghost of 2025', big: 'M.', sub: ['kept A. waiting a day or more', '43 times'] });
     expect(c).toContain('M.');
-    expect(c).toContain('left A. on read 43 times');
+    expect(c).toContain('kept A. waiting a day or more');
     expect(c).not.toMatch(/Meera|Aarav/);
     expect(c.endsWith(SITE)).toBe(true);
   });

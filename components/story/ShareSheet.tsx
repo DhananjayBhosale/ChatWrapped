@@ -70,13 +70,14 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   return (
     <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet-up bg-surface text-ink w-full sm:max-w-md rounded-t-[20px] sm:rounded-card px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[94vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-3">
+      <div className="sheet-up sheet-max bg-surface text-ink w-full sm:max-w-xl rounded-t-[20px] sm:rounded-card px-5 pt-2 overflow-y-auto">
+        <div className="flex items-center justify-between mb-1 sm:mb-3">
           <h2 className="text-section">Share image</h2>
           <button ref={closeRef} type="button" onClick={onClose} className="-mr-2.5 w-11 h-11 grid place-items-center rounded-control hover:bg-ink/5" aria-label="Close"><X size={20} /></button>
         </div>
-        <div className="flex gap-4 items-start">
-          <div className="relative w-[38%] shrink-0 aspect-[9/16] rounded-control overflow-hidden border border-line bg-paper">
+        {/* Phones: the picture on top, its colours right under it, then the switches, the caption and the buttons. Wider: picture left, the rest right. */}
+        <div className="sm:grid sm:grid-cols-[34%_minmax(0,1fr)] sm:gap-x-5 sm:items-start">
+          <div className="relative mx-auto w-[min(46vw,26svh)] sm:w-full aspect-[9/16] rounded-control overflow-hidden border border-line bg-paper">
             {!url && !old && <div className="w-full h-full bg-ink/10 skeleton" />}
             {old && <img src={old} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />}
             {/* First picture: scales in. A changed picture: fades over the old one. */}
@@ -87,49 +88,52 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
               </button>
             )}
           </div>
-          <div className="flex-1 min-w-0 space-y-3">
-            <label className="relative flex items-center justify-between gap-3 min-h-[56px] py-2 border-b border-line cursor-pointer">
+          <div className="min-w-0">
+            <div className="mt-2 sm:mt-0 w-fit max-w-full mx-auto sm:mx-0 flex gap-2.5 overflow-x-auto no-scrollbar p-1 sm:-ml-1" role="radiogroup" aria-label="Colour">
+              {CARD_THEMES.map(t => {
+                const on = t.id === theme.id;
+                return (
+                  <button key={t.id} type="button" role="radio" aria-checked={on} aria-label={t.name} title={t.name}
+                    onClick={() => { setTheme(t); buzz('tap'); }}
+                    className={`press shrink-0 w-11 h-11 rounded-full grid place-items-center border ${on ? 'border-ink ring-2 ring-ink ring-offset-2 ring-offset-surface' : 'border-line'}`}
+                    style={{ background: t.bg ?? slide.bg }}>
+                    <span className="w-3.5 h-3.5 rounded-full" style={{ background: t.accent ?? slide.accent }} />
+                  </button>
+                );
+              })}
+            </div>
+            <label className="relative flex items-center justify-between gap-3 min-h-[48px] mt-1 py-1 border-b border-line cursor-pointer">
               <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
               <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
               <span aria-hidden="true" className={toggle} />
             </label>
-            <label className="relative flex items-center justify-between gap-3 min-h-[48px] py-2 border-b border-line cursor-pointer">
+            <label className="relative flex items-center justify-between gap-3 min-h-[44px] py-1 border-b border-line cursor-pointer">
               <span className="font-medium leading-snug">Stamp</span>
               <input type="checkbox" checked={stamp} onChange={e => { setStamp(e.target.checked); buzz('tap'); }} className="peer sr-only" />
               <span aria-hidden="true" className={toggle} />
             </label>
-            {canShare && (
-              <button type="button" onClick={doShare} className="btn-primary w-full">
-                <Share2 size={18} aria-hidden="true" /> Share
-              </button>
-            )}
-            <a href={url || undefined} download={file?.name} aria-disabled={!url}
-              className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${url ? '' : 'opacity-50 pointer-events-none'}`}>
-              <Download size={18} aria-hidden="true" /> Save image
-            </a>
+            <div className="mt-3 flex items-start gap-3 rounded-control border border-line bg-paper p-3">
+              <p className="flex-1 min-w-0 text-label text-ink whitespace-pre-line break-words select-text">{caption}</p>
+              <button type="button" onClick={copyCaption} className="shrink-0 -m-1 w-11 h-11 grid place-items-center rounded-control hover:bg-ink/5" aria-label="Copy the caption"><Copy size={18} aria-hidden="true" /></button>
+            </div>
             {inApp
-              ? <p className="text-label text-ink">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
-              : <p className="label">Made on this device. It goes only where you send it.</p>}
+              ? <p className="mt-2 text-label text-ink">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
+              : <p className="label mt-2">Made on this device. It goes only where you send it.</p>}
+            {/* On a short phone the sheet scrolls; the buttons stay at the bottom of it. */}
+            <div className="sticky bottom-0 -mx-5 px-5 sm:static sm:mx-0 sm:px-0 bg-surface pt-3 pb-[max(20px,env(safe-area-inset-bottom))] space-y-2">
+              {msg && <p key={msg} className="text-label text-accent-ink note-in" role="status">{msg}</p>}
+              {canShare && (
+                <button type="button" onClick={doShare} className="btn-primary w-full">
+                  <Share2 size={18} aria-hidden="true" /> Share
+                </button>
+              )}
+              <a href={url || undefined} download={file?.name} aria-disabled={!url}
+                className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${url ? '' : 'opacity-50 pointer-events-none'}`}>
+                <Download size={18} aria-hidden="true" /> Save image
+              </a>
+            </div>
           </div>
         </div>
-        <div className="mt-4 flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1 py-1" role="radiogroup" aria-label="Colour">
-          {CARD_THEMES.map(t => {
-            const on = t.id === theme.id;
-            return (
-              <button key={t.id} type="button" role="radio" aria-checked={on} aria-label={t.name} title={t.name}
-                onClick={() => { setTheme(t); buzz('tap'); }}
-                className={`press shrink-0 w-11 h-11 rounded-full grid place-items-center border ${on ? 'border-ink ring-2 ring-ink ring-offset-2 ring-offset-surface' : 'border-line'}`}
-                style={{ background: t.bg ?? slide.bg }}>
-                <span className="w-3.5 h-3.5 rounded-full" style={{ background: t.accent ?? slide.accent }} />
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-3 flex items-start gap-3 rounded-control border border-line bg-paper p-3">
-          <p className="flex-1 min-w-0 text-label text-ink whitespace-pre-line break-words select-text">{caption}</p>
-          <button type="button" onClick={copyCaption} className="shrink-0 -m-1 w-11 h-11 grid place-items-center rounded-control hover:bg-ink/5" aria-label="Copy the caption"><Copy size={18} aria-hidden="true" /></button>
-        </div>
-        {msg && <p key={msg} className="mt-2 text-label text-accent-ink note-in" role="status">{msg}</p>}
       </div>
       {big && url && (
         <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>
