@@ -9,7 +9,7 @@
   <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/PWA-works_offline-141414?style=flat-square" alt="PWA, works offline"></a>
 </p>
 
-<p align="center"><b>Turn a WhatsApp chat export into a story you can share, without the chat ever leaving your phone.</b></p>
+<p align="center"><b>Turn a WhatsApp or Arattai chat export into a story you can share, without the chat ever leaving your phone.</b></p>
 
 <table>
   <tr>
@@ -25,7 +25,10 @@
 - **Word hunt:** how many times any word, phrase or emoji was said.
 - **Compare two years** side by side.
 - **Groups** work too, and so do Hindi, Marathi and other Indian scripts, Hinglish, and whole emojis like ❤️ and 👍🏽.
-- **Open it with no internet.** Add it to your home screen and on Android it appears in WhatsApp's share menu.
+- **WhatsApp and Arattai.** Arattai exports one-to-one chats only; choose the zip it makes.
+- **Install it from the page.** No app store, no APK: tap **Install ChatWrapped** on the start page (or **Share →
+  Add to Home Screen** on iPhone). It opens with no internet, and on Android it appears in WhatsApp's and Arattai's
+  share menu.
 
 Try it with the made-up sample chat first: <https://chatwrapped.dhananjaytech.app>
 
@@ -58,7 +61,7 @@ Try it with the made-up sample chat first: <https://chatwrapped.dhananjaytech.ap
 The part that reads your chat is one file: [`utils/parser.ts`](utils/parser.ts). The counting is
 [`utils/analyze.ts`](utils/analyze.ts).
 
-## Export a WhatsApp chat
+## Export a WhatsApp or Arattai chat
 
 Use **Without media**: ChatWrapped only needs the text, and the file stays small. Group chats work too.
 
@@ -79,6 +82,10 @@ Use **Without media**: ChatWrapped only needs the text, and the file stays small
 Both Android (`12/03/26, 10:30 pm - Name: text`) and iPhone (`[12/03/26, 10:30:15 PM] Name: text`) exports work,
 as `.txt` or the `.zip` WhatsApp makes, with 12 or 24 hour clocks and any date order. If a chat's date order is
 truly ambiguous, the app asks one question.
+
+**Arattai** works the same way: in the chat, tap **⋮** → **More** → **Export chat** → **Without media** on Android
+(on iPhone, tap the name → **Export chat** → **Export without media**), then choose the zip here. Arattai can only
+export one-to-one chats.
 
 ## Run locally
 
@@ -114,7 +121,7 @@ utils/card.ts         share images, drawn on the device
 components/story/     the story: slides.tsx, StoryView.tsx (the player), ShareSheet, WordHunter, YearPicker
 components/landing/   the start page
 components/ComparisonView.tsx   year vs year
-sw/sw.js              offline copy of the app and the WhatsApp share target
+sw/sw.js              offline copy of the app and the share target
 design/               sources of the link preview, banner and icons
 tests/                vitest tests
 ```
@@ -133,7 +140,7 @@ Thank you to **Shivansh Raj Srivastava** ([@ShivanshRajSrivastava](https://githu
 for the 2.0 rebuild: correct numbers for Indian chats, share images, the new look, offline use and the privacy lock.
 
 Fonts: Bricolage Grotesque and Onest (SIL Open Font License, `public/fonts/OFL.txt`).
-Not affiliated with WhatsApp or Meta.
+Not affiliated with WhatsApp, Meta, Arattai or Zoho.
 
 ## Licence
 

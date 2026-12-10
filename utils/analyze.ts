@@ -314,7 +314,7 @@ const groupAwards = (users: UserStat[], pairs: Map<string, number>): Award[] => 
   const fast = users.filter(x => x.replyMedianSec !== null).sort((a, b) => a.replyMedianSec! - b.replyMedianSec!)[0];
   if (fast) out.push({ title: 'Fastest fingers', emoji: '⚡', name: fast.name, detail: `usually replies in ${formatDuration(fast.replyMedianSec!)}` });
   const mediaKing = best(users, x => x.mediaTotal, 10);
-  if (mediaKing) out.push({ title: 'Meme supplier', emoji: '📸', name: mediaKing.name, detail: `${mediaKing.mediaTotal.toLocaleString('en-IN')} photos, videos and stickers` });
+  if (mediaKing) out.push({ title: 'Meme supplier', emoji: '📸', name: mediaKing.name, detail: `${mediaKing.mediaTotal.toLocaleString('en-IN')} photos, videos and files shared` });
   const writer = best(users.filter(x => x.textMessages >= 50), x => x.avgWords, 1);
   if (writer) out.push({ title: 'The essayist', emoji: '✍️', name: writer.name, detail: `${writer.avgWords.toFixed(1)} words per message` });
   const quiet = [...users].filter(x => x.messages > 0).sort((a, b) => a.messages - b.messages)[0];

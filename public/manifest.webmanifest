@@ -1,10 +1,13 @@
 {
+  "id": "/",
   "name": "ChatWrapped",
   "short_name": "ChatWrapped",
-  "description": "Your WhatsApp year, Wrapped-style. Nothing leaves your phone.",
+  "description": "Your WhatsApp or Arattai year, Wrapped-style. Nothing leaves your phone.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
+  "categories": ["utilities", "lifestyle"],
   "background_color": "#f6f1e7",
   "theme_color": "#f6f1e7",
   "icons": [

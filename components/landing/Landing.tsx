@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Github, Lock, ShieldCheck, Upload, WifiOff, UserX, ChevronDown } from 'lucide-react';
+import { Download, Github, Lock, ShieldCheck, Upload, WifiOff, UserX, ChevronDown } from 'lucide-react';
 import { FAQS } from '../../utils/faq';
+import { useInstall } from '../../utils/install';
 
 interface Props {
   onFile: (f: File) => void;
@@ -35,29 +36,86 @@ const PreviewPhone: React.FC = () => {
   );
 };
 
+type App = 'whatsapp' | 'arattai';
+type Phone = 'android' | 'iphone';
+const STEPS: Record<App, Record<Phone, React.ReactNode[]>> = {
+  whatsapp: {
+    android: ['Open the chat in WhatsApp.', <>Tap <b>⋮</b> (top right) → <b>More</b> → <b>Export chat</b>.</>, <>Choose <b>Without media</b>.</>, <>Pick <b>ChatWrapped</b> if you’ve added it to your home screen, or save the file (Files or Drive).</>, <>Come back here and tap <b>Choose your chat file</b>.</>],
+    iphone: ['Open the chat in WhatsApp.', <>Tap the <b>name</b> at the top.</>, <>Scroll down → <b>Export Chat</b> → <b>Without Media</b>.</>, <>Tap <b>Save to Files</b>. No need to open the zip.</>, <>Come back here and tap <b>Choose your chat file</b>.</>],
+  },
+  arattai: {
+    android: ['Open the chat in Arattai.', <>Tap <b>⋮</b> (top right) → <b>More</b> → <b>Export chat</b>.</>, <>Choose <b>Without media</b>.</>, <>Pick <b>ChatWrapped</b> if you’ve added it to your home screen, or save the zip.</>, <>Come back here and tap <b>Choose your chat file</b>.</>],
+    iphone: ['Open the chat in Arattai.', <>Tap the <b>name</b> at the top.</>, <>Scroll down → <b>Export chat</b> → <b>Export without media</b>.</>, <>Tap <b>Save to Files</b>. No need to open the zip.</>, <>Come back here and tap <b>Choose your chat file</b>.</>],
+  },
+};
+
+/** A row of pill buttons (WhatsApp / Arattai, Android / iPhone). */
+const Pills = <T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) => (
+  <div className="flex gap-2" role="tablist" aria-label={label}>
+    {options.map(([v, text]) => (
+      <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)}
+        className={`h-12 px-6 rounded-full font-bold border-2 border-ink ${value === v ? 'bg-ink text-cream' : 'bg-white'}`}>{text}</button>
+    ))}
+  </div>
+);
+
 const ExportSteps: React.FC = () => {
-  const [tab, setTab] = useState<'android' | 'iphone'>(() => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : 'android'));
-  const steps = tab === 'android'
-    ? ['Open the chat in WhatsApp.', <>Tap <b>⋮</b> (top right) → <b>More</b> → <b>Export chat</b>.</>, <>Choose <b>Without media</b>.</>, <>Pick <b>ChatWrapped</b> if you’ve added it to your home screen, or save the file (Files or Drive).</>, <>Come back here and tap <b>Choose your chat file</b>.</>]
-    : ['Open the chat in WhatsApp.', <>Tap the <b>name</b> at the top.</>, <>Scroll down → <b>Export Chat</b> → <b>Without Media</b>.</>, <>Tap <b>Save to Files</b>. No need to open the zip.</>, <>Come back here and tap <b>Choose your chat file</b>.</>];
+  const [app, setApp] = useState<App>('whatsapp');
+  const [phone, setPhone] = useState<Phone>(() => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : 'android'));
   return (
     <section id="how" className="max-w-3xl mx-auto px-6 py-14">
       <h2 className="font-display font-extrabold text-4xl tracking-tight">How to export a chat</h2>
-      <div className="flex gap-2 mt-5" role="tablist" aria-label="Your phone">
-        {(['android', 'iphone'] as const).map(t => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`h-12 px-6 rounded-full font-bold border-2 border-ink ${tab === t ? 'bg-ink text-cream' : 'bg-white'}`}>{t === 'android' ? 'Android' : 'iPhone'}</button>
-        ))}
+      <div className="flex flex-wrap gap-x-5 gap-y-2 mt-5">
+        <Pills label="Chat app" value={app} options={[['whatsapp', 'WhatsApp'], ['arattai', 'Arattai']]} onChange={setApp} />
+        <Pills label="Your phone" value={phone} options={[['android', 'Android'], ['iphone', 'iPhone']]} onChange={setPhone} />
       </div>
       <ol className="mt-6 space-y-3" role="tabpanel">
-        {steps.map((s, i) => (
+        {STEPS[app][phone].map((s, i) => (
           <li key={i} className="flex gap-4 items-start bg-white border-2 border-ink rounded-2xl px-4 py-3 text-lg">
             <span className="shrink-0 w-9 h-9 rounded-full bg-sun border-2 border-ink grid place-items-center font-display font-extrabold">{i + 1}</span>
             <span className="pt-1">{s}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-base">Group chats work too. Use “Without media”: ChatWrapped only needs the text, and the file stays small.</p>
+      <p className="mt-4 text-base">
+        {app === 'whatsapp'
+          ? 'Group chats work too. Use “Without media”: ChatWrapped only needs the text, and the file stays small.'
+          : 'Arattai exports one-to-one chats only. Use “Without media”: ChatWrapped only needs the text, and the file stays small.'}
+      </p>
+    </section>
+  );
+};
+
+const InstallSection: React.FC = () => {
+  const { state, install, android } = useInstall();
+  if (state === 'installed') return null;
+  return (
+    <section id="install" className="bg-mint border-y-2 border-ink">
+      <div className="max-w-3xl mx-auto px-6 py-14">
+        <h2 className="font-display font-extrabold text-4xl tracking-tight">Add it to your phone 📲</h2>
+        <p className="mt-4 text-lg font-medium max-w-2xl">
+          No app store, no APK. It installs from this page, opens like an app and works offline.
+          {state === 'ios' ? '' : ' On Android it also shows up in WhatsApp’s and Arattai’s share menu, so you can send an exported chat straight to it.'}
+        </p>
+        {state === 'prompt' && (
+          <button type="button" onClick={install}
+            className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-3 h-16 px-8 rounded-2xl bg-ink text-cream font-bold text-xl shadow-[5px_5px_0_#ff5a36] hover:-translate-y-0.5 active:translate-y-[3px] active:shadow-[2px_2px_0_#ff5a36] transition-transform">
+            <Download size={24} aria-hidden="true" /> Install ChatWrapped
+          </button>
+        )}
+        {state === 'ios' && (
+          <p className="mt-6 bg-white border-2 border-ink rounded-2xl px-5 py-4 text-lg max-w-xl">
+            In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. iPhone doesn’t let web apps appear in the share menu, so save the export to Files and choose it in ChatWrapped.
+          </p>
+        )}
+        {state === 'manual' && (
+          <p className="mt-6 bg-white border-2 border-ink rounded-2xl px-5 py-4 text-lg max-w-xl">
+            {android
+              ? <>Open this page in <b>Chrome</b>, tap <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).</>
+              : <>In Chrome or Edge, use the <b>install</b> icon in the address bar. On a phone, open this page in Chrome (Android) or Safari (iPhone).</>}
+          </p>
+        )}
+      </div>
     </section>
   );
 };
@@ -110,7 +168,7 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
               Your WhatsApp year, <span className="relative inline-block"><span className="relative z-10">Wrapped.</span><span className="absolute left-0 right-0 bottom-[0.08em] h-[0.28em] bg-tomato -z-0" aria-hidden="true" /></span>
             </h1>
             <p className="text-[clamp(1.1rem,3.6vw,1.35rem)] font-medium mt-5 max-w-xl rise" style={{ animationDelay: '120ms' }}>
-              Top emojis, busiest hours, longest streak, the ghost of the year and your chat’s personality — as a story you can share.
+              Top emojis, busiest hours, longest streak, the ghost of the year and your chat’s personality — as a story you can share. Works with WhatsApp and Arattai chats.
             </p>
 
             <div className="mt-7 rise" style={{ animationDelay: '180ms' }}>
@@ -156,7 +214,9 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
 
         <ExportSteps />
 
-        <section className="max-w-3xl mx-auto px-6 pb-14">
+        <InstallSection />
+
+        <section className="max-w-3xl mx-auto px-6 py-14">
           <h2 className="font-display font-extrabold text-4xl tracking-tight">How your chat stays private</h2>
           <div className="mt-5 space-y-2">
             {FAQS.map(f => (
@@ -176,7 +236,7 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
           <a className="py-1 underline underline-offset-4" href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer">Made by @Dhananjay_Tech</a>
           <a className="py-1 underline underline-offset-4" href="https://dhananjaytech.app" target="_blank" rel="noopener noreferrer">More apps</a>
           <a className="py-1 underline underline-offset-4" href="https://dhananjaytech.com" target="_blank" rel="noopener noreferrer">Deals & gadgets</a>
-          <span className="py-1 opacity-75 font-medium">Not affiliated with WhatsApp or Meta.</span>
+          <span className="py-1 opacity-75 font-medium">Not affiliated with WhatsApp, Meta, Arattai or Zoho.</span>
         </div>
       </footer>
 

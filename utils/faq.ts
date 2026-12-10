@@ -3,7 +3,7 @@
 
 export const FAQS: { q: string; a: string }[] = [
   {
-    q: 'Is my WhatsApp chat uploaded anywhere?',
+    q: 'Is my chat uploaded anywhere?',
     a: 'No. Your chat is read and counted inside your browser, on your own phone or computer. It is never sent to any server.',
   },
   {
@@ -31,7 +31,15 @@ export const FAQS: { q: string; a: string }[] = [
     a: 'Yes. The code is public on GitHub (DhananjayBhosale/ChatWrapped). The part that reads your chat is a single file, utils/parser.ts.',
   },
   {
-    q: 'Is this an official WhatsApp product?',
-    a: 'No. ChatWrapped is an independent tool and is not affiliated with WhatsApp or Meta.',
+    q: 'Which apps does it work with?',
+    a: 'WhatsApp (Android and iPhone) and Arattai. Export the chat from the app and choose the .txt or .zip file here. Arattai can export one-to-one chats only, not groups.',
+  },
+  {
+    q: 'Can I install it on my phone?',
+    a: 'Yes, as a web app: no app store and no APK. Once it is on your home screen it opens like an app and works offline. On Android it also appears in WhatsApp’s and Arattai’s share menu, so you can send an exported chat straight to it. iPhone does not let web apps appear in the share menu, so there you save the export to Files and choose it in ChatWrapped.',
+  },
+  {
+    q: 'Is this an official WhatsApp or Arattai product?',
+    a: 'No. ChatWrapped is an independent tool and is not affiliated with WhatsApp, Meta, Arattai or Zoho.',
   },
 ];

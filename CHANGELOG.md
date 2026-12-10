@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.1.0
+
+Thanks to [Shivansh Raj Srivastava](https://github.com/ShivanshRajSrivastava) for Arattai support and the install
+section.
+
+### New
+
+- **Arattai support.** Choose the zip Arattai makes when you export a chat (it holds `chat_messages.txt`), or share
+  it straight to the installed app on Android. Arattai does not publish its line format, so the reader accepts the
+  common shapes: WhatsApp-style lines, dates with month names, year-first dates, and a date written once above the
+  times. Its "Image omitted" style placeholders count as photos, videos, voice notes and files.
+- **Install button.** The start page has an "Add it to your phone" section: an Install button where the browser
+  offers one, and the steps for iPhone and other browsers.
+- The export steps on the start page have a WhatsApp / Arattai switch, and the FAQ covers Arattai and installing.
+
+### Fixed
+
+- Chats exported from phones set to Arabic now read correctly, and Thai Buddhist-calendar years (2569) are read as 2026.
+- The Back button closes Compare and then the story, instead of leaving the site.
+- A group member whose number changed counts as one person, not two.
+- A group stays a group in a year when only two members wrote.
+- A chat where only one person wrote says "This chat" instead of "You two".
+- "Meme supplier" now counts photos, videos and files, as it says.
+
 ## 2.0.0
 
 ChatWrapped 2.0 is a rebuild by [Shivansh Raj Srivastava](https://github.com/ShivanshRajSrivastava). Thank you, Shivansh!

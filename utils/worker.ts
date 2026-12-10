@@ -35,7 +35,8 @@ const readText = async (file: File): Promise<{ text: string; innerName: string |
   let zip;
   try { zip = await JSZip.loadAsync(file); } catch { return { error: 'zip-bad' }; }
   const txts = Object.values(zip.files).filter(f => !f.dir && /\.txt$/i.test(f.name) && !f.name.includes('__MACOSX'));
-  const pick = txts.find(f => /_chat\.txt$/i.test(f.name)) || txts.find(f => /chat/i.test(f.name)) || txts[0];
+  // WhatsApp names it _chat.txt or "WhatsApp Chat with ….txt"; Arattai names it chat_messages.txt.
+  const pick = txts.find(f => /(^|\/)(_chat|chat_messages)\.txt$/i.test(f.name)) || txts.find(f => /chat/i.test(f.name)) || txts[0];
   if (!pick) return { error: 'zip-empty' };
   const text = await pick.async('string', meta => post({ type: 'progress', p: meta.percent / 100, stage: 'unzip' }));
   return { text, innerName: pick.name.split('/').pop() || null };
