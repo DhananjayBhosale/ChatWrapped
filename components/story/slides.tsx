@@ -181,7 +181,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // ---- Total
   const spanDays = Math.max(1, Math.round((a.dateRange.end.getTime() - a.dateRange.start.getTime()) / 86_400_000) + 1);
   const daily = a.total / spanDays;
-  const totalQuip = pick(a.total, [[500, 'Chhota sa chat, bada pyaar.'], [5000, 'Kaafi baatein ho gayi.'], [20000, 'Itna typing? Ungliyaan theek hai?']], 'Yeh chat nahi, novel hai.');
+  const totalQuip = pick(a.total, [[500, 'Chhota sa chat, seedhi baat.'], [5000, 'Kaafi baatein ho gayi.'], [20000, 'Itna typing? Ungliyaan theek hai?']], 'Yeh chat nahi, novel hai.');
   add({
     id: 'total', ...INK, haptic: landed(650), wipe: true,
     render: () => (
@@ -261,7 +261,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Kicker>Longest streak</Kicker>
           <Big accent><Odometer value={s.days} /></Big>
           <Sub>days in a row{s.start && s.end ? `, ${fmtDate(s.start)} – ${fmtDate(s.end)}` : ''}.</Sub>
-          <Note delay={650}>{pick(s.days, [[7, 'Accha start tha.'], [30, 'Ek bhi din chhutti nahi.']], 'Yeh rishta pakka hai.')}</Note>
+          <Note delay={650}>{pick(s.days, [[7, 'Accha start tha.'], [30, 'Ek bhi din chhutti nahi.']], 'Mahine bhar se zyada, roz.')}</Note>
         </Body>
       ),
       card: () => ({ ...PAPER, title, kicker: 'Longest streak', big: `${s.days} days`, sub: ['in a row, not a day missed'] }),
@@ -449,7 +449,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               ))}
             </div>
           )}
-          <Note delay={900}>{e0.startsWith('😂') || e0.startsWith('🤣') ? 'Sab kuch funny hai.' : e0.startsWith('❤') ? 'Pyaar hi pyaar.' : `${e0} ka fan club.`}</Note>
+          <Note delay={900}>{e0.startsWith('😂') || e0.startsWith('🤣') ? 'Sab kuch funny hai.' : `${e0} ka fan club.`}</Note>
         </Body>
       ),
       card: () => ({ ...PAPER, title, kicker: 'Our top emoji', big: nb(`${e0} × ${fmt(t3[0].n)}`), sub: t3.slice(1).map(e => `${e.key} × ${fmt(e.n)}`) }),
@@ -533,7 +533,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>Shared</Kicker>
           <Big accent size={heroFor(fmt(a.mediaTotal))}><Odometer value={a.mediaTotal} /></Big>
-          <Sub>{typed ? 'photos, videos, voice notes and more' : 'photos, videos and stickers'}. {mu.name} sent the most ({fmt(mu.mediaTotal)}).</Sub>
+          <Sub>{typed ? 'photos, videos, voice notes and more' : 'photos, videos and files'}. {mu.name} sent the most ({fmt(mu.mediaTotal)}).</Sub>
           {typed && (
             <div className="mt-5 short:mt-3">
               {kinds.slice(0, 4).map(([k, n], i) => (
@@ -541,10 +541,10 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               ))}
             </div>
           )}
-          <Note delay={700}>{voice > a.mediaTotal / 3 ? 'Type karna mana hai?' : 'Memes ka godown.'}</Note>
+          <Note delay={700}>{voice > a.mediaTotal / 3 ? 'Type karna mana hai?' : 'Sab kuch yahin share hota hai.'}</Note>
         </Body>
       ),
-      card: nm => ({ ...PAPER, title, kicker: 'We shared', big: fmt(a.mediaTotal), sub: [typed ? 'photos, videos & voice notes' : 'photos, videos & stickers', `most by ${nm(mu.name)}`] }),
+      card: nm => ({ ...PAPER, title, kicker: 'We shared', big: fmt(a.mediaTotal), sub: [typed ? 'photos, videos & voice notes' : 'photos, videos & files', `most by ${nm(mu.name)}`] }),
     });
   }
 

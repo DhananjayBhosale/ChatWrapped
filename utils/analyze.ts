@@ -314,11 +314,11 @@ const groupAwards = (users: UserStat[], pairs: Map<string, number>): Award[] => 
   const fast = users.filter(x => x.replyMedianSec !== null).sort((a, b) => a.replyMedianSec! - b.replyMedianSec!)[0];
   if (fast) out.push({ title: 'Fastest fingers', emoji: '⚡', name: fast.name, detail: `usually replies in ${formatDuration(fast.replyMedianSec!)}` });
   const mediaKing = best(users, x => x.mediaTotal, 10);
-  if (mediaKing) out.push({ title: 'Meme supplier', emoji: '📸', name: mediaKing.name, detail: `${mediaKing.mediaTotal.toLocaleString('en-IN')} photos, videos and files shared` });
+  if (mediaKing) out.push({ title: 'Most shared', emoji: '📎', name: mediaKing.name, detail: `${mediaKing.mediaTotal.toLocaleString('en-IN')} photos, videos and files shared` });
   const writer = best(users.filter(x => x.textMessages >= 50), x => x.avgWords, 1);
   if (writer) out.push({ title: 'The essayist', emoji: '✍️', name: writer.name, detail: `${writer.avgWords.toFixed(1)} words per message` });
   const quiet = [...users].filter(x => x.messages > 0).sort((a, b) => a.messages - b.messages)[0];
-  if (quiet && users.length > 3) out.push({ title: 'Silent reader', emoji: '🤫', name: quiet.name, detail: `just ${quiet.messages.toLocaleString('en-IN')} messages` });
+  if (quiet && users.length > 3) out.push({ title: 'Fewest messages', emoji: '🤫', name: quiet.name, detail: `just ${quiet.messages.toLocaleString('en-IN')} messages` });
   return out;
 };
 
@@ -338,7 +338,7 @@ const personality = (a: Omit<Analysis, 'personality'>): Personality => {
     [late / 0.3, { title: 'The Midnight Philosophers', emoji: '🌙', line: 'The best talks start after 10 PM.', traits: [] }],
     [morning / 0.2, { title: 'The Sunrise Club', emoji: '🌅', line: 'Up early, texting earlier.', traits: [] }],
     [voice / 0.06, { title: 'The Voice-Note People', emoji: '🎙️', line: 'Why type when you can talk?', traits: [] }],
-    [media / 0.22, { title: 'The Meme Exchange', emoji: '📸', line: 'Half the chat is pictures. No regrets.', traits: [] }],
+    [media / 0.22, { title: 'The Sharers', emoji: '📎', line: 'Photos, videos and files do a lot of the talking.', traits: [] }],
     [laughs / 0.14, { title: 'The Laugh Track', emoji: '😂', line: 'Everything is funny here.', traits: [] }],
     [words / 9, { title: 'The Essay Club', emoji: '✍️', line: 'Paragraphs, not texts.', traits: [] }],
     [greet / 0.6, { title: 'The Good Morning Club', emoji: '☀️', line: 'Not a day without a gm.', traits: [] }],
