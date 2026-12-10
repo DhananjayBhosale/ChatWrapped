@@ -139,6 +139,10 @@ Made by [@Dhananjay_Tech](https://www.instagram.com/dhananjay_tech/).
 Thank you to **Shivansh Raj Srivastava** ([@ShivanshRajSrivastava](https://github.com/ShivanshRajSrivastava))
 for the 2.0 rebuild: correct numbers for Indian chats, share images, the new look, offline use and the privacy lock.
 
+## Contributors
+
+- Shivansh Raj Srivastava ([@ShivanshRajSrivastava](https://github.com/ShivanshRajSrivastava)): 2.0 rebuild, Arattai support
+
 Font: Onest (SIL Open Font License, `public/fonts/OFL.txt`).
 Not affiliated with WhatsApp, Meta, Arattai or Zoho.
 
