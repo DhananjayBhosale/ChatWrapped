@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { parseChatText } from '../utils/parser';
 import { analyze } from '../utils/analyze';
 import { buildSlides } from '../components/story/slides';
-import { Odometer } from '../components/story/parts';
+import { Ambient, Burst, Odometer } from '../components/story/parts';
 
 const chats: Record<string, string> = {
   'one message': '09/12/26, 20:44 - Priya: hi',
@@ -32,5 +32,10 @@ describe.each([true, false])('slides with reduced motion %s', reduce => {
 
   it('counts a number up only when motion is allowed: with reduced motion its digits are in place at once', () => {
     expect(renderToStaticMarkup(<Odometer value={7} />).includes('translateY(-7em)')).toBe(reduce);
+  });
+
+  it('draws the summary burst and the background shapes only when motion is allowed', () => {
+    expect(renderToStaticMarkup(<Burst emoji="😂" accent="#ff5a36" />) === '').toBe(reduce);
+    for (const v of [0, 1, 2, 3]) expect(renderToStaticMarkup(<Ambient ink="#121212" accent="#ff5a36" variant={v} />) === '').toBe(reduce);
   });
 });

@@ -16,6 +16,17 @@ One idea: **ink on paper, one accent.** The numbers are the design; everything e
 - **Shape.** Radius 12px for buttons and inputs, 16px for cards and sheets. Full pills only for the story progress bar.
 - **Controls.** Primary button: `ink` fill, `paper` text, 48px tall, 600. Secondary: 1px `line` border on `surface`. Links: underlined, 1px, offset 4px. Every target is at least 44px.
 - **Slides.** Kicker (label size, 65% opacity) → hero number → one plain sentence. Left-aligned, vertically centred, nothing decorative behind the text. Most slides are paper; the opening, the summary and a few headline slides are ink.
-- **Motion.** Fade and rise 8px, 200ms, `ease-out`, staggered by at most 60ms. Slides change with a 250ms slide. Numbers count up once. Bars grow once. Nothing loops, tilts, bounces or overshoots, except the story progress bar and the loading bar. With reduced motion, everything is simply there.
+- **Motion.** Modern and alive: every screen moves, and every movement has a reason. It explains the data (a bar grows from zero, a hand sweeps the clock, a number counts up), it behaves like a chat (typing dots, then the message lands), or it celebrates (one burst on the summary). See "Motion" below.
 - **Emoji.** Only when the emoji is the data (the chat's top emoji). Never as decoration in headings, buttons or lists.
-- **Voice.** Short, plain and warm, the way you would say it to a friend. No hype words, no exclamation marks. A Hinglish one-liner is welcome when it reads naturally; it is set as plain text under a thin rule, not as a sticker.
+- **Voice.** Short, plain and warm, the way you would say it to a friend. No hype words, no exclamation marks. A Hinglish one-liner is welcome when it reads naturally; it lands as a small chat message, flat and upright.
+
+## Motion
+
+- **Only transform and opacity** are animated, so it stays at 60 fps on a slow phone.
+- **Easing.** `--ease-out` for everything that enters; `--ease-spring` (one small overshoot) for things that land: a number, a message bubble, a podium place. Nothing wobbles or swings back and forth.
+- **Timing.** Press feedback 100–150ms. Text entering 400–550ms, staggered 60–90ms. Charts 700–1000ms. Slide change about 450ms. A slide has finished arriving within about 1.5s, so there is time to read it.
+- **Story.** Slides push in with depth (the old one slides away a third and dims). Headline slides arrive with a wipe from the corner in the next slide's surface colour. Numbers roll like a meter. Bars, the clock, the calendar and the split bar draw themselves. Lists arrive one row at a time. One-liners land as a chat message. The summary gets one short burst in the palette.
+- **Start page.** The headline and buttons rise in on load; the phone plays a short loop of real slides; each section rises in once as it scrolls into view; buttons press in.
+- **Loops** are allowed only for the hero phone, progress bars, loading, and slow background drift at low contrast. Nothing else repeats.
+- **Colour.** Motion uses the same palette: ink, paper and the one accent. No rainbow confetti, no gradients, no sparkles.
+- **Reduced motion.** Everything is shown in its end state at once; loops stop; the burst is not drawn.

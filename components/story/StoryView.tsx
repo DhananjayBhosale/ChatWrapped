@@ -3,7 +3,7 @@ import { Share2, X, ChevronDown, Pause, Play, Lock } from 'lucide-react';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
 import { buildSlides, type Slide } from './slides';
-import { reducedMotion, useRequestCount } from './parts';
+import { Ambient, reducedMotion, useRequestCount } from './parts';
 import ShareSheet from './ShareSheet';
 import WordHunter from './WordHunter';
 import YearPicker from './YearPicker';
@@ -24,8 +24,12 @@ interface Props {
   startAtEnd?: boolean;
 }
 
-/** The slide push takes 250ms (see .in-next in index.css); the old slide is removed just after. */
-const LEAVE_MS = 270;
+/** The slide push takes 440ms (see .in-next in styles/story-chrome.css); the old slide is removed just after. */
+const LEAVE_MS = 460;
+/** The colour wipe on headline slides takes 300ms (see .wipe); then the slide's content starts. */
+const WIPE_MS = 300;
+/** By this point the wipe has passed over the header, so the header takes the next slide's text colour. */
+const WIPE_HEADER_MS = 130;
 
 /** Proof that nothing is being sent: the number of network requests since the chat was opened. */
 const NetBadge: React.FC<{ since: number }> = ({ since }) => {
@@ -42,6 +46,8 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const yearLabel = a.year === null ? 'All time' : String(a.year);
   const [rawIdx, setIdx] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
   const [leaving, setLeaving] = useState<{ i: number; dir: 'next' | 'prev' } | null>(null);
+  const [wipe, setWipe] = useState<{ to: number; color: string; covered: boolean } | null>(null);
+  const [flash, setFlash] = useState<{ side: 'left' | 'right'; n: number } | null>(null);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
@@ -52,6 +58,8 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const reduced = useMemo(reducedMotion, []);
   const stageRef = useRef<HTMLDivElement>(null);
   const leaveTimer = useRef<number>();
+  const wipeTimer = useRef<number>();
+  const wipeHeaderTimer = useRef<number>();
 
   const slidesRef = useRef<Slide[]>([]);
   const goRef = useRef<(to: number) => void>(() => {});
@@ -83,17 +91,30 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const paused = held || hidden || overlay;
 
   const go = useCallback((to: number) => {
-    if (to < 0 || to >= slides.length || to === idx) return;
+    // While the wipe is running, the change is already on its way.
+    if (to < 0 || to >= slides.length || to === idx || wipe) return;
     window.clearTimeout(leaveTimer.current);
     // Moving on plays again (as in story apps): a slide that arrives paused would stay blank.
     setStopped(false);
+    // Headline slides arrive with a colour wipe from the corner (going forward only).
+    if (!reduced && to === idx + 1 && slides[to].wipe) {
+      setLeaving(null);
+      setWipe({ to, color: slides[to].bg, covered: false });
+      wipeHeaderTimer.current = window.setTimeout(() => setWipe(w => w && { ...w, covered: true }), WIPE_HEADER_MS);
+      wipeTimer.current = window.setTimeout(() => { setScrolled(false); setIdx(to); setWipe(null); }, WIPE_MS);
+      return;
+    }
     setLeaving(reduced ? null : { i: idx, dir: to > idx ? 'next' : 'prev' });
     setScrolled(false);
     setIdx(to);
-    leaveTimer.current = window.setTimeout(() => setLeaving(null), LEAVE_MS);
-  }, [idx, slides, reduced]);
+    if (!reduced) leaveTimer.current = window.setTimeout(() => setLeaving(null), LEAVE_MS);
+  }, [idx, slides, reduced, wipe]);
   goRef.current = go;
-  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(leaveTimer.current);
+    window.clearTimeout(wipeTimer.current);
+    window.clearTimeout(wipeHeaderTimer.current);
+  }, []);
 
   // Pause when the tab is hidden.
   useEffect(() => {
@@ -145,42 +166,55 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     if (Math.abs(dy) > 12) return; // a scroll, not a tap
     const w = stageRef.current?.clientWidth || window.innerWidth;
     const left = (stageRef.current?.getBoundingClientRect().left || 0);
-    go(e.clientX - left < w * 0.3 ? idx - 1 : idx + 1);
+    const back = e.clientX - left < w * 0.3;
+    // A quiet acknowledgement on the side that was tapped.
+    if (!reduced) setFlash(f => ({ side: back ? 'left' : 'right', n: (f?.n ?? 0) + 1 }));
+    go(back ? idx - 1 : idx + 1);
   };
   const onCancel = () => { if (press.current) window.clearTimeout(press.current.hold); press.current = null; setHeld(false); };
 
   const panel = (s: Slide, i: number, cls: string) => (
-    <section
-      key={s.id + i}
-      className={`absolute inset-0 overflow-y-auto ${s.interactive ? '' : 'no-scrollbar'} ${cls}`}
-      style={{ background: s.bg, color: s.ink }}
-      aria-hidden={i !== idx}
-      aria-roledescription="slide"
-      aria-label={`${i + 1} of ${slides.length}`}
-      onScroll={s.interactive && i === idx ? e => setScrolled(e.currentTarget.scrollTop > 4) : undefined}
-    >
-      <div className="relative min-h-full flex flex-col [container-type:inline-size]">{s.render()}</div>
-    </section>
+    // One layer per slide: it carries the surface colour and is the only thing that moves during a change.
+    <div key={s.id + i} className={`absolute inset-0 ${cls}`} style={{ background: s.bg, color: s.ink }}>
+      {/* The drifting background stays put behind the text (it does not scroll) and never catches a tap. */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <Ambient ink={s.ink} accent={s.accent} variant={i} quiet={s.interactive} />
+      </div>
+      <section
+        className={`absolute inset-0 overflow-y-auto ${s.interactive ? '' : 'no-scrollbar'}`}
+        style={{ color: s.ink }}
+        aria-hidden={i !== idx}
+        aria-roledescription="slide"
+        aria-label={`${i + 1} of ${slides.length}`}
+        onScroll={s.interactive && i === idx ? e => setScrolled(e.currentTarget.scrollTop > 4) : undefined}
+      >
+        <div className="relative min-h-full flex flex-col [container-type:inline-size]">{s.render()}</div>
+      </section>
+    </div>
   );
 
   // The footer (credit and Share) floats over the slide. The last screen has its own links instead.
   const showFooter = slide.id !== 'end';
   const dark = slide.bg === '#121212';
-  const iconBtn = 'shrink-0 w-11 h-11 grid place-items-center rounded-control opacity-[0.8] hover:opacity-100 transition-opacity duration-150';
-  const solidHeader = !!slide.interactive && scrolled;
+  const iconBtn = 'icon-press shrink-0 w-11 h-11 grid place-items-center rounded-control opacity-[0.8] hover:opacity-100';
+  const solidHeader = !!slide.interactive && scrolled && !wipe;
+  // During the wipe the header changes to the next slide's text colour once the colour has passed under it.
+  const headerInk = wipe?.covered ? slides[wipe.to].ink : undefined;
 
   return (
     <>
     {/* A phone-width column. On a wide screen it sits in the middle of a neutral page. */}
-    <div className={`fixed inset-0 select-none bg-line ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''}`}>
+    <div className={`story-open fixed inset-0 select-none bg-line ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
       <div className="absolute inset-0 mx-auto w-full max-w-[440px] overflow-hidden sm:inset-y-6 sm:rounded-card" style={{ background: slide.bg, color: slide.ink }}>
-        <div ref={stageRef} className="absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
+        <div ref={stageRef} className="story-stage absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
           {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
           {panel(slide, idx, leaving ? (leaving.dir === 'next' ? 'in-next' : 'in-prev') : '')}
+          {wipe && <div className="absolute inset-0 overflow-hidden z-10 pointer-events-none" aria-hidden="true"><div className="wipe" style={{ background: wipe.color }} /></div>}
         </div>
+        {flash && <div key={flash.n} className={`tap-flash ${flash.side === 'left' ? 'left-0' : 'right-0'}`} aria-hidden="true" onAnimationEnd={() => setFlash(null)} />}
 
         {/* Top: progress, chat name, year, pause, skip */}
-        <header className={`absolute top-0 inset-x-0 z-20 pointer-events-none ${solidHeader ? 'pb-1' : ''}`} style={{ paddingTop: 'max(10px, env(safe-area-inset-top))', background: solidHeader ? slide.bg : undefined }}>
+        <header className={`story-chrome chrome-in-top absolute top-0 inset-x-0 z-20 pointer-events-none ${solidHeader ? 'pb-1' : ''}`} style={{ paddingTop: 'max(10px, env(safe-area-inset-top))', color: headerInk, background: solidHeader ? slide.bg : undefined }}>
           <div className="px-5">
             <div className="flex gap-1" aria-hidden="true">
               {slides.map((s, i) => (
@@ -199,7 +233,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
             </div>
             <div className="flex items-center gap-2 mt-1.5 pointer-events-auto">
               <p className="text-label truncate min-w-0">{chatName}</p>
-              <button type="button" onClick={() => setYears(true)} className="group shrink-0 h-11 inline-flex items-center" aria-label={`Showing ${yearLabel}. Change year`}>
+              <button type="button" onClick={() => setYears(true)} className="icon-press group shrink-0 h-11 inline-flex items-center" aria-label={`Showing ${yearLabel}. Change year`}>
                 <span className="s-line inline-flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-control text-label tnum opacity-[0.85] group-hover:opacity-100 transition-opacity duration-150">
                   {yearLabel}<ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
                 </span>
@@ -221,13 +255,16 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
 
         {/* Bottom: credit and share */}
         {showFooter && (
-          <footer className="absolute bottom-0 inset-x-0 z-20 pointer-events-none" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+          <footer className="story-chrome chrome-in-bottom absolute bottom-0 inset-x-0 z-20 pointer-events-none" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
             <div className="px-5 flex items-center justify-between gap-3">
               <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto whitespace-nowrap text-[0.8125rem] opacity-[0.65] hover:opacity-100 transition-opacity duration-150 py-3">ChatWrapped by @Dhananjay_Tech</a>
               {slide.card && (
-                <button type="button" onClick={() => setShare(slide)} className={`pointer-events-auto shrink-0 ${dark ? 'btn-secondary-inv' : 'btn-secondary'}`}>
-                  <Share2 size={18} strokeWidth={1.75} aria-hidden="true" /> Share
-                </button>
+                // The nudge is on a wrapper, so it never fights the button's own press feedback. It plays once per arrival.
+                <span key={slide.id} className={`pointer-events-auto shrink-0 inline-flex ${slide.interactive ? 'nudge' : ''}`}>
+                  <button type="button" onClick={() => setShare(slide)} className={dark ? 'btn-secondary-inv' : 'btn-secondary'}>
+                    <Share2 size={18} strokeWidth={1.75} aria-hidden="true" /> Share
+                  </button>
+                </span>
               )}
             </div>
           </footer>

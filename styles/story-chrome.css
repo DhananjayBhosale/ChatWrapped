@@ -1,0 +1,64 @@
+/* The story player itself: slide changes, wipe, progress bar, press feedback (components/story/StoryView.tsx, YearPicker.tsx). Rules: docs/design.md. */
+/* Only transform and opacity move. Durations here are mirrored in StoryView.tsx (LEAVE_MS, WIPE_MS). */
+
+/* Opening the story: the whole player eases up from 98%. Fill is "backwards" so nothing is left on the element afterwards. */
+@keyframes storyOpen { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+.story-open { animation: storyOpen 0.25s var(--ease-out) backwards; }
+
+/* Slide-to-slide push with depth, like stories: the new slide comes in from the side;
+   the old one moves away a third, shrinks a little and dims under a plain black layer (no filter). */
+@keyframes inFromRight { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes inFromLeft { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes outToLeft { from { transform: none; } to { transform: translateX(-33%) scale(0.96); } }
+@keyframes outToRight { from { transform: none; } to { transform: translateX(33%) scale(0.96); } }
+@keyframes slideDim { from { opacity: 0; } to { opacity: 0.15; } }
+.in-next, .in-prev, .out-next, .out-prev { will-change: transform; }
+/* The edge of the incoming slide is one fixed hairline (not animated). */
+.in-next { animation: inFromRight 0.44s var(--ease-out) both; box-shadow: -1px 0 0 rgba(0, 0, 0, 0.14); }
+.in-prev { animation: inFromLeft 0.44s var(--ease-out) both; box-shadow: 1px 0 0 rgba(0, 0, 0, 0.14); }
+.out-next { animation: outToLeft 0.44s var(--ease-out) both; }
+.out-prev { animation: outToRight 0.44s var(--ease-out) both; }
+.out-next::after, .out-prev::after { content: ''; position: absolute; inset: 0; z-index: 1; background: #000; pointer-events: none; animation: slideDim 0.44s var(--ease-out) both; }
+
+/* Colour wipe on headline slides: the next slide's surface colour grows as a circle from the top-right corner.
+   The circle is drawn at a quarter size and scaled to 4, so its final radius (width + height of the stage) always covers the far corner. */
+@keyframes wipe { from { transform: translate(50%, -50%) scale(0); } to { transform: translate(50%, -50%) scale(4); } }
+.wipe { position: absolute; top: 0; right: 0; width: calc(50% + 50vh); aspect-ratio: 1; border-radius: 50%; will-change: transform; animation: wipe 0.3s cubic-bezier(0.6, 0, 0.4, 1) both; }
+
+/* Progress: the current segment fills for the slide's whole duration (the "fill" keyframes, linear, set inline). */
+.progress-fill { backface-visibility: hidden; }
+
+/* Tap: a faint block on the side that was tapped, fading out. */
+@keyframes tapFlash { from { opacity: 0.06; } to { opacity: 0; } }
+.tap-flash { position: absolute; top: 0; bottom: 0; width: 20%; z-index: 10; background: currentColor; opacity: 0; pointer-events: none; animation: tapFlash 0.2s ease-out both; }
+
+/* Hold to pause: the chrome steps back and the slide settles in a little; both return on release. */
+.story-chrome { transition: opacity 0.15s var(--ease-out); }
+.story-stage { transition: transform 0.15s var(--ease-out); }
+.is-held .story-chrome { opacity: 0.4; }
+.is-held .story-stage { transform: scale(0.985); }
+
+/* Header and footer arrive just after the story opens. "backwards" fill, so the hold fade above still works afterwards. */
+@keyframes chromeDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes chromeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.chrome-in-top { animation: chromeDown 0.4s var(--ease-out) 0.1s backwards; }
+.chrome-in-bottom { animation: chromeUp 0.4s var(--ease-out) 0.18s backwards; }
+
+/* Share: one small nudge once the summary has been on screen for a moment. */
+@keyframes nudge { 0%, 100% { transform: none; } 45% { transform: translateY(-6px); } }
+.nudge { animation: nudge 0.5s var(--ease-out) 1.8s both; }
+
+/* Icon buttons press in. */
+.icon-press { transition: transform 0.1s var(--ease-out), opacity 0.15s ease-out; }
+.icon-press:active { transform: scale(0.92); }
+
+/* Year picker: rows arrive one after another, then the mark on the chosen year lands. */
+@keyframes rowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.yp-row { animation: rowIn 0.35s var(--ease-out) both; animation-delay: calc(120ms + var(--i, 0) * 40ms); }
+.yp-mark { animation: pop 0.4s var(--ease-spring) both; animation-delay: calc(300ms + var(--i, 0) * 40ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .story-open, .chrome-in-top, .chrome-in-bottom, .nudge, .yp-row, .yp-mark { animation: none; }
+  .tap-flash, .wipe { display: none; }
+  .is-held .story-stage { transform: none; }
+}

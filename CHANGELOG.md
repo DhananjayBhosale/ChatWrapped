@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.3.0
+
+### Changed
+
+- **The motion is back, in the new look.** 2.2 made everything calm and also took out nearly every animation. They
+  return here, redrawn in ink, paper and the one accent.
+- **In the story:** slides push in with depth, and headline slides arrive with a wipe from the corner. Numbers roll
+  like a meter. The split bar, the clock, the calendar and every bar draw themselves; lists arrive one row at a
+  time. One-liners land as a chat message, some after typing dots. The emoji drop onto their podium, the ghost
+  floats up and its ticks turn blue, rapid fire opens with a burst of bubbles, and the summary ends with one short
+  burst. A quiet shape drifts behind the slides you only watch.
+- **On the start page:** the headline rises in word by word, the phone plays a loop of five real slides, each
+  section rises in the first time you scroll to it, and a live line counts the requests the page has made since it
+  loaded (it stays at 0).
+- **Everywhere:** buttons press in, sheets slide up, the share image scales into place, the loading screen shows a
+  smooth bar with typing dots, and Word Hunter and Compare count up.
+- Only position, size and opacity are animated, so it holds 60 frames a second on a slow phone. With "reduce motion"
+  switched on, everything simply appears in its final place.
+- The motion rules are written down in `docs/design.md`.
+
 ## 2.2.0
 
 ### Changed

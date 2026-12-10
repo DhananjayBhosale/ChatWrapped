@@ -1,0 +1,63 @@
+/* Buttons, sheets, loading, end screen: small interactions shared by every screen. Rules: docs/design.md. */
+
+/* ---------- Press and hover. Transform and opacity only. ---------- */
+/* A press goes in fast (100ms) and comes back with the one small overshoot. */
+.btn, .btn-primary, .btn-secondary, .btn-primary-inv, .btn-secondary-inv, button.card, a.card, .press {
+  transition: transform 0.28s var(--ease-spring), opacity 0.15s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn > svg, .btn-primary > svg, .btn-secondary > svg, .btn-primary-inv > svg, .btn-secondary-inv > svg, .btn-icon, .back > svg {
+  transition: transform 0.2s var(--ease-out);
+}
+.link { transition: opacity 0.15s ease-out; }
+
+@media (hover: hover) {
+  .btn-primary:hover, .btn-primary-inv:hover { transform: translateY(-1px); }
+  /* An icon leans the way it points: arrows along their line, download down, share up and out. */
+  :is(.btn, .btn-primary, .btn-secondary, .btn-primary-inv, .btn-secondary-inv):hover > svg,
+  :is(.btn-primary-inv, .btn-secondary-inv):hover > .btn-icon { transform: translateX(2px); }
+  :is(.btn, .btn-primary, .btn-secondary, .btn-primary-inv, .btn-secondary-inv):hover > svg.lucide-arrow-left,
+  .back:hover > svg { transform: translateX(-2px); }
+  :is(.btn, .btn-primary, .btn-secondary, .btn-primary-inv, .btn-secondary-inv):hover > svg.lucide-download { transform: translateY(2px); }
+  :is(.btn, .btn-primary, .btn-secondary, .btn-primary-inv, .btn-secondary-inv):hover > svg.lucide-share-2,
+  .btn-primary-inv:hover > .btn-icon-share { transform: translate(1px, -2px); }
+}
+
+.btn:active, .btn-primary:active, .btn-secondary:active, .btn-primary-inv:active, .btn-secondary-inv:active, button.card:active, a.card:active, .press:active {
+  transform: scale(0.97);
+  transition-duration: 0.1s, 0.15s;
+  transition-timing-function: ease-out;
+}
+.link:active { opacity: 0.6; }
+
+/* ---------- Entrances used by the screens around the story ---------- */
+@keyframes nudge { 0%, 100% { transform: none; } 45% { transform: translateY(-5px); } }
+@keyframes posterIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes quietPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes noteIn { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* One row after another: set --d on the element. */
+.rise-d { animation: rise 0.5s var(--ease-out) var(--d, 0ms) both; }
+/* The main action on the end screen: arrives with the rest, then lifts once about 1.6s later. Never repeats. */
+.rise-nudge { animation: rise 0.5s var(--ease-out) var(--d, 0ms) both, nudge 0.6s var(--ease-out) calc(var(--d, 0ms) + 2.1s) 1; }
+.fade-d { animation: fadeIn 0.4s ease-out var(--d, 0ms) both; }
+.pop-d { display: inline-block; transform-origin: left center; animation: pop 0.4s var(--ease-spring) var(--d, 0ms) both; }
+/* A bar that grows from its start. The width is already final; only the scale moves. */
+.bar-grow { transform-origin: left center; animation: fill 0.7s var(--ease-out) var(--d, 0ms) both; }
+
+.backdrop-in { animation: fadeIn 0.2s ease-out both; }
+.poster-in { animation: posterIn 0.4s var(--ease-spring) both; }
+.xfade { animation: fadeIn 0.15s ease-out both; }
+.zoom-in { animation: zoomIn 0.25s var(--ease-out) both; }
+.note-in { animation: noteIn 0.3s var(--ease-spring) both; }
+/* Waiting states: the share image being drawn, a word being counted. */
+.skeleton { animation: quietPulse 1.6s ease-in-out infinite; }
+.busy { animation: quietPulse 0.9s ease-in-out infinite; }
+
+/* Loading bar: the fill is full width and scaled, so progress never causes layout. */
+.bar-fill { transform-origin: left center; transition: transform 0.3s ease-out; will-change: transform; }
+
+/* Year picker in Compare: the dark pill fades between years instead of jumping. */
+.seg-pill { opacity: 0; transition: opacity 0.15s ease-out; }
+[aria-checked='true'] > .seg-pill { opacity: 1; }
