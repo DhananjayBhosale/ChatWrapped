@@ -174,31 +174,26 @@ export const Burst: React.FC<{ emoji?: string; accent: string; delay?: number }>
 };
 
 /**
- * Slow, low-contrast shapes drifting behind a slide's text: one or two large simple shapes and a chat-bubble
- * outline, in the slide's own text colour at 4–7% (the accent at most once). They stay in the free bands at the
- * top right and bottom right, so text never sits on them. Decorative; not drawn with reduced motion.
+ * Two flat pastel shapes behind a slide's text, as in the Pastel blocks look: a large circle hanging off one edge
+ * and a quarter circle in a corner, in two other pastels (`shapes`). They scale in once and then drift a few pixels
+ * very slowly. Without `shapes`, the old quiet shape in the text colour is drawn. Not drawn with reduced motion.
  */
-export const Ambient: React.FC<{ ink: string; accent: string; variant: number; quiet?: boolean }> = ({ ink, accent, variant, quiet }) => {
+export const Ambient: React.FC<{ ink: string; accent: string; variant: number; quiet?: boolean; shapes?: [string, string] }> = ({ ink, accent, variant, quiet, shapes }) => {
   // Slides with buttons or a list to read stay clear.
   if (quiet || reducedMotion()) return null;
   const v = ((variant % 4) + 4) % 4;
-  type Kind = 'disc' | 'square' | 'ring' | 'bubble';
-  const shape = (kind: Kind, s: string, o: number, color: string): React.CSSProperties => ({
-    ['--s' as string]: s, ['--o' as string]: o, width: s, height: kind === 'bubble' ? `calc(${s} * 0.72)` : s,
-    ...(kind === 'disc' || kind === 'square' ? { background: color } : { border: `${kind === 'ring' ? 'min(5vmin,24px)' : '2px'} solid ${color}` }),
-    borderRadius: kind === 'square' ? '18%' : kind === 'bubble' ? '28% 28% 28% 6% / 38% 38% 38% 8%' : '50%',
-  });
-  const el = (key: string, style: React.CSSProperties, delay: number, dur: number) => (
-    <div key={key} aria-hidden="true" className="ambient" style={{ ...style, animationDelay: `${delay}ms, ${800 + delay}ms`, animationDuration: `700ms, ${dur}ms` }} />
+  const el = (key: string, style: React.CSSProperties, delay: number, dur: number, o: number) => (
+    <div key={key} aria-hidden="true" className="ambient" style={{ ['--o' as string]: o, ...style, animationDelay: `${delay}ms, ${800 + delay}ms`, animationDuration: `700ms, ${dur}ms` }} />
   );
-  // One large shape per slide, hanging off the right edge between the header and the footer, so it never sits under a control.
-  const mid = (kind: Kind, s: string, right: string, top: string, o: number, color = ink) => el('m', { ...shape(kind, s, o, color), top, right }, 0, 12000);
+  const [c1, c2] = shapes ?? [ink, accent];
+  const o = shapes ? 1 : 0.05;
+  // The circle sits off the right or left edge, the quarter circle in the opposite bottom corner.
+  const disc = 'min(78vmin,520px)', q = 'min(34vmin,220px)';
+  const right = v % 2 === 0;
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      {v === 0 && mid('disc', 'min(64vmin,320px)', '-34vmin', '26%', 0.05)}
-      {v === 1 && mid('square', 'min(52vmin,260px)', '-26vmin', '42%', 0.08, accent)}
-      {v === 2 && mid('ring', 'min(64vmin,320px)', '-32vmin', '32%', 0.06)}
-      {v === 3 && mid('bubble', 'min(60vmin,300px)', '-28vmin', '46%', 0.06)}
+      {el('disc', { width: disc, height: disc, borderRadius: '50%', background: c1, top: v < 2 ? '18%' : '30%', [right ? 'right' : 'left']: `calc(${disc} * -0.42)` }, 0, 12000, o)}
+      {el('quarter', { width: q, height: q, background: c2, bottom: '-32px', [right ? 'left' : 'right']: '-16px', borderRadius: right ? `0 ${q} 0 0` : `${q} 0 0 0` }, 120, 14000, o)}
     </div>
   );
 };

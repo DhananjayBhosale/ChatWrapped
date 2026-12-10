@@ -3,10 +3,20 @@ import { Rise } from './parts';
 
 // The small pieces every slide is built from: the two surfaces, the type sizes, kicker, headline, line, one-liner.
 
-/** The two surfaces and the one accent. See docs/design.md. */
-export const ACCENT = '#ff5a36';
-export const PAPER = { bg: '#f6f5f1', ink: '#121212', accent: ACCENT };
-export const INK = { bg: '#121212', ink: '#f6f5f1', accent: ACCENT };
+/** On screen every slide is a pastel block with ink text, and the one mark that matters is ink too. See docs/design.md. */
+export const SLIDE_INK = '#2b2a33';
+export const ACCENT = SLIDE_INK;
+/** The five pastels, in the order slides take them. */
+export const PASTELS = ['#f6c9b4', '#c4dcf5', '#f7e3a1', '#bfe3d0', '#d9cdf3'];
+/** A pastel for slide i, and two others for the shapes behind it. */
+export const pastelFor = (i: number) => {
+  const n = PASTELS.length;
+  return { bg: PASTELS[i % n], shapes: [PASTELS[(i + 2) % n], PASTELS[(i + 4) % n]] as [string, string] };
+};
+/** The share images keep their own look (light or dark, with the orange accent): see utils/cardThemes.ts. */
+const CARD_ACCENT = '#ff5a36';
+export const PAPER = { bg: '#f6f5f1', ink: '#121212', accent: CARD_ACCENT };
+export const INK = { bg: '#121212', ink: '#f6f5f1', accent: CARD_ACCENT };
 
 export const HERO = 'text-[clamp(3.2rem,min(22cqw,13svh),8.5rem)]';
 export const HERO_MD = 'text-[clamp(2.8rem,min(17cqw,10svh),6rem)]';
@@ -16,16 +26,16 @@ export const heroFor = (text: string) => (text.length <= 5 ? HERO : text.length 
 
 export const Kicker: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 0 }) => (
   // The dimming is on an inner element: the rise animation ends at full opacity and holds it.
-  <Rise as="p" delay={delay} className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.65]">{children}</span></Rise>
+  <Rise as="p" delay={delay} className="text-center text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.65]">{children}</span></Rise>
 );
 /** The headline. pop: a word or phrase that pops in instead of rising. */
 export const Big: React.FC<{ children: React.ReactNode; delay?: number; size?: string; accent?: boolean; className?: string; pop?: boolean }> = ({ children, delay = 80, size = HERO, accent, className = '', pop }) => pop ? (
-  <div className={`pop origin-left font-semibold ${size} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words ${className}`} style={{ animationDelay: `${delay}ms`, ...(accent ? { color: ACCENT } : null) }}>{children}</div>
+  <div className={`pop origin-center text-center font-semibold ${size} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words ${className}`} style={{ animationDelay: `${delay}ms`, ...(accent ? { color: ACCENT } : null) }}>{children}</div>
 ) : (
-  <Rise delay={delay} className={`font-semibold ${size} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words ${className}`} style={accent ? { color: ACCENT } : undefined}>{children}</Rise>
+  <Rise delay={delay} className={`text-center font-semibold ${size} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words ${className}`} style={accent ? { color: ACCENT } : undefined}>{children}</Rise>
 );
 export const Sub: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 160 }) => (
-  <Rise as="p" delay={delay} className="text-[clamp(1rem,min(4.4cqw,2.8svh),1.125rem)] leading-snug max-w-[34ch]">{children}</Rise>
+  <Rise as="p" delay={delay} className="text-center mx-auto text-[clamp(1rem,min(4.4cqw,2.8svh),1.125rem)] leading-snug max-w-[34ch]">{children}</Rise>
 );
 /** When a one-liner's bubble has landed, for a typing beat that starts at `delay`: used for the haptic. */
 export const landed = (delay = 450) => delay + 700;
@@ -34,7 +44,7 @@ export const landed = (delay = 450) => delay + 700;
  * flat bubble lands in their place. The bubble is the slide's text colour, its text the slide's background.
  */
 export const Note: React.FC<{ children: React.ReactNode; delay?: number; typing?: boolean }> = ({ children, delay = 450, typing = false }) => (
-  <div className="grid justify-items-start mt-6 short:mt-4" style={{ ['--d' as string]: `${delay}ms`, ['--t' as string]: typing ? '500ms' : '0ms' }}>
+  <div className="grid justify-items-center mt-6 short:mt-4" style={{ ['--d' as string]: `${delay}ms`, ['--t' as string]: typing ? '500ms' : '0ms' }}>
     {typing && <span className="s-bubble s-typing [grid-area:1/1] self-end" aria-hidden="true"><span><i /><i /><i /></span></span>}
     <div className="s-bubble s-land [grid-area:1/1]"><p className="text-[0.9375rem] font-medium leading-snug break-words">{children}</p></div>
   </div>
@@ -43,7 +53,7 @@ export const Note: React.FC<{ children: React.ReactNode; delay?: number; typing?
 export const step = (i: number, from = 320, by = 70): React.CSSProperties => ({ animationDelay: `${from + Math.min(i, 6) * by}ms` });
 /** A slide's text column. It stays between the free bands at the top and bottom (see --band-top in index.css). */
 export const Body: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`relative flex-1 flex flex-col justify-center px-5 pt-[var(--band-top)] pb-[var(--band-bottom)] ${className}`}>{children}</div>
+  <div className={`relative flex-1 flex flex-col justify-center w-full max-w-[560px] mx-auto px-5 pt-[var(--band-top)] pb-[var(--band-bottom)] ${className}`}>{children}</div>
 );
 /** A label and a value on one line, with a 1px line above. */
 export const ROW = 's-rule-t flex justify-between items-baseline gap-4 py-2 short:py-1.5';

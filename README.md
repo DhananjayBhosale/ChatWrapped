@@ -18,11 +18,14 @@
 
 ## What you get
 
+- **A menu as soon as the chat is read:** the story, **Everyone** (a table of every person, sortable by any
+  column, with everything about each one), **Word Hunter**, **Who said it?** (guess who sent a real message) and
+  **Head to head** (any two people, count by count).
 - **A story, slide by slide:** how many messages, who talks more, your longest streak, the hour you talk most,
   every day of the year, the ghost of the year, top emojis, laughs, good mornings vs good nights,
   signature words, group awards and your chat's personality.
 - **Share images** of any slide, with a **Hide names** switch that turns names into initials.
-- **Word hunt:** how many times any word, phrase or emoji was said.
+- **Word Hunter:** how many times each person said any word, phrase or emoji, who said it first, and month by month.
 - **Compare two years** side by side.
 - **Groups** work too, and so do Hindi, Marathi and other Indian scripts, Hinglish, and whole emojis like ❤️ and 👍🏽.
 - **WhatsApp and Arattai.** Arattai exports one-to-one chats only; choose the zip it makes.
@@ -116,8 +119,10 @@ the share-image layout and the fixes in `CHANGELOG.md`. They run on every push a
 utils/parser.ts       reads the export (the only code that sees your chat text)
 utils/worker.ts       runs the reading and counting in the background
 utils/analyze.ts      every number in the story
+utils/quiz.ts         picks the messages for Who said it?
 utils/text.ts         words, emojis and filler words
 utils/card.ts         share images, drawn on the device
+components/menu/      the start menu and its tools: Start, Everyone, HeadToHead, WhoSaidIt
 components/story/     the story: slides.tsx, StoryView.tsx (the player), ShareSheet, WordHunter, YearPicker
 components/landing/   the start page
 components/ComparisonView.tsx   year vs year

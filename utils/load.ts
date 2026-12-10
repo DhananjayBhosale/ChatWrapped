@@ -1,6 +1,7 @@
 import type { Analysis, DateOrder } from '../types';
 import type { WorkerError, WorkerIn, WorkerOut } from './worker';
 import type { SearchResult } from './search';
+import type { QuizRound } from './quiz';
 
 export type LoadError = WorkerError | 'wrong-type' | 'too-big';
 export type LoadStage = 'unzip' | 'read' | 'parse' | 'count';
@@ -19,6 +20,8 @@ export interface Chat {
   /** True when this year is already counted (switching to it is instant). */
   hasAnalysis: (year: number | null) => boolean;
   search: (term: string, year: number | null) => Promise<SearchResult | null>;
+  /** Who said it?: up to n real messages to guess the sender of. */
+  quiz: (year: number | null, n: number) => Promise<QuizRound[]>;
   /** Forget the chat: stops the worker, which frees its memory. */
   close: () => void;
 }
@@ -73,6 +76,7 @@ export const loadChat = (
           },
           hasAnalysis: year => done.has(String(year)),
           search: (term, year) => ask<SearchResult | null>({ type: 'search', id: nextId++, term, year }),
+          quiz: (year, n) => ask<QuizRound[]>({ type: 'quiz', id: nextId++, year, n }),
           close,
         };
         resolve({ chat });
@@ -83,6 +87,7 @@ export const loadChat = (
       waiting.delete(d.id);
       if (d.type === 'analysis') w.ok(d.a as never);
       else if (d.type === 'search') w.ok(d.result as never);
+      else if (d.type === 'quiz') w.ok(d.rounds as never);
       else w.fail(new Error('failed'));
     };
     worker.onerror = () => {
