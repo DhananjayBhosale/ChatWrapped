@@ -67,3 +67,22 @@ describe('Head to head with large text', () => {
     for (const c of labels) expect(c).toContain('[overflow-wrap:anywhere]');
   });
 });
+
+describe('the day-by-day calendar on a laptop', () => {
+  // On 1280x720 to 1680x1050 screens the slide is 520px wide, so 3 months a row made the year about 670px tall:
+  // Oct-Dec, "You talked on … days" and the key ran under the previous/next buttons (measured in Chromium).
+  const calendarSlide = () => {
+    const a = analyze(parseChatText(sampleChat()).messages, 2025);
+    const s = buildSlides({ a, chatName: 'Sample', yearLabel: '2025', isSample: true, badge: null, end: null }).find(x => x.id === 'calendar');
+    expect(s).toBeDefined();
+    return classesOf(renderToStaticMarkup(<>{s!.render()}</>));
+  };
+  it('puts 4 months in a row from tablet width up, as it already did on short screens', () => {
+    const grid = calendarSlide().find(c => c.includes('grid-cols-3'));
+    expect(grid).toContain('md:grid-cols-4');
+  });
+  it('keeps the calendar no wider than the screen height allows', () => {
+    const wrap = calendarSlide().find(c => c.some(x => x.startsWith('md:max-w-')));
+    expect(wrap?.find(x => x.startsWith('md:max-w-'))).toMatch(/svh/);
+  });
+});

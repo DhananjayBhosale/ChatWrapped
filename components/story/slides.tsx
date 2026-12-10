@@ -285,7 +285,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => (
         <Body>
           <Kicker>{a.year !== null ? `Your ${a.year}, day by day` : 'Your last 12 months, day by day'}</Kicker>
-          <div className="mt-4 short:mt-3"><Calendar start={a.calendar.start} counts={counts} accent={ACCENT} /></div>
+          {/* On a laptop the slide is wide but not tall: 4 months a row, and never wider than the height allows,
+              so the year, the line under it and the key stay clear of the buttons at the bottom. */}
+          <div className="mt-4 short:mt-3 md:mx-auto md:w-full md:max-w-[max(240px,calc((100svh-440px)*1.25))]"><Calendar start={a.calendar.start} counts={counts} accent={ACCENT} /></div>
           <div className="mt-4 short:mt-3"><Sub delay={700}>You talked on <b className="font-semibold tnum">{talked}</b> of {counts.length} days.</Sub></div>
           <Rise delay={780} className="s-rule-t flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-3 pt-3 text-sm">
             <span className="inline-flex items-center gap-2 tnum"><span className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: ACCENT }} aria-hidden="true" />Busiest: {fmtDate(peakDay)}, {fmt(counts[peakI])}</span>
