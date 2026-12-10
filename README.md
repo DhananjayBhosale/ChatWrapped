@@ -5,8 +5,8 @@
 <p align="center">
   <a href="https://chatwrapped.dhananjaytech.app"><img src="https://img.shields.io/badge/live-chatwrapped.dhananjaytech.app-ff5a36?style=flat-square" alt="Live site"></a>
   <a href="https://github.com/DhananjayBhosale/ChatWrapped/actions/workflows/ci.yml"><img src="https://github.com/DhananjayBhosale/ChatWrapped/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
-  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/0_requests-leave_your_phone-2fe39a?style=flat-square" alt="0 requests leave your phone"></a>
-  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/PWA-works_offline-141414?style=flat-square" alt="PWA, works offline"></a>
+  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/0_requests-leave_your_phone-121212?style=flat-square" alt="0 requests leave your phone"></a>
+  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/PWA-works_offline-121212?style=flat-square" alt="PWA, works offline"></a>
 </p>
 
 <p align="center"><b>Turn a WhatsApp or Arattai chat export into a story you can share, without the chat ever leaving your phone.</b></p>
@@ -139,7 +139,7 @@ Made by [@Dhananjay_Tech](https://www.instagram.com/dhananjay_tech/).
 Thank you to **Shivansh Raj Srivastava** ([@ShivanshRajSrivastava](https://github.com/ShivanshRajSrivastava))
 for the 2.0 rebuild: correct numbers for Indian chats, share images, the new look, offline use and the privacy lock.
 
-Fonts: Bricolage Grotesque and Onest (SIL Open Font License, `public/fonts/OFL.txt`).
+Font: Onest (SIL Open Font License, `public/fonts/OFL.txt`).
 Not affiliated with WhatsApp, Meta, Arattai or Zoho.
 
 ## Licence

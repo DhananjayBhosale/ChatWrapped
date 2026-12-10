@@ -28,42 +28,53 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
   }, [term, search]);
 
   const run = (t: string) => { setQ(t); setTerm(t); };
+  const when = a.year === null ? 'in this chat' : `in ${a.year}`;
 
   return (
-    <div ref={box} className="fixed inset-0 z-50 bg-ink text-cream overflow-y-auto fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
-      <div className="max-w-md mx-auto px-6 pt-[max(20px,env(safe-area-inset-top))] pb-10">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display font-extrabold text-3xl">Word Hunter</h2>
-          <button type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-white/10" aria-label="Close"><X size={26} /></button>
-        </div>
-        <p className="opacity-80 mt-1">Who said it, and how often?</p>
-        <form className="relative mt-5" onSubmit={e => { e.preventDefault(); setTerm(q); }} role="search">
-          <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder="Any word, phrase or emoji" aria-label="Word or phrase to count"
-            className="w-full h-14 rounded-2xl bg-white text-ink pl-5 pr-16 text-lg font-semibold outline-none focus-visible:ring-4 ring-sun" />
-          <button type="submit" className="absolute right-1.5 top-1.5 w-11 h-11 rounded-xl bg-tomato text-ink grid place-items-center" aria-label="Count"><Search size={22} /></button>
-        </form>
-        <div className="flex flex-wrap gap-2 mt-4">
-          {QUICK.map(w => <button key={w} type="button" onClick={() => run(w)} className="rounded-full border-2 border-cream/40 px-3.5 h-10 font-semibold hover:bg-white/10">{w}</button>)}
-        </div>
-        <div className="mt-8" aria-live="polite" aria-busy={busy}>
-          {busy && !result && <p className="text-xl font-semibold opacity-80">Counting…</p>}
-          {result && (result.total === 0 ? (
-            <p className="text-xl font-semibold">Nobody said “{term}”. Awkward 🫣</p>
-          ) : (
-            <>
-              <p className="font-display font-extrabold text-6xl tnum">{fmt(result.total)}</p>
-              <p className="font-semibold opacity-80 mb-5">times “{term}” {a.year === null ? 'in this chat' : `in ${a.year}`}</p>
-              {result.rows.slice(0, 12).map(([name, n]) => {
-                const u = a.users.find(x => x.name === name);
-                return (
-                  <div key={name} className="mb-3">
-                    <div className="flex justify-between gap-3 font-semibold"><span className="truncate">{name}</span><span className="tnum shrink-0">{fmt(n)}</span></div>
-                    <div className="h-3 rounded-full bg-white/15 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(n / result.rows[0][1]) * 100}%`, background: u?.color || '#ffd84d' }} /></div>
-                  </div>
-                );
-              })}
-            </>
-          ))}
+    <div ref={box} className="fixed inset-0 z-50 bg-ink text-paper overflow-y-auto fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
+      <div className="max-w-xl mx-auto px-5 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-12">
+        <div>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[1.5rem] md:text-section font-semibold tracking-[-0.02em] leading-[1.15]">Word Hunter</h2>
+            <button type="button" onClick={onClose} className="w-11 h-11 -mr-2.5 grid place-items-center rounded-control focus-visible:rounded-control text-paper/65 hover:text-paper transition-colors" aria-label="Close"><X size={22} /></button>
+          </div>
+          <p className="text-paper/65 mt-1">Who said it, and how often?</p>
+
+          <form className="relative mt-6" onSubmit={e => { e.preventDefault(); setTerm(q); }} role="search">
+            <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder="Any word, phrase or emoji" aria-label="Word or phrase to count"
+              className="w-full h-12 rounded-control focus-visible:rounded-control bg-transparent border border-white/25 text-paper placeholder:text-paper/45 pl-4 pr-12 text-body hover:border-white/40 focus:border-paper transition-colors" />
+            <button type="submit" className="absolute right-0.5 top-0.5 w-11 h-11 grid place-items-center rounded-control focus-visible:rounded-control text-paper/65 hover:text-paper transition-colors" aria-label="Count"><Search size={20} /></button>
+          </form>
+
+          <div className="flex flex-wrap gap-2 mt-3">
+            {QUICK.map(w => <button key={w} type="button" onClick={() => run(w)} className="h-11 px-3.5 rounded-control focus-visible:rounded-control border border-white/15 text-label text-paper/80 hover:border-white/40 hover:text-paper transition-colors">{w}</button>)}
+          </div>
+
+          <div className="mt-10" aria-live="polite" aria-busy={busy}>
+            {busy && !result && <p className="text-paper/65">Counting…</p>}
+            {result && (result.total === 0 ? (
+              <p className="text-body rise">Nobody said “{term}” {when}.</p>
+            ) : (
+              <div className="rise">
+                <p className="text-hero text-accent">{fmt(result.total)}</p>
+                <p className="mt-3 text-body break-words">{result.total === 1 ? 'time' : 'times'} “{term}” came up {when}.</p>
+                <div className="mt-8 border-t border-white/[0.14]">
+                  {result.rows.slice(0, 12).map(([name, n], i) => (
+                    <div key={name} className="py-3 border-b border-white/[0.14]">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <span className="truncate">{name}</span>
+                        <span className="tnum shrink-0 font-semibold">{fmt(n)}</span>
+                      </div>
+                      {/* Two series only: the person who said it most, and everyone else. */}
+                      <div className="mt-2 h-[3px] bg-white/10" aria-hidden="true">
+                        <div className={`h-full ${i === 0 ? 'bg-accent' : 'bg-paper/30'}`} style={{ width: `${(n / result.rows[0][1]) * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

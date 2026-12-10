@@ -2,14 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fonts are served by the app itself (no Google Fonts), so they work offline and nothing is fetched from elsewhere. */
-@font-face {
-  font-family: 'Bricolage Grotesque';
-  font-style: normal;
-  font-weight: 600 800;
-  font-display: swap;
-  src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
-}
+/* The font is served by the app itself (no Google Fonts), so it works offline and nothing is fetched from elsewhere. */
 @font-face {
   font-family: 'Onest';
   font-style: normal;
@@ -18,49 +11,62 @@
   src: url('/fonts/onest-latin.woff2') format('woff2');
 }
 
+/* Design tokens: see docs/design.md. Colours and type sizes live in tailwind.config.js. */
 :root {
-  color-scheme: light; --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
-  /* Each slide keeps a band free above and below its text. The header and footer sit in these bands, and so do the shapes. */
+  color-scheme: light;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Each slide keeps a band free above and below its text. The header and footer sit in these bands. */
   --band-top: max(5.75rem, 14svh);
   --band-bottom: max(5.5rem, 12svh);
 }
 html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: none; }
-:focus-visible { outline: 3px solid #2f5bff; outline-offset: 3px; border-radius: 6px; }
+body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; line-height: 1.55; overscroll-behavior-y: none; }
+:focus-visible { outline: 2px solid #ff5a36; outline-offset: 3px; border-radius: 6px; }
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* ---------- Motion ---------- */
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes pop { 0% { opacity: 0; transform: scale(0.6); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes shapeIn { from { opacity: 0; transform: scale(0.3) rotate(var(--r, 0deg)); } to { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); } }
-@keyframes drift { 0%, 100% { transform: translate(0, 0) rotate(var(--r, 0deg)); } 50% { transform: translate(0, -14px) rotate(calc(var(--r, 0deg) + 4deg)); } }
+@layer components {
+  /* Buttons: 48px tall, 12px radius, no shadow. */
+  .btn { @apply inline-flex items-center justify-center gap-2 h-12 px-5 rounded-control font-semibold transition-opacity duration-150; }
+  .btn-primary { @apply btn bg-ink text-paper hover:opacity-85 active:opacity-70; }
+  .btn-secondary { @apply btn bg-surface text-ink border border-line hover:border-ink; }
+  /* The same pair on a dark (ink) surface. */
+  .btn-primary-inv { @apply btn bg-paper text-ink hover:opacity-85 active:opacity-70; }
+  .btn-secondary-inv { @apply btn bg-transparent text-paper border border-white/25 hover:border-white/60; }
+  .link { @apply underline decoration-1 underline-offset-4 hover:decoration-2; }
+  .card { @apply bg-surface border border-line rounded-card; }
+  .label { @apply text-label text-muted; }
+}
+
+/* ---------- Motion: quick, once, and only fade, rise, grow ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes burst {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0deg); }
-  15% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1) rotate(var(--rot)); }
-}
-@keyframes blink { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
-@keyframes loop4 { 0%, 22% { transform: translateX(0); } 25%, 47% { transform: translateX(-100%); } 50%, 72% { transform: translateX(-200%); } 75%, 97% { transform: translateX(-300%); } 100% { transform: translateX(-400%); } }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes blink { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
-.rise { animation: rise 0.55s var(--ease-out) both; }
-/* One small overshoot for things that arrive on purpose; background shapes just settle. */
-.pop { animation: pop 0.45s var(--ease-spring) both; }
-.shape { animation: shapeIn 0.7s var(--ease-out) both, drift 9s ease-in-out 0.8s infinite; }
-.grow-y { transform-origin: bottom; animation: growY 0.7s var(--ease-out) both; }
+.rise { animation: rise 0.2s ease-out both; }
+.fade-in { animation: fadeIn 0.2s ease-out both; }
+.grow-y { transform-origin: bottom; animation: growY 0.5s var(--ease-out) both; }
+.sheet-up { animation: sheetUp 0.25s var(--ease-out) both; }
 .dots i { animation: blink 1.2s infinite; }
 .dots i:nth-child(2) { animation-delay: 0.15s; }
 .dots i:nth-child(3) { animation-delay: 0.3s; }
+/* "Working on it" bar when there is no percentage to show */
+.indeterminate { animation: slide 1.1s ease-in-out infinite; }
 
 /* The story pauses every animation while it is held, hidden or a sheet is open. */
 .is-paused * { animation-play-state: paused !important; }
-.is-stopped .progress-fill, .is-stopped .ambient, .is-stopped .shape { animation-play-state: paused !important; }
+.is-stopped .progress-fill { animation-play-state: paused !important; }
 
-/* Rolling digits */
-.odo { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; line-height: 1; }
-.odo > span { display: block; transition: transform 0.75s var(--ease-out); }
-.odo > span > i { display: block; font-style: normal; height: 1em; line-height: 1; }
+/* Digits that count up once */
+.odo { position: relative; display: inline-block; height: 1em; line-height: 1; vertical-align: top; overflow: hidden; }
+/* Each column is as wide as its final digit, so "1" sits as close to its neighbours as in normal text. */
+@supports (overflow: clip) { .odo { overflow-x: visible; overflow-y: clip; } }
+.odo > b { display: block; visibility: hidden; font-weight: inherit; }
+.odo > span { position: absolute; left: 0; right: 0; top: 0; display: block; transition: transform 0.6s var(--ease-out); }
+.odo > span > i { display: block; font-style: normal; height: 1em; line-height: 1; margin-inline: -0.5em; text-align: center; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
@@ -73,80 +79,16 @@ body { @apply bg-cream text-ink font-sans antialiased; overscroll-behavior-y: no
 /* Slide-to-slide push, like stories */
 @keyframes inFromRight { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes inFromLeft { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes outToLeft { from { transform: none; } to { transform: translateX(-35%); } }
-@keyframes outToRight { from { transform: none; } to { transform: translateX(35%); } }
-/* The outgoing slide dims under a plain dark layer (cheap), not a brightness filter (expensive on phone GPUs). */
-.out-next::after, .out-prev::after { content: ''; position: fixed; inset: 0; background: #000; pointer-events: none; animation: dim 0.45s var(--ease-out) both; }
-@keyframes dim { from { opacity: 0; } to { opacity: 0.15; } }
-.in-next { animation: inFromRight 0.45s var(--ease-out) both; box-shadow: -12px 0 30px rgba(0,0,0,0.18); }
-.in-prev { animation: inFromLeft 0.45s var(--ease-out) both; box-shadow: 12px 0 30px rgba(0,0,0,0.18); }
-.out-next { animation: outToLeft 0.45s var(--ease-out) both; }
-.out-prev { animation: outToRight 0.45s var(--ease-out) both; }
-@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
-.sheet-up { animation: sheetUp 0.35s var(--ease-out) both; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.fade-in { animation: fadeIn 0.25s ease-out both; }
+@keyframes outToLeft { from { transform: none; } to { transform: translateX(-30%); } }
+@keyframes outToRight { from { transform: none; } to { transform: translateX(30%); } }
+.in-next { animation: inFromRight 0.25s var(--ease-out) both; }
+.in-prev { animation: inFromLeft 0.25s var(--ease-out) both; }
+.out-next { animation: outToLeft 0.25s var(--ease-out) both; }
+.out-prev { animation: outToRight 0.25s var(--ease-out) both; }
 
-/* "Working on it" bar when there is no percentage to show */
-@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-.indeterminate { animation: slide 1.1s ease-in-out infinite; }
-
-/* ---------- Delight (transform and opacity only; all cut to the end state under reduced motion) ---------- */
-
-/* 1. Stickers land like real stickers: dropped from above, over-rotated, then the hard shadow appears. */
-@keyframes slap {
-  0% { opacity: 0; transform: scale(1.28) rotate(calc(var(--tilt, -3deg) - 7deg)); }
-  40% { opacity: 1; }
-  82% { transform: scale(0.97) rotate(var(--tilt, -3deg)); }
-  100% { opacity: 1; transform: scale(1) rotate(var(--tilt, -3deg)); }
-}
-.slap { animation: slap 0.26s cubic-bezier(0.55, 0, 0.75, 0.3) both; transform: rotate(var(--tilt, -3deg)); transform-origin: 18% 50%; }
-.slap-shadow { animation: fadeIn 0.1s linear both; }
-
-/* 2. Calendar months pop in one after another. */
-@keyframes popSoft { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
-.pop-soft { animation: popSoft 0.35s var(--ease-out) both; }
-/* The ring on the busiest day closes in on it. */
-@keyframes ringIn { from { opacity: 0; transform: scale(3.5); } to { opacity: 1; transform: none; } }
-.ring-in { animation: ringIn 0.45s var(--ease-out) both; }
-/* First message: someone is typing, then the message appears in its place. */
-@keyframes fadeOut { to { opacity: 0; } }
-.typing-out { animation: fadeIn 0.15s ease-out 0.1s both, fadeOut 0.15s ease-in 0.65s forwards; }
-
-/* 3. Clock: one sweep of the hand; spokes grow as it passes; the hour label fades in at the end. */
-@keyframes sweep { 0% { opacity: 1; transform: rotate(0deg); } 92% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
-.sweep { animation: sweep 1.1s linear both; }
-@keyframes spoke { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
-.spoke { animation: spoke 0.35s var(--ease-out) both; }
-.fade-late { animation: fadeIn 0.3s ease-out both; }
-
-/* 4. Tug of war: the split starts at 50/50 and slides to the real one with a single overshoot. */
-@keyframes tugFill { 0% { transform: scaleX(0.5); } 70% { transform: scaleX(var(--over)); } 100% { transform: scaleX(var(--to)); } }
-@keyframes tugLine { 0% { transform: translateX(50%); } 70% { transform: translateX(calc(var(--over) * 100%)); } 100% { transform: translateX(calc(var(--to) * 100%)); } }
-.tug-fill { transform-origin: left; animation: tugFill 0.8s var(--ease-out) 0.25s both; }
-.tug-line { animation: tugLine 0.8s var(--ease-out) 0.25s both; }
-
-/* 5. Ghost: floats up from the bottom; two grey ticks turn blue; the name fades and comes back once. */
-@keyframes floatUp { from { opacity: 0; transform: translateY(20vh); } to { opacity: 1; transform: none; } }
-.float-up { animation: floatUp 0.7s var(--ease-out) both; }
-.ticks-blue { animation: pop 0.3s var(--ease-spring) 1.2s both; }
-@keyframes fadeOnce { 0%, 100% { opacity: 1; } 40%, 60% { opacity: 0.3; } }
-.fade-once { animation: fadeOnce 0.9s ease-in-out 2s both; }
-
-/* 6. Podium: emoji drop onto their columns, the winner last with one hop. Summary card stamps down; Share nudges once. */
-@keyframes drop { 0% { opacity: 0; transform: translateY(-70px); } 70% { opacity: 1; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
-.drop { animation: drop 0.45s cubic-bezier(0.5, 0, 0.75, 0.3) both; }
-@keyframes hop { 0%, 100% { transform: none; } 50% { transform: translateY(-14px); } }
-.hop { animation: hop 0.35s var(--ease-out) both; }
-@keyframes stamp { 0% { opacity: 0; transform: scale(1.12) rotate(-4deg); } 70% { opacity: 1; transform: scale(0.985) rotate(0deg); } 100% { opacity: 1; transform: none; } }
-.stamp { animation: stamp 0.38s cubic-bezier(0.55, 0, 0.75, 0.3) both; }
-@keyframes nudge { 0%, 100% { transform: none; } 30% { transform: translateY(-6px); } 60% { transform: translateY(1px); } }
-.nudge { animation: nudge 0.5s var(--ease-out) 1.8s both; }
-
-/* 7. Rapid fire: a burst of bubbles, then they clear away as the number rolls in. */
-@keyframes clearUp { to { opacity: 0; transform: translateY(-24px); } }
-.clear-up { animation: clearUp 0.35s ease-in 0.65s both; }
-
-/* 8. Colour wipe on the headline slides: the next slide's colour grows from the corner. */
-@keyframes wipe { from { transform: translate(50%, -50%) scale(0); } to { transform: translate(50%, -50%) scale(1); } }
-.wipe { position: absolute; top: 0; right: 0; width: 290vmax; height: 290vmax; border-radius: 50%; will-change: transform; animation: wipe 0.42s cubic-bezier(0.6, 0, 0.4, 1) both; }
+/* ---------- Story charts (owned by components/story) ---------- */
+/* 1px lines in the slide's own text colour, so they work on paper and on ink. */
+.s-rule-t { border-top: 1px solid rgba(128, 128, 128, 0.35); border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.s-line { border: 1px solid rgba(128, 128, 128, 0.45); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+/* A horizontal bar that grows once from the left. */
+.s-bar { transform-origin: left; animation: fill 0.5s var(--ease-out) both; }

@@ -14,17 +14,19 @@ const YearPicker: React.FC<{ a: Analysis; onPick: (y: number | null) => void; on
   return (
     <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Choose a year" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet-up bg-cream text-ink w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[80vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display font-extrabold text-2xl">Which year?</h2>
-          <button type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X size={24} /></button>
+      <div className="sheet-up bg-surface text-ink border border-line w-full sm:max-w-md rounded-t-[20px] sm:rounded-card px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[80vh] overflow-y-auto">
+        <div className="flex items-center justify-between">
+          <h2 className="text-section max-sm:text-2xl">Which year</h2>
+          <button type="button" onClick={onClose} className="w-11 h-11 -mr-2.5 grid place-items-center rounded-control text-muted hover:text-ink transition-colors duration-150" aria-label="Close"><X size={22} strokeWidth={1.75} /></button>
         </div>
-        <div className="space-y-2">
+        <div className="mt-2 border-b border-line">
           {opts.map(([y, label, n], i) => (
             <button key={label} ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(y)}
-              className={`w-full flex justify-between items-center h-14 px-5 rounded-2xl border-2 border-ink font-bold text-lg ${y === a.year ? 'bg-ink text-cream' : 'bg-white hover:bg-sun'}`}
+              className="group w-full flex items-center gap-3 min-h-[52px] border-t border-line text-left"
               aria-current={y === a.year}>
-              <span>{label}</span><span className="text-base font-semibold opacity-80 tnum">{fmt(n)} messages</span>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${y === a.year ? 'bg-accent' : 'bg-transparent'}`} aria-hidden="true" />
+              <span className={`flex-1 text-lg tnum ${y === a.year ? 'font-semibold' : 'font-medium group-hover:underline underline-offset-4 decoration-1'}`}>{label}</span>
+              <span className="text-label text-muted tnum">{fmt(n)} messages</span>
             </button>
           ))}
         </div>

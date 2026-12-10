@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0
+
+### Changed
+
+- **A cleaner look.** One typeface (Onest), ink on paper with a single orange accent, thin lines instead of heavy
+  outlines and shadows, and left-aligned text throughout. The numbers and charts are the design now.
+- **The story** uses two backgrounds, light and dark, instead of nine colours. Stickers, floating shapes, colour wipes
+  and the emoji burst are gone; one-liners sit as plain text under a thin rule. Slides change in a quarter of a second
+  and nothing loops.
+- **Share images** are laid out like a poster: one column, a big number, thin bars and a quiet footer.
+- **Start page, Compare and Word Hunter** follow the same system. Compare shows the two years as a table.
+- New icon colours, link preview image and README screenshots to match.
+- The design rules are written down in `docs/design.md`.
+
+Every feature from 2.1 is still here: WhatsApp and Arattai chats, the install section, share images with Hide names,
+Word Hunter, Compare, offline use, and nothing ever uploaded.
+
 ## 2.1.0
 
 Thanks to [Shivansh Raj Srivastava](https://github.com/ShivanshRajSrivastava) for Arattai support and the install

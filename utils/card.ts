@@ -11,7 +11,7 @@ export interface CardSpec {
   sub?: string[];
   /** Label/value rows (summary and leaderboards). */
   rows?: [string, string][];
-  /** One emoji drawn large in a corner. */
+  /** No longer drawn: the card carries no decoration. */
   emoji?: string;
   title: string; // e.g. "ChatWrapped 2025"
 }
@@ -28,24 +28,36 @@ export const maskName = (name: string, hide: boolean): string => {
   return parts.length ? parts.map(p => [...p][0].toUpperCase() + '.').join('') : 'Someone';
 };
 
-export const W = 1080, H = 1920, PAD = 96;
-const FONT = '"Bricolage Grotesque", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
-const BODY = 'Onest, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
+export const W = 1080, H = 1920, PAD = 88;
+const FONT = 'Onest, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
 
-/** The accent circle in the top-right corner. Text keeps this far away from its edge. */
-export const CIRCLE = { x: W - 40, y: 250, r: 300, gap: 24 };
-/** The tilted square in the bottom-left corner (340 px, so it reaches about 240 px from its centre). */
-const SQUARE = { x: 120, y: H - 330, half: 170, tilt: -0.35 };
-/** Text must end above this for the square to be drawn. */
-export const SQUARE_TOP = SQUARE.y - 270;
-/** The lowest point text may reach: the watermark sits below. */
-export const LIMIT = H - 210;
-/** Nothing in the card is drawn smaller than this, apart from the watermark. */
+/** The footer (a thin rule, then where the image came from) starts here. */
+const FOOT = H - 196;
+/** The lowest point text may reach: the footer sits below. */
+export const LIMIT = FOOT - 44;
+/** Baseline of the first line of the kicker when the card is full. Shorter cards start lower. */
+const START = 340;
+/** Nothing in the card is drawn smaller than this, apart from the footer. */
 export const MIN_SIZE = 40;
+/** The one column everything sits in. */
+const FULL = W - PAD * 2;
+const BAR = 6;
 
 export type Measure = (font: string, text: string) => number;
-export interface TextOp { font: string; size: number; text: string; x: number; y: number; align: 'left' | 'right' }
-export interface CardPlan { texts: TextOp[]; rules: number[]; bottom: number; square: boolean }
+export interface TextOp {
+  font: string; size: number; text: string; x: number; y: number; align: 'left' | 'right';
+  /** Drawn in the accent colour instead of the text colour. */
+  accent?: boolean;
+  /** Opacity, 1 if left out. */
+  alpha?: number;
+  /** Letter spacing in em (the big text only). */
+  track?: number;
+  /** Digits are set on a fixed grid, so numbers line up down a column. */
+  tabular?: boolean;
+}
+/** A thin bar under a row: how full it is (0 to 1) and whether it is the first series. */
+export interface BarOp { y: number; part: number; first: boolean }
+export interface CardPlan { texts: TextOp[]; rules: number[]; bars: BarOp[]; bottom: number }
 
 const graphemes = (s: string): string[] => {
   try {
@@ -53,14 +65,6 @@ const graphemes = (s: string): string[] => {
   } catch {
     return Array.from(s);
   }
-};
-
-/** Room for a line whose ink runs from top to bottom: the circle takes the right side near the top. */
-const room = (top: number, bottom: number): number => {
-  const r = CIRCLE.r + CIRCLE.gap;
-  const dy = top > CIRCLE.y ? top - CIRCLE.y : bottom < CIRCLE.y ? CIRCLE.y - bottom : 0;
-  if (dy >= r) return W - PAD * 2;
-  return Math.min(W - PAD, CIRCLE.x - Math.sqrt(r * r - dy * dy)) - PAD;
 };
 
 /** Splits on ordinary spaces only, so a no-break space keeps "12 days" together.
@@ -93,129 +97,162 @@ export const fit = (width: (t: string) => number, text: string, max: number): st
   return g.join('').trimEnd() + '…';
 };
 
-const layout = (spec: CardSpec, rows: [string, string][] | null, measure: Measure, bigMax: number, rowGap: number): CardPlan => {
+/** A value that is only a number ("1,204", "38%"): these rows get bars. */
+const number = (v: string): number | null => (/^\d[\d,]*(\.\d+)?%?$/.test(v.trim()) ? parseFloat(v.replace(/,/g, '')) : null);
+
+const layout = (spec: CardSpec, rows: [string, string][] | null, measure: Measure, bigMax: number, rowGap: number, top: number): CardPlan => {
   const texts: TextOp[] = [];
   const rules: number[] = [];
+  const bars: BarOp[] = [];
   let bottom = 0;
-  const put = (font: string, size: number, text: string, x: number, y: number, align: 'left' | 'right' = 'left') => {
-    texts.push({ font, size, text, x, y, align });
+  const put = (font: string, size: number, text: string, x: number, y: number, more: Partial<TextOp> = {}) => {
+    texts.push({ font, size, text, x, y, align: 'left', ...more });
     bottom = Math.max(bottom, y + size * 0.25);
   };
-  // Ink of a line drawn at baseline y in a given size.
-  const span = (y: number, size: number) => room(y - size * 0.8, y + size * 0.25);
+  // Rows whose values are all numbers are drawn as bars; then the first bar carries the accent, not the big text.
+  const values = rows && rows.length > 1 ? rows.map(r => number(r[1])) : [];
+  const most = Math.max(0, ...values.map(v => v ?? 0));
+  const withBars = most > 0 && values.every(v => v !== null);
 
-  let y = rows ? 470 : 760;
-  const kf = `700 64px ${FONT}`;
-  const k0 = y;
-  for (const l of wrap(t => measure(kf, t), spec.kicker, i => span(k0 + i * 78, 64))) { put(kf, 64, l, PAD, y); y += 78; }
+  let y = top;
+  const kf = `500 48px ${FONT}`;
+  for (const l of wrap(t => measure(kf, t), spec.kicker, () => FULL)) { put(kf, 48, l, PAD, y, { alpha: 0.65 }); y += 62; }
 
   let size = bigMax;
-  const bigFont = () => `800 ${size}px ${FONT}`;
+  const bigFont = () => `600 ${size}px ${FONT}`;
   const bigWidth = (t: string) => measure(bigFont(), t);
-  const bigMaxAt = (i: number) => span(y + size * 0.85 + i * size * 0.95, size);
-  const bigLines = () => wrap(bigWidth, spec.big, bigMaxAt);
+  const bigLines = () => wrap(bigWidth, spec.big, () => FULL);
   // Shrink before breaking a word: words are broken only at the smallest size.
   const fitsWhole = () => {
-    const l = wrap(bigWidth, spec.big, bigMaxAt, false);
-    return l.length <= 2 && l.every((s, i) => bigWidth(s) <= bigMaxAt(i));
+    const l = wrap(bigWidth, spec.big, () => FULL, false);
+    return l.length <= 2 && l.every(s => bigWidth(s) <= FULL);
   };
   while (size > 90 && !fitsWhole()) size -= 10;
   y += size * 0.85;
   const bl = bigLines();
-  bl.forEach((l, i) => { put(bigFont(), size, l, PAD - size * 0.03, y); if (i < bl.length - 1) y += size * 0.95; });
-  y += size * 0.25 + 60; // room for letters that hang below the line ("days")
+  // Big letters carry space on their left side: pulled in a little so they line up with the small text.
+  bl.forEach((l, i) => { put(bigFont(), size, l, PAD - size * 0.03, y, { accent: !withBars, track: -0.045 }); if (i < bl.length - 1) y += size * 0.95; });
+  y += size * 0.25 + 52; // room for letters that hang below the line ("days")
 
-  const sf = `600 54px ${BODY}`;
+  const sf = `400 52px ${FONT}`;
   for (const s2 of spec.sub || []) {
-    const s0 = y;
-    for (const l of wrap(t => measure(sf, t), s2, i => span(s0 + i * 70, 54))) { put(sf, 54, l, PAD, y); y += 70; }
+    for (const l of wrap(t => measure(sf, t), s2, () => FULL)) { put(sf, 52, l, PAD, y); y += 68; }
   }
 
   if (rows) {
-    y += 20;
-    const lf = `600 46px ${BODY}`;
-    const vf = (s: number) => `800 ${s}px ${FONT}`;
-    for (const [k, v] of rows) {
-      rules.push(y - 4);
+    y += 28;
+    const lf = `400 46px ${FONT}`;
+    const vf = (s: number) => `600 ${s}px ${FONT}`;
+    rows.forEach(([k, v], i) => {
+      if (!withBars) rules.push(y - 4);
       y += rowGap * 0.7;
-      const full = span(y, 58);
       const kw = measure(lf, k);
       // Side by side if both fit, the value no smaller than MIN_SIZE.
       let vs = 58;
-      while (vs > MIN_SIZE && kw + 40 + measure(vf(vs), v) > full) vs -= 2;
-      if (kw + 40 + measure(vf(vs), v) <= full) {
+      while (vs > MIN_SIZE && kw + 40 + measure(vf(vs), v) > FULL) vs -= 2;
+      if (kw + 40 + measure(vf(vs), v) <= FULL) {
         put(lf, 46, k, PAD, y);
-        put(vf(vs), vs, v, W - PAD, y, 'right');
+        put(vf(vs), vs, v, W - PAD, y, { align: 'right', tabular: true });
       } else {
         // Otherwise the value goes on its own line under the label, shortened if it must be.
-        put(lf, 46, fit(t => measure(lf, t), k, full), PAD, y);
+        put(lf, 46, fit(t => measure(lf, t), k, FULL), PAD, y);
         y += 62;
-        const full2 = span(y, 58);
         vs = 58;
-        while (vs > MIN_SIZE && measure(vf(vs), v) > full2) vs -= 2;
-        put(vf(vs), vs, fit(t => measure(vf(vs), t), v, full2), PAD, y);
+        while (vs > MIN_SIZE && measure(vf(vs), v) > FULL) vs -= 2;
+        put(vf(vs), vs, fit(t => measure(vf(vs), t), v, FULL), PAD, y);
       }
       y += rowGap * 0.3;
-    }
+      if (withBars) {
+        bars.push({ y: y - BAR, part: (values[i] ?? 0) / most, first: i === 0 });
+        bottom = Math.max(bottom, y);
+      }
+    });
   }
-  return { texts, rules, bottom, square: !rows && bottom < SQUARE_TOP };
+  return { texts, rules, bars, bottom };
 };
 
 /** Works out where everything goes: shrinks the big text, then the row spacing,
- *  then leaves out the last rows, until it all fits above the watermark. */
+ *  then leaves out the last rows, until it all fits above the footer. A card with
+ *  room to spare is moved down, so it sits a little above the middle. */
 export const planCard = (spec: CardSpec, measure: Measure): CardPlan => {
   let rows = spec.rows?.length ? spec.rows : null;
   let bigMax = rows ? 230 : 330, rowGap = 108;
-  const go = () => layout(spec, rows, measure, bigMax, rowGap);
+  const go = (top = START) => layout(spec, rows, measure, bigMax, rowGap, top);
   while (go().bottom > LIMIT && bigMax > 110) bigMax -= 20;
   while (go().bottom > LIMIT && rowGap > 76) rowGap -= 6;
   while (rows && rows.length > 1 && go().bottom > LIMIT) rows = rows.slice(0, -1);
-  return go();
+  const spare = LIMIT - go().bottom;
+  return go(START + Math.max(0, Math.round(spare * 0.42)));
+};
+
+/** Draws right-aligned text with every digit in a slot of the same width. */
+const drawTabular = (ctx: CanvasRenderingContext2D, text: string, right: number, y: number) => {
+  const slot = Math.max(...'0123456789'.split('').map(d => ctx.measureText(d).width));
+  let x = right;
+  ctx.textAlign = 'center';
+  for (const ch of graphemes(text).reverse()) {
+    const w = /^\d$/.test(ch) ? slot : ctx.measureText(ch).width;
+    ctx.fillText(ch, x - w / 2, y);
+    x -= w;
+  }
 };
 
 export const drawCard = async (spec: CardSpec): Promise<Blob> => {
   try {
-    await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('600 40px Onest')]);
+    await Promise.all(['400 52px Onest', '500 48px Onest', '600 100px Onest'].map(f => document.fonts.load(f)));
   } catch { /* system fonts are fine too */ }
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d')!;
+  const spacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
   const plan = planCard(spec, (font, t) => { ctx.font = font; return ctx.measureText(t).width; });
 
+  // Flat background, one column of text, a footer. Nothing decorative: spec.emoji is not drawn.
+  // If the accent would vanish into the background, the text colour stands in for it.
+  const accent = spec.accent.toLowerCase() === spec.bg.toLowerCase() ? spec.ink : spec.accent;
   ctx.fillStyle = spec.bg; ctx.fillRect(0, 0, W, H);
-  // Shapes: the bottom one only when the text ends above it.
-  ctx.fillStyle = spec.accent;
-  ctx.beginPath(); ctx.arc(CIRCLE.x, CIRCLE.y, CIRCLE.r, 0, Math.PI * 2); ctx.fill();
-  if (plan.square) {
-    ctx.save(); ctx.translate(SQUARE.x, SQUARE.y); ctx.rotate(SQUARE.tilt);
-    ctx.fillRect(-SQUARE.half, -SQUARE.half, SQUARE.half * 2, SQUARE.half * 2); ctx.restore();
-  }
-
   ctx.fillStyle = spec.ink;
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `700 46px ${FONT}`;
-  ctx.fillText(spec.title, PAD, 170);
-  if (spec.emoji) {
-    ctx.font = `200px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(spec.emoji, W - 230, 340);
-  }
-  ctx.globalAlpha = 0.25;
-  for (const y of plan.rules) ctx.fillRect(PAD, y, W - PAD * 2, 3);
-  ctx.globalAlpha = 1;
-  for (const t of plan.texts) {
-    ctx.font = t.font;
-    ctx.textAlign = t.align;
-    ctx.fillText(t.text, t.x, t.y);
+  ctx.textAlign = 'left';
+
+  ctx.globalAlpha = 0.65;
+  ctx.font = `500 40px ${FONT}`;
+  ctx.fillText(spec.title, PAD, 150);
+
+  ctx.globalAlpha = 0.16;
+  for (const y of plan.rules) ctx.fillRect(PAD, y, FULL, 2);
+  for (const b of plan.bars) {
+    ctx.fillStyle = spec.ink; ctx.globalAlpha = 0.12;
+    ctx.fillRect(PAD, b.y, FULL, BAR);
+    ctx.fillStyle = b.first ? accent : spec.ink; ctx.globalAlpha = b.first ? 1 : 0.3;
+    ctx.fillRect(PAD, b.y, Math.max(BAR, FULL * b.part), BAR);
   }
 
-  // Watermark: where it came from.
-  ctx.font = `700 40px ${BODY}`;
-  ctx.textAlign = 'center';
+  for (const t of plan.texts) {
+    ctx.font = t.font;
+    ctx.fillStyle = t.accent ? accent : spec.ink;
+    ctx.globalAlpha = t.alpha ?? 1;
+    // Tighter letters for the big text, where the browser can do it. Measured without, so it only gets narrower.
+    spacing.letterSpacing = t.track ? `${(t.track * t.size).toFixed(1)}px` : '0px';
+    if (t.tabular && t.align === 'right' && /\d/.test(t.text)) drawTabular(ctx, t.text, t.x, t.y);
+    else { ctx.textAlign = t.align; ctx.fillText(t.text, t.x, t.y); }
+  }
+  spacing.letterSpacing = '0px';
+
+  // Footer: where it came from, under a thin rule.
+  ctx.fillStyle = spec.ink;
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 0.16;
+  ctx.fillRect(PAD, FOOT, FULL, 2);
   ctx.globalAlpha = 0.85;
-  ctx.fillText('chatwrapped.dhananjaytech.app', W / 2, H - 120);
-  ctx.font = `600 34px ${BODY}`;
-  ctx.fillText('by @dhananjay_tech · made on my phone, nothing uploaded', W / 2, H - 68);
+  ctx.font = `500 36px ${FONT}`;
+  ctx.fillText('chatwrapped.dhananjaytech.app', PAD, FOOT + 70);
+  ctx.globalAlpha = 0.65;
+  const by = 'by @dhananjay_tech · made on my phone, nothing uploaded';
+  let bs = 30;
+  ctx.font = `400 ${bs}px ${FONT}`;
+  while (bs > 22 && ctx.measureText(by).width > FULL) { bs -= 1; ctx.font = `400 ${bs}px ${FONT}`; }
+  ctx.fillText(by, PAD, FOOT + 120);
   ctx.globalAlpha = 1;
 
   return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('no image'))), 'image/png'));

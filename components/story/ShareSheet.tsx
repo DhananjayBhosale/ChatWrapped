@@ -47,42 +47,43 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   return (
     <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet-up bg-cream text-ink w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[94vh] overflow-y-auto">
+      <div className="sheet-up bg-surface text-ink w-full sm:max-w-md rounded-t-[20px] sm:rounded-card px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] max-h-[94vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display font-extrabold text-2xl">Share this</h2>
-          <button ref={closeRef} type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X size={24} /></button>
+          <h2 className="text-section">Share image</h2>
+          <button ref={closeRef} type="button" onClick={onClose} className="-mr-2.5 w-11 h-11 grid place-items-center rounded-control hover:bg-ink/5" aria-label="Close"><X size={20} /></button>
         </div>
         <div className="flex gap-4 items-start">
-          <div className="w-[38%] shrink-0 aspect-[9/16] rounded-xl overflow-hidden border-2 border-ink bg-white">
+          <div className="w-[38%] shrink-0 aspect-[9/16] rounded-control overflow-hidden border border-line bg-paper">
             {url
               ? <button type="button" onClick={() => setBig(true)} className="block w-full h-full" aria-label="Show the image full size"><img src={url} alt="Preview of the image you will share" className="w-full h-full object-cover" /></button>
-              : <div className="w-full h-full animate-pulse bg-black/10" />}
+              : <div className="w-full h-full animate-pulse bg-ink/5" />}
           </div>
           <div className="flex-1 min-w-0 space-y-3">
-            <label className="flex items-center justify-between gap-3 bg-white border-2 border-ink rounded-2xl px-4 min-h-[56px] cursor-pointer">
-              <span><span className="block font-bold">Hide names</span><span className="block text-sm opacity-75">Names become initials</span></span>
-              <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="w-6 h-6 accent-[#141414]" />
+            <label className="relative flex items-center justify-between gap-3 min-h-[56px] py-2 border-b border-line cursor-pointer">
+              <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
+              <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
+              <span aria-hidden="true" className="relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
             </label>
             {canShare && (
-              <button type="button" onClick={doShare} className="w-full h-14 rounded-2xl bg-ink text-cream font-bold text-lg inline-flex items-center justify-center gap-2">
-                <Share2 size={20} aria-hidden="true" /> Share
+              <button type="button" onClick={doShare} className="btn-primary w-full">
+                <Share2 size={18} aria-hidden="true" /> Share
               </button>
             )}
             <a href={url || undefined} download={file?.name} aria-disabled={!url}
-              className={`w-full h-14 rounded-2xl font-bold text-lg inline-flex items-center justify-center gap-2 border-2 border-ink ${canShare ? 'bg-white' : 'bg-ink text-cream'} ${url ? '' : 'opacity-50 pointer-events-none'}`}>
-              <Download size={20} aria-hidden="true" /> Save image
+              className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${url ? '' : 'opacity-50 pointer-events-none'}`}>
+              <Download size={18} aria-hidden="true" /> Save image
             </a>
             {inApp
-              ? <p className="text-sm font-semibold">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
-              : <p className="text-sm opacity-75">Made on this device. It goes only where you send it.</p>}
-            {msg && <p className="text-sm font-semibold text-[#b42318]">{msg}</p>}
+              ? <p className="text-label text-ink">In this app, saving may not work. Tap the picture, then press and hold it to save. Or open this page in Chrome or Safari.</p>
+              : <p className="label">Made on this device. It goes only where you send it.</p>}
+            {msg && <p className="text-label text-accent-ink">{msg}</p>}
           </div>
         </div>
       </div>
       {big && url && (
         <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>
-          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-xl" />
-          <p className="text-cream font-semibold text-center mt-3">Press and hold the picture to save it. Tap anywhere else to go back.</p>
+          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control" />
+          <p className="text-label text-paper text-center mt-3">Press and hold the picture to save it. Tap anywhere else to go back.</p>
         </div>
       )}
     </div>

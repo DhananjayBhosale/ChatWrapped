@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, Github, Lock, ShieldCheck, Upload, WifiOff, UserX, ChevronDown } from 'lucide-react';
+import { ChevronDown, Download, Lock, ShieldCheck, Upload, UserX, WifiOff } from 'lucide-react';
 import { FAQS } from '../../utils/faq';
 import { useInstall } from '../../utils/install';
 
@@ -11,30 +11,43 @@ interface Props {
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
-/** A little phone that plays a few slides on a loop. */
-const PreviewPhone: React.FC = () => {
-  const slides = [
-    { bg: '#ff5a36', ink: '#141414', k: 'You two sent', b: '4,671', s: 'messages in 2025' },
-    { bg: '#2f5bff', ink: '#ffffff', k: 'You talk the most at', b: '11 PM', s: 'Raat ke ullu 🦉' },
-    { bg: '#ff8ac0', ink: '#141414', k: 'Top emoji', b: '😂', s: '1,204 times' },
-    { bg: '#e7e3f1', ink: '#141414', k: 'Ghost of 2025 👻', b: 'Aarav', s: 'left Meera on read 23 times' },
-  ];
-  return (
-    <div className="relative w-[230px] aspect-[9/18.5] rounded-[38px] border-[7px] border-ink bg-ink shadow-[10px_10px_0_#141414] overflow-hidden mx-auto rotate-[3deg]" aria-hidden="true">
-      <div className="flex h-full" style={{ animation: 'loop4 14s var(--ease-out) infinite' }}>
-        {[...slides, slides[0]].map((s, i) => (
-          <div key={i} className="relative shrink-0 w-full h-full px-5 flex flex-col justify-center overflow-hidden" style={{ background: s.bg, color: s.ink }}>
-            <div className="absolute -right-10 -top-8 w-36 h-36 rounded-full" style={{ background: i % 2 ? '#ffd84d' : '#141414', opacity: i % 2 ? 1 : 0.9 }} />
-            <div className="absolute flex gap-1 top-3 inset-x-3">{slides.map((_, j) => <span key={j} className="flex-1 h-1 rounded-full" style={{ background: s.ink, opacity: j <= i % 4 ? 1 : 0.3 }} />)}</div>
-            <p className="relative font-display font-bold text-sm">{s.k}</p>
-            <p className="relative font-display font-extrabold text-[3.4rem] leading-none tracking-tight my-1 break-words">{s.b}</p>
-            <p className="relative font-semibold text-sm">{s.s}</p>
-          </div>
-        ))}
+/** The page column: 20px gutter on phones, 32px from md. */
+const COLUMN = 'max-w-5xl mx-auto px-5 md:px-8';
+
+/** One still slide, the way the story opens. A wide card on phones, a phone frame from md. */
+const PreviewSlide: React.FC = () => (
+  <div className="w-full max-w-md md:w-[272px] md:rounded-[28px] md:border md:border-line md:bg-surface md:p-2" aria-hidden="true">
+    <div className="relative aspect-[5/4] md:aspect-[9/18] rounded-card md:rounded-[20px] bg-ink text-paper px-6 flex flex-col justify-center">
+      <div className="absolute top-4 inset-x-4 flex gap-1">
+        {Array.from({ length: 8 }, (_, i) => <span key={i} className={`flex-1 h-0.5 rounded-full ${i === 0 ? 'bg-paper' : 'bg-paper/30'}`} />)}
       </div>
+      <p className="text-label text-paper/65">You two sent</p>
+      <p className="tnum font-semibold text-accent text-[4.5rem] leading-[0.95] tracking-[-0.045em] mt-2">4,671</p>
+      <p className="mt-2">messages in 2025</p>
+      <div className="flex gap-0.5 h-1.5 mt-8">
+        <span className="bg-accent rounded-[2px]" style={{ width: '54%' }} />
+        <span className="bg-paper/30 rounded-[2px]" style={{ width: '46%' }} />
+      </div>
+      <p className="tnum text-label text-paper/65 mt-3">Meera 54% · Aarav 46%</p>
     </div>
-  );
-};
+  </div>
+);
+
+/** A section under a 1px line: heading in the left column, content on the right from md. */
+const Section: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
+  <section id={id} className="border-t border-line">
+    <div className={`${COLUMN} py-16 md:py-24 md:grid md:grid-cols-12 md:gap-8`}>
+      <h2 className="text-section max-md:text-[1.5rem] md:col-span-4">{title}</h2>
+      <div className="mt-8 md:mt-0 md:col-span-8">{children}</div>
+    </div>
+  </section>
+);
+
+const INSIDE = [
+  'Messages and who talks more', 'Longest streak', 'Your chat clock', 'Every day of the year',
+  'Ghost of the year', 'Top emojis and laughs', 'Good mornings vs good nights', 'Signature words',
+  'Group awards', 'Your chat type', 'Word Hunter', 'Compare years',
+];
 
 type App = 'whatsapp' | 'arattai';
 type Phone = 'android' | 'iphone';
@@ -49,12 +62,12 @@ const STEPS: Record<App, Record<Phone, React.ReactNode[]>> = {
   },
 };
 
-/** A row of pill buttons (WhatsApp / Arattai, Android / iPhone). */
-const Pills = <T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) => (
-  <div className="flex gap-2" role="tablist" aria-label={label}>
+/** A two-way switch (WhatsApp / Arattai, Android / iPhone). */
+const Segmented = <T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) => (
+  <div className="inline-flex bg-surface border border-line rounded-control" role="tablist" aria-label={label}>
     {options.map(([v, text]) => (
       <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)}
-        className={`h-12 px-6 rounded-full font-bold border-2 border-ink ${value === v ? 'bg-ink text-cream' : 'bg-white'}`}>{text}</button>
+        className={`relative h-11 min-w-[6rem] px-4 rounded-[11px] text-label transition-colors duration-150 focus-visible:z-10 ${value === v ? 'bg-ink text-paper' : 'text-ink hover:bg-ink/5'}`}>{text}</button>
     ))}
   </div>
 );
@@ -63,26 +76,25 @@ const ExportSteps: React.FC = () => {
   const [app, setApp] = useState<App>('whatsapp');
   const [phone, setPhone] = useState<Phone>(() => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : 'android'));
   return (
-    <section id="how" className="max-w-3xl mx-auto px-6 py-14">
-      <h2 className="font-display font-extrabold text-4xl tracking-tight">How to export a chat</h2>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 mt-5">
-        <Pills label="Chat app" value={app} options={[['whatsapp', 'WhatsApp'], ['arattai', 'Arattai']]} onChange={setApp} />
-        <Pills label="Your phone" value={phone} options={[['android', 'Android'], ['iphone', 'iPhone']]} onChange={setPhone} />
+    <Section id="how" title="How to export a chat">
+      <div className="flex flex-wrap gap-3">
+        <Segmented label="Chat app" value={app} options={[['whatsapp', 'WhatsApp'], ['arattai', 'Arattai']]} onChange={setApp} />
+        <Segmented label="Your phone" value={phone} options={[['android', 'Android'], ['iphone', 'iPhone']]} onChange={setPhone} />
       </div>
-      <ol className="mt-6 space-y-3" role="tabpanel">
+      <ol className="mt-8 border-b border-line [&_b]:font-semibold" role="tabpanel">
         {STEPS[app][phone].map((s, i) => (
-          <li key={i} className="flex gap-4 items-start bg-white border-2 border-ink rounded-2xl px-4 py-3 text-lg">
-            <span className="shrink-0 w-9 h-9 rounded-full bg-sun border-2 border-ink grid place-items-center font-display font-extrabold">{i + 1}</span>
-            <span className="pt-1">{s}</span>
+          <li key={i} className="flex gap-5 py-4 border-t border-line">
+            <span className="tnum shrink-0 w-4 text-muted">{i + 1}</span>
+            <span>{s}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-base">
+      <p className="mt-6 text-muted max-w-[60ch]">
         {app === 'whatsapp'
           ? 'Group chats work too. Use “Without media”: ChatWrapped only needs the text, and the file stays small.'
           : 'Arattai exports one-to-one chats only. Use “Without media”: ChatWrapped only needs the text, and the file stays small.'}
       </p>
-    </section>
+    </Section>
   );
 };
 
@@ -90,33 +102,29 @@ const InstallSection: React.FC = () => {
   const { state, install, android } = useInstall();
   if (state === 'installed') return null;
   return (
-    <section id="install" className="bg-mint border-y-2 border-ink">
-      <div className="max-w-3xl mx-auto px-6 py-14">
-        <h2 className="font-display font-extrabold text-4xl tracking-tight">Add it to your phone 📲</h2>
-        <p className="mt-4 text-lg font-medium max-w-2xl">
-          No app store, no APK. It installs from this page, opens like an app and works offline.
-          {state === 'ios' ? '' : ' On Android it also shows up in WhatsApp’s and Arattai’s share menu, so you can send an exported chat straight to it.'}
+    <Section id="install" title="Add it to your phone">
+      <p className="max-w-[60ch]">
+        No app store, no APK. It installs from this page, opens like an app and works offline.
+        {state === 'ios' ? '' : ' On Android it also shows up in WhatsApp’s and Arattai’s share menu, so you can send an exported chat straight to it.'}
+      </p>
+      {state === 'prompt' && (
+        <button type="button" onClick={install} className="btn-primary mt-6 w-full sm:w-auto">
+          <Download size={18} aria-hidden="true" /> Install ChatWrapped
+        </button>
+      )}
+      {state === 'ios' && (
+        <p className="card mt-6 p-5 max-w-[60ch] [&_b]:font-semibold">
+          In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. iPhone doesn’t let web apps appear in the share menu, so save the export to Files and choose it in ChatWrapped.
         </p>
-        {state === 'prompt' && (
-          <button type="button" onClick={install}
-            className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-3 h-16 px-8 rounded-2xl bg-ink text-cream font-bold text-xl shadow-[5px_5px_0_#ff5a36] hover:-translate-y-0.5 active:translate-y-[3px] active:shadow-[2px_2px_0_#ff5a36] transition-transform">
-            <Download size={24} aria-hidden="true" /> Install ChatWrapped
-          </button>
-        )}
-        {state === 'ios' && (
-          <p className="mt-6 bg-white border-2 border-ink rounded-2xl px-5 py-4 text-lg max-w-xl">
-            In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. iPhone doesn’t let web apps appear in the share menu, so save the export to Files and choose it in ChatWrapped.
-          </p>
-        )}
-        {state === 'manual' && (
-          <p className="mt-6 bg-white border-2 border-ink rounded-2xl px-5 py-4 text-lg max-w-xl">
-            {android
-              ? <>Open this page in <b>Chrome</b>, tap <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).</>
-              : <>In Chrome or Edge, use the <b>install</b> icon in the address bar. On a phone, open this page in Chrome (Android) or Safari (iPhone).</>}
-          </p>
-        )}
-      </div>
-    </section>
+      )}
+      {state === 'manual' && (
+        <p className="card mt-6 p-5 max-w-[60ch] [&_b]:font-semibold">
+          {android
+            ? <>Open this page in <b>Chrome</b>, tap <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).</>
+            : <>In Chrome or Edge, use the <b>install</b> icon in the address bar. On a phone, open this page in Chrome (Android) or Safari (iPhone).</>}
+        </p>
+      )}
+    </Section>
   );
 };
 
@@ -150,99 +158,90 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
   useEffect(() => { if (error) errRef.current?.focus(); }, [error]);
 
   return (
-    <div className="min-h-screen bg-cream text-ink overflow-x-hidden">
-      <header className="max-w-6xl mx-auto px-6 pt-5 flex items-center justify-between">
-        <a href="/" className="flex items-center gap-2 font-display font-extrabold text-xl">
-          <img src="/favicon.svg" alt="" width={30} height={30} /> ChatWrapped
-        </a>
-        <a href="https://github.com/DhananjayBhosale/ChatWrapped" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 h-11 px-3 rounded-full font-semibold hover:bg-black/5">
-          <Github size={20} aria-hidden="true" /> <span>Open source</span>
-        </a>
+    <div className="min-h-screen bg-paper text-ink overflow-x-hidden">
+      <header className="border-b border-line">
+        <div className={`${COLUMN} h-16 flex items-center justify-between`}>
+          <a href="/" className="inline-flex items-center gap-2.5 min-h-[44px] font-semibold tracking-[-0.01em]">
+            <img src="/favicon.svg" alt="" width={24} height={24} /> ChatWrapped
+          </a>
+          <a href="https://github.com/DhananjayBhosale/ChatWrapped" target="_blank" rel="noopener noreferrer" className="link text-label inline-flex items-center min-h-[44px]">GitHub</a>
+        </div>
       </header>
 
       <main>
-        <section className="max-w-6xl mx-auto px-6 pt-8 pb-12 grid md:grid-cols-[1.25fr_1fr] gap-10 items-center">
-          <div>
-            <p className="inline-flex items-center gap-2 bg-mint border-2 border-ink rounded-full px-3 py-1 font-bold text-sm rise"><Lock size={15} aria-hidden="true" /> Your chat never leaves your phone</p>
-            <h1 className="font-display font-extrabold text-[clamp(3rem,11vw,6.2rem)] leading-[0.9] tracking-[-0.045em] mt-5 rise" style={{ animationDelay: '60ms' }}>
-              Your WhatsApp year, <span className="relative inline-block"><span className="relative z-10">Wrapped.</span><span className="absolute left-0 right-0 bottom-[0.08em] h-[0.28em] bg-tomato -z-0" aria-hidden="true" /></span>
-            </h1>
-            <p className="text-[clamp(1.1rem,3.6vw,1.35rem)] font-medium mt-5 max-w-xl rise" style={{ animationDelay: '120ms' }}>
-              Top emojis, busiest hours, longest streak, the ghost of the year and your chat’s personality — as a story you can share. Works with WhatsApp and Arattai chats.
+        <section className={`${COLUMN} pt-12 pb-16 md:py-24 grid md:grid-cols-12 gap-x-8 gap-y-12 items-center`}>
+          <div className="md:col-span-7">
+            <p className="label flex items-center gap-2 rise"><Lock size={15} aria-hidden="true" /> Your chat never leaves your phone</p>
+            <h1 className="text-title mt-4 [text-wrap:balance] rise" style={{ animationDelay: '40ms' }}>Your WhatsApp year, as a story.</h1>
+            <p className="mt-5 text-muted max-w-[60ch] rise" style={{ animationDelay: '80ms' }}>
+              Who talks more, your longest streak, the hour you chat most and the words you each keep using, told slide by slide. Works with chats exported from WhatsApp or Arattai.
             </p>
 
-            <div className="mt-7 rise" style={{ animationDelay: '180ms' }}>
+            <div className="mt-8 rise" style={{ animationDelay: '120ms' }}>
               <input ref={input} id="file-input" type="file" accept=".txt,.zip,text/plain,application/zip" className="sr-only" tabIndex={-1}
                 onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
-              <button type="button" onClick={() => input.current?.click()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 h-16 px-8 rounded-2xl bg-ink text-cream font-bold text-xl shadow-[5px_5px_0_#ff5a36] hover:-translate-y-0.5 active:translate-y-[3px] active:shadow-[2px_2px_0_#ff5a36] transition-transform">
-                <Upload size={24} aria-hidden="true" /> Choose your chat file
+              <button type="button" onClick={() => input.current?.click()} className="btn-primary w-full sm:w-auto">
+                <Upload size={18} aria-hidden="true" /> Choose your chat file
               </button>
-              {!touch && <p className="mt-3 font-medium">…or drop the .txt or .zip anywhere on this page.</p>}
-              <button type="button" onClick={onSample} className="mt-3 inline-flex items-center h-12 font-bold text-lg underline decoration-[3px] decoration-tomato underline-offset-[6px] hover:decoration-ink">
-                Not ready? Try a sample chat →
-              </button>
+              {!touch && <p className="label mt-3">Or drop the .txt or .zip anywhere on this page.</p>}
+              <div className="mt-1">
+                <button type="button" onClick={onSample} className="link inline-flex items-center min-h-[44px] font-medium">Try a sample chat</button>
+              </div>
             </div>
 
             {error && (
-              <div ref={errRef} tabIndex={-1} role="alert" className="mt-5 bg-white border-[3px] border-tomato rounded-2xl p-4 max-w-xl">
-                <p className="font-bold text-lg">{error.title}</p>
-                <p className="mt-1">{error.body}</p>
+              <div ref={errRef} tabIndex={-1} role="alert" className="card border-accent-ink mt-4 p-4 max-w-[60ch]">
+                <p className="font-semibold">{error.title}</p>
+                <p className="mt-1 text-muted">{error.body}</p>
               </div>
             )}
 
-            <ul className="flex flex-wrap gap-2 mt-7" aria-label="Privacy">
-              {[[<ShieldCheck key="a" size={16} />, 'Never uploaded'], [<UserX key="b" size={16} />, 'No sign-up'], [<WifiOff key="c" size={16} />, 'Works offline']].map(([i, t]) => (
-                <li key={t as string} className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-full px-3 py-1.5 font-semibold text-sm">{i}{t}</li>
+            <ul className="label flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-2 mt-8" aria-label="Privacy">
+              {[[<ShieldCheck key="a" size={16} aria-hidden="true" />, 'Never uploaded'], [<UserX key="b" size={16} aria-hidden="true" />, 'No sign-up'], [<WifiOff key="c" size={16} aria-hidden="true" />, 'Works offline']].map(([i, t]) => (
+                <li key={t as string} className="inline-flex items-center gap-2">{i}{t}</li>
               ))}
             </ul>
-            <a href="#how" className="mt-6 inline-flex items-center gap-1 font-semibold py-2">How do I export a chat? <ChevronDown size={18} aria-hidden="true" /></a>
+            <a href="#how" className="link text-label mt-3 inline-flex items-center min-h-[44px]">How do I export a chat?</a>
           </div>
-          <div className="py-4"><PreviewPhone /></div>
+          <div className="md:col-span-5 md:justify-self-end"><PreviewSlide /></div>
         </section>
 
-        <section className="bg-ink text-cream">
-          <div className="max-w-6xl mx-auto px-6 py-12">
-            <h2 className="font-display font-extrabold text-3xl">What’s inside your story</h2>
-            <ul className="mt-5 flex flex-wrap gap-2.5">
-              {['💬 Messages & who talks more', '🔥 Longest streak', '🕚 Your chat clock', '📅 Every day of the year', '👻 Ghost of the year', '😂 Top emojis & laughs', '☀️ Good mornings vs good nights', '🗣️ Signature words', '🏆 Group awards', '🌙 Your chat type', '🔎 Word Hunter', '📊 Compare years'].map(t => (
-                <li key={t} className="rounded-full border-2 border-cream/30 px-4 py-2 font-semibold">{t}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <Section title="What’s inside your story">
+          <ul className="grid sm:grid-cols-2 gap-x-8 border-b border-line sm:border-b-0">
+            {INSIDE.map(t => <li key={t} className="py-3.5 border-t border-line sm:last:border-b sm:[&:nth-last-child(2)]:border-b">{t}</li>)}
+          </ul>
+        </Section>
 
         <ExportSteps />
 
         <InstallSection />
 
-        <section className="max-w-3xl mx-auto px-6 py-14">
-          <h2 className="font-display font-extrabold text-4xl tracking-tight">How your chat stays private</h2>
-          <div className="mt-5 space-y-2">
+        <Section title="How your chat stays private">
+          <div className="border-b border-line">
             {FAQS.map(f => (
-              <details key={f.q} className="group bg-white border-2 border-ink rounded-2xl">
-                <summary className="flex items-center justify-between gap-3 cursor-pointer list-none px-5 min-h-[56px] py-3 font-bold text-lg">
-                  {f.q}<ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              <details key={f.q} className="group border-t border-line">
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden min-h-[56px] py-4 font-medium">
+                  {f.q}<ChevronDown size={18} className="shrink-0 text-muted transition-transform duration-150 group-open:[transform:scaleY(-1)]" aria-hidden="true" />
                 </summary>
-                <p className="px-5 pb-4 text-base leading-relaxed">{f.a}</p>
+                <p className="pb-5 pr-8 text-muted max-w-[60ch]">{f.a}</p>
               </details>
             ))}
           </div>
-        </section>
+        </Section>
       </main>
 
-      <footer className="border-t-2 border-ink">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
-          <a className="py-1 underline underline-offset-4" href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer">Made by @Dhananjay_Tech</a>
-          <a className="py-1 underline underline-offset-4" href="https://dhananjaytech.app" target="_blank" rel="noopener noreferrer">More apps</a>
-          <a className="py-1 underline underline-offset-4" href="https://dhananjaytech.com" target="_blank" rel="noopener noreferrer">Deals & gadgets</a>
-          <span className="py-1 opacity-75 font-medium">Not affiliated with WhatsApp, Meta, Arattai or Zoho.</span>
+      <footer className="border-t border-line">
+        <div className={`${COLUMN} py-8 flex flex-wrap items-center gap-x-6 gap-y-1 text-label text-muted`}>
+          <a className="link inline-flex items-center min-h-[44px]" href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer">Made by @Dhananjay_Tech</a>
+          <a className="link inline-flex items-center min-h-[44px]" href="https://dhananjaytech.app" target="_blank" rel="noopener noreferrer">More apps</a>
+          <a className="link inline-flex items-center min-h-[44px]" href="https://dhananjaytech.com" target="_blank" rel="noopener noreferrer">Deals & gadgets</a>
+          <span className="w-full md:w-auto md:ml-auto py-2">Not affiliated with WhatsApp, Meta, Arattai or Zoho.</span>
         </div>
       </footer>
 
       {dragging && (
-        <div className="fixed inset-0 z-50 bg-tomato/95 grid place-items-center pointer-events-none fade-in">
-          <p className="font-display font-extrabold text-5xl text-ink text-center px-6">Drop your chat here 💬</p>
+        <div className="fixed inset-0 z-50 bg-ink/[0.92] grid place-items-center pointer-events-none fade-in">
+          <p className="text-section text-paper px-6">Drop your chat file</p>
         </div>
       )}
     </div>
