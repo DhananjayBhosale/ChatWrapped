@@ -114,3 +114,30 @@ describe('first message with a very long word', () => {
     expect(p).toContain('[overflow-wrap:anywhere]');
   });
 });
+
+// A chat where one person types on an iPhone (curly ’, the default) and the other on Android (straight ').
+const mixedApostrophes = () => {
+  const iphone = ['I’m home', 'don’t worry', 'it’s fine', 'I’m on my way', 'that’s great', 'can’t wait', 'I’m hungry', 'don’t forget the cake', 'it’s raining', 'let’s eat biryani'];
+  const android = iphone.map(s => s.replace(/’/g, "'"));
+  const lines: string[] = [];
+  for (let d = 1; d <= 28; d++) for (let i = 0; i < 10; i++) {
+    lines.push(`${String(d).padStart(2, '0')}/03/25, 9:${String(i * 5).padStart(2, '0')} pm - Riya: ${iphone[(i + d) % 10]}`);
+    lines.push(`${String(d).padStart(2, '0')}/03/25, 9:${String(i * 5 + 1).padStart(2, '0')} pm - Kabir: ${android[(i + d) % 10]}`);
+  }
+  return parseChatText(lines.join('\n')).messages;
+};
+
+describe('Word Hunter with iPhone and Android apostrophes', () => {
+  // Searching "don't" found only the Android person's 56; the iPhone person's 56 "don’t" were missed, and the other way round.
+  it.each(["don't", 'don’t'])('counts both kinds when you search %s', async term => {
+    const { countTerm } = await import('../utils/search');
+    const r = countTerm(mixedApostrophes(), term);
+    expect(r?.total).toBe(112);
+    expect(Object.fromEntries(r!.rows)).toEqual({ Riya: 56, Kabir: 56 });
+  });
+  it('still matches whole words only', async () => {
+    const { countTerm } = await import('../utils/search');
+    const msgs = parseChatText("13/02/25, 9:15 pm - Priya: I'm here, him too\n13/02/25, 9:16 pm - Rohan: I’m late").messages;
+    expect(countTerm(msgs, "i'm")?.total).toBe(2);
+  });
+});
