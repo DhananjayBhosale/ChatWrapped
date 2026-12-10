@@ -86,3 +86,14 @@ describe('the day-by-day calendar on a laptop', () => {
     expect(wrap?.find(x => x.startsWith('md:max-w-'))).toMatch(/svh/);
   });
 });
+
+describe('Everyone with a one-message chat', () => {
+  // The menu said "1 message", but Everyone said "1 person · 1 messages".
+  it('says "1 message", not "1 messages"', async () => {
+    const { default: Everyone } = await import('../components/menu/Everyone');
+    const a = analyze(parseChatText('13/02/25, 9:15 pm - Priya: hi').messages, null);
+    const html = renderToStaticMarkup(<Everyone a={a} onBack={() => {}} onHunt={() => {}} />);
+    expect(html).not.toMatch(/\b1 messages\b/);
+    expect(html).toMatch(/\b1 message\b/);
+  });
+});
