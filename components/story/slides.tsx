@@ -117,6 +117,8 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const inYear = a.year !== null ? ` in ${a.year}` : '';
   const top = a.users.slice(0, a.isGroup ? 5 : 2);
   const [u1, u2] = a.users;
+  // A chat with yourself, or a year when only one of the two wrote.
+  const solo = !a.isGroup && !u2;
   const slides: Slide[] = [];
   const add = (tone: Tone, s: Omit<Slide, 'duration' | 'bg' | 'ink' | 'accent'> & { duration?: number }) =>
     slides.push({ duration: 7000, bg: P[tone].bg, ink: INK, accent: P[tone].accent, ...s });
@@ -569,7 +571,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Rise delay={800} className="mt-4 short:mt-3 tiny:hidden">{ctx.badge}</Rise>
       </Body>
     ),
-    card: (nm, hidden) => card('cream', { kicker: !hidden ? chatName : a.isGroup ? 'Our group chat' : `${nm(u1?.name ?? '')} & ${nm(u2?.name ?? '')}`, big: fmt(a.total), sub: ['messages'], rows: summaryRows(nm).slice(1) }),
+    card: (nm, hidden) => card('cream', { kicker: !hidden ? chatName : a.isGroup ? 'Our group chat' : solo ? nm(u1?.name ?? '') : `${nm(u1?.name ?? '')} & ${nm(u2?.name ?? '')}`, big: fmt(a.total), sub: ['messages'], rows: summaryRows(nm).slice(1) }),
   });
 
   // ---- What next

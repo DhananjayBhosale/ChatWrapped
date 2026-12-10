@@ -14,10 +14,11 @@
 import type { DateOrder, MediaKind, Message, ParseResult } from '../types';
 
 // Start of a message line: date, time, optional AM/PM, then " - " (Android) or "] " (iPhone).
+// Arabic phones put a right-to-left mark after each part of the date and use the Arabic comma ("١٢/٣/٢٠٢٦، ١٠:٣٠ م").
 // Group 8 is an AM/PM word written in another script (Marathi "म.उ.", Punjabi "ਬਾ.ਦੁ." …), only accepted
 // right before the " - " or "]" that ends the date part, so it is never glued onto the sender's name.
 const LINE =
-  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–|•·]\s))?\]?(?:\s*[-–|•·]\s+|\s+)/;
+  /^\[?(\d{1,4})\u200f?[./-]\u200f?(\d{1,2})\u200f?[./-]\u200f?(\d{1,4})[\u200e\u200f]?[,،]?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([aApP])\.?\s*[mM]\.?|\s*([^\s\d\]\-–:,.][^\s\]]{0,15}(?:\s[^\s\d\]\-–]{1,15})?)(?=\]|\s*[-–|•·]\s))?\]?(?:\s*[-–|•·]\s+|\s+)/;
 
 // AM/PM written in the phone's language. Keys have dots and spaces removed.
 // 'a' = AM, 'p' = PM, 'n' = "at night" (after 6 it is PM, before it AM: रात्री १०:०० is 10 PM, रात्री १:०० is 1 AM).
@@ -36,7 +37,7 @@ const NATIVE_AMPM: Record<string, 'a' | 'p' | 'n'> = {
   'قبلدوپہر': 'a', 'بعددوپہر': 'p', // Urdu
   'قظ': 'a', 'بظ': 'p', // Persian
 };
-const ampmKey = (s: string) => s.replace(/[.\s\u200c\u200d]/g, '');
+const ampmKey = (s: string) => s.replace(/[.\s\u200c-\u200f]/g, '');
 
 // Phones set to Marathi, Bengali, Nepali, Arabic… write dates with their own digits ("२५/१२/२५, ९:०५").
 const DIGIT_ZEROS = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090, 0x17e0, 0x1810, 0xff10];
@@ -100,6 +101,10 @@ const DELETED = /^(this message (was|has been) deleted\.?|you deleted this messa
 // or "Sharma ji left wing" is a person, not a notice.
 const NOTICE_SENDER = /\s(changed|created|renamed)\s[^"“”]*["“”]/i;
 
+// "+91 98765 43210 changed to +91 91234 56789": a member who is not in the contacts got a new number.
+const PHONE = String.raw`\+?\d[\d\s()-]{6,}\d`;
+const NUMBER_CHANGE = new RegExp(`^(${PHONE}) changed to (${PHONE})$`);
+
 const EXT: Record<string, MediaKind> = {
   jpg: 'photo', jpeg: 'photo', png: 'photo', heic: 'photo',
   webp: 'sticker',
@@ -150,6 +155,8 @@ const buildDate = (r: Raw, order: DateOrder): Date | null => {
   else if (order === 'MDY') [month, day, year] = [r.a, r.b, r.c];
   else [day, month, year] = [r.a, r.b, r.c];
   if (year < 100) year += 2000;
+  // Thai phones write the Buddhist-calendar year (2569 = 2026).
+  else if (year > 2400) year -= 543;
   let h = r.h;
   if (r.ap) h = (h % 12) + (r.ap === 'p' || (r.ap === 'n' && h % 12 >= 6) ? 12 : 0);
   const d = new Date(year, month - 1, day, h, r.mi, r.s);
@@ -206,6 +213,7 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   // The date from the last day header line, for exports that write the date once above a day's messages.
   let day: [number, number, number] | null = null;
   let dayYmd = false;
+  const newNumber = new Map<string, string>();
 
   for (let i = 0; i < lines.length; i++) {
     if (opts.onProgress && i % 20000 === 0) opts.onProgress(i / lines.length);
@@ -237,7 +245,11 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
     }
     const rest = line.slice(m[0].length);
     const sep = rest.indexOf(': ');
-    if (sep <= 0 || sep > 80) { last = null; skipped++; continue; } // a notice ("X added Y")
+    if (sep <= 0 || sep > 80) { // a notice ("X added Y")
+      const nc = NUMBER_CHANGE.exec(rest.replace(MARKS, '').trim());
+      if (nc && nc[1] !== nc[2]) newNumber.set(nc[1], nc[2]);
+      last = null; skipped++; continue;
+    }
     const sender = rest.slice(0, sep).replace(MARKS, '').replace(/^~\s*/, '').trim();
     let content = rest.slice(sep + 2);
     if (!sender || NOTICE_SENDER.test(sender)) { last = null; skipped++; continue; }
@@ -270,6 +282,10 @@ export const parseChatText = (text: string, opts: ParseOptions = {}): ParseResul
   const { order, ambiguous } = opts.dateOrder
     ? { order: opts.dateOrder, ambiguous: false }
     : detectDateOrder(raws);
+
+  // One person, not two: messages from the old number count under the newest one.
+  const latest = (name: string) => { for (let i = 0; i < 10 && newNumber.has(name); i++) name = newNumber.get(name)!; return name; };
+  if (newNumber.size) for (const r of raws) r.sender = latest(r.sender);
 
   const messages: Message[] = [];
   for (const r of raws) {
