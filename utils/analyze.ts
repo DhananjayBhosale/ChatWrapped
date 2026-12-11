@@ -1,7 +1,7 @@
 // Turns messages into the numbers the story shows. Pure and local.
 
 import type { Analysis, Award, Count, MediaKind, Message, Personality, UserStat } from '../types';
-import { GM, GN, LAUGH_EMOJI, LAUGH_TEXT, LONG_LAUGH, emojiKey, emojisIn, isContentWord, tokenize, STOP } from './text';
+import { GM, GN, LAUGH_EMOJI, LAUGH_TEXT, LONG_LAUGH, emojiKey, emojisIn, isContentWord, isStop, tokenize } from './text';
 
 export const COLORS = ['#ff5a36', '#2f5bff', '#16a34a', '#b45cf0', '#f59e0b', '#e11d74', '#0891b2', '#7c3aed', '#ca8a04', '#0d9488', '#4f46e5', '#dc2626'];
 
@@ -183,7 +183,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     }
     for (let j = 0; j < words.length - 1; j++) {
       const a = words[j], b = words[j + 1];
-      if (STOP.has(a) && STOP.has(b)) continue;
+      if (isStop(a) && isStop(b)) continue;
       if (nameWords.has(a) || nameWords.has(b)) continue;
       if (/^\p{N}+$/u.test(a) || /^\p{N}+$/u.test(b) || a === b) continue;
       const p = `${a} ${b}`;

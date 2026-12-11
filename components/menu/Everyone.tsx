@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { Analysis, MediaKind, UserStat } from '../../types';
 import { useDialog } from '../useDialog';
-import { fmt } from '../story/parts';
+import { fmt, plural } from '../story/parts';
 import { FindIcon, PairIcon } from './icons';
 import Page from './Page';
 import { METRICS, MEDIA_NAMES, ROW_BG, metric, rangeLabel, showValue, sortUsers, type Metric } from './metrics';
@@ -27,7 +27,7 @@ const Person: React.FC<{ a: Analysis; u: UserStat; onClose: () => void }> = ({ a
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 pt-2">
             <h2 className="text-[1.75rem] md:text-[2rem] font-semibold tracking-[-0.02em] leading-tight break-words">{u.name}</h2>
-            <p className="mt-1 text-[0.9375rem]">{fmt(u.messages)} messages · #{rank} of {a.users.length} by messages</p>
+            <p className="mt-1 text-[0.9375rem]">{plural(u.messages, 'message')} · #{rank} of {a.users.length} by messages</p>
           </div>
           <button type="button" onClick={onClose} className="icon-press shrink-0 w-11 h-11 -mr-2 grid place-items-center rounded-control" aria-label="Close"><X size={22} strokeWidth={1.75} /></button>
         </div>
@@ -76,7 +76,7 @@ const Everyone: React.FC<Props> = ({ a, onBack, onHunt, onPair }) => {
 
   return (
     <Page title="Everyone" onBack={onBack}
-      sub={`${people} ${people === 1 ? 'person' : 'people'} · ${fmt(a.total)} messages · ${rangeLabel(a)}`}
+      sub={`${people} ${people === 1 ? 'person' : 'people'} · ${plural(a.total, 'message')} · ${rangeLabel(a)}`}
       actions={<>
         {onPair && <button type="button" onClick={onPair} className="press inline-flex items-center gap-2 h-11 px-4 rounded-full bg-sky text-sm font-medium"><PairIcon size={18} />Head to head</button>}
         <button type="button" onClick={onHunt} className="press inline-flex items-center gap-2 h-11 px-4 rounded-full bg-butter text-sm font-medium"><FindIcon size={18} />Word Hunter</button>

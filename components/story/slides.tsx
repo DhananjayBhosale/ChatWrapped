@@ -163,7 +163,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <div className="grid justify-items-start mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
             <span className="s-bubble s-typing [grid-area:1/1] self-start !px-4 !py-3" aria-hidden="true"><span><i /><i /><i /></span></span>
             <div className="s-bubble s-land [grid-area:1/1] !px-6 !py-5 !rounded-[28px_28px_28px_6px]">
-              <p className={`font-semibold ${firstSize} leading-[0.95] tracking-[-0.045em] break-words`}>{f.content.trim()}</p>
+              <p className={`font-semibold ${firstSize} leading-[0.95] tracking-[-0.045em] [overflow-wrap:anywhere]`}>{f.content.trim()}</p>
             </div>
           </div>
           <Sub delay={980}>{f.sender}, {when}</Sub>
@@ -172,11 +172,12 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       ) : (
         <Body>
           <Kicker>The first thing said in {yearLabel}</Kicker>
-          {/* Someone is typing… then the first message lands where the dots were. */}
+          {/* Someone is typing… then the first message lands where the dots were.
+              The bubble is as wide as its text, so a long link must be allowed to break (overflow-wrap: anywhere). */}
           <div className="grid justify-items-start mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
             <span className="s-bubble s-typing [grid-area:1/1] self-start !px-4 !py-3" aria-hidden="true"><span><i /><i /><i /></span></span>
             <div className="s-bubble s-land [grid-area:1/1] !px-5 !py-4 !rounded-[20px_20px_20px_4px]">
-              <p className="font-semibold text-[clamp(1.375rem,min(6.6cqw,3.9svh),2rem)] leading-[1.14] tracking-[-0.025em] break-words line-clamp-6">“{f.content.length > 160 ? f.content.slice(0, 157) + '…' : f.content}”</p>
+              <p className="font-semibold text-[clamp(1.375rem,min(6.6cqw,3.9svh),2rem)] leading-[1.14] tracking-[-0.025em] [overflow-wrap:anywhere] line-clamp-6">“{f.content.length > 160 ? f.content.slice(0, 157) + '…' : f.content}”</p>
             </div>
           </div>
           <Sub delay={980}>{f.sender}, {when}</Sub>
@@ -287,7 +288,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => (
         <Body>
           <Kicker>{a.year !== null ? `Your ${a.year}, day by day` : 'Your last 12 months, day by day'}</Kicker>
-          <div className="mt-4 short:mt-3"><Calendar start={a.calendar.start} counts={counts} accent={ACCENT} /></div>
+          {/* On a laptop the slide is wide but not tall: 4 months a row, and never wider than the height allows,
+              so the year, the line under it and the key stay clear of the buttons at the bottom. */}
+          <div className="mt-4 short:mt-3 md:mx-auto md:w-full md:max-w-[max(240px,calc((100svh-440px)*1.25))]"><Calendar start={a.calendar.start} counts={counts} accent={ACCENT} /></div>
           <div className="mt-4 short:mt-3"><Sub delay={700}>You talked on <b className="font-semibold tnum">{talked}</b> of {counts.length} days.</Sub></div>
           <Rise delay={780} className="s-rule-t flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-3 pt-3 text-sm">
             <span className="inline-flex items-center gap-2 tnum"><span className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: ACCENT }} aria-hidden="true" />Busiest: {fmtDate(peakDay)}, {fmt(counts[peakI])}</span>
@@ -585,8 +588,11 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>The longest message</Kicker>
           <Rise delay={80} className="mt-4 short:mt-3 mb-4">
-            <div className="bg-surface border border-line rounded-card px-5 py-4 short:py-3 text-base leading-normal break-words line-clamp-[9] short:line-clamp-6 tiny:line-clamp-4">
-              {l.content.slice(0, 420)}{l.content.length > 420 ? '…' : ''}
+            {/* The padding sits outside the clamped text: inside it, the next line would show under the "…". */}
+            <div className="bg-surface border border-line rounded-card px-5 py-4 short:py-3">
+              <div className="text-base leading-normal break-words line-clamp-[9] short:line-clamp-6 tiny:line-clamp-4">
+                {l.content.slice(0, 420)}{l.content.length > 420 ? '…' : ''}
+              </div>
             </div>
           </Rise>
           <Sub><b className="font-semibold tnum">{fmt(l.words)}</b> words, by {l.sender}.</Sub>

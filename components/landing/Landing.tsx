@@ -114,14 +114,17 @@ const ExportSteps: React.FC = () => {
         <Segmented label="Chat app" value={app} options={[['whatsapp', 'WhatsApp'], ['arattai', 'Arattai']]} onChange={v => { setApp(v); setSwapped(true); }} />
         <Segmented label="Your phone" value={phone} options={[['android', 'Android'], ['iphone', 'iPhone']]} onChange={v => { setPhone(v); setSwapped(true); }} />
       </div>
-      <ol key={`${app}-${phone}`} className={`mt-8 border-b border-line [&_b]:font-semibold ${swapped ? 'steps-swapped' : ''}`} role="tabpanel">
-        {STEPS[app][phone].map((s, i) => (
-          <li key={i} className="rv-row flex items-start gap-4 py-4 border-t border-line" style={row(i)}>
-            <span className={`tnum shrink-0 w-7 h-7 -my-0.5 rounded-full grid place-items-center text-label ${STEP_BG[i % STEP_BG.length]}`} aria-hidden="true">{i + 1}</span>
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
+      {/* The panel is a wrapper: role="tabpanel" on the <ol> itself would hide from screen readers that it is a list. */}
+      <div role="tabpanel">
+        <ol key={`${app}-${phone}`} className={`mt-8 border-b border-line [&_b]:font-semibold ${swapped ? 'steps-swapped' : ''}`}>
+          {STEPS[app][phone].map((s, i) => (
+            <li key={i} className="rv-row flex items-start gap-4 py-4 border-t border-line" style={row(i)}>
+              <span className={`tnum shrink-0 w-7 h-7 -my-0.5 rounded-full grid place-items-center text-label ${STEP_BG[i % STEP_BG.length]}`} aria-hidden="true">{i + 1}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
       <p key={app} className={`mt-6 text-muted max-w-[60ch] ${swapped ? 'fade-in' : ''}`}>
         {app === 'whatsapp'
           ? 'Group chats work too. Use “Without media”: ChatWrapped only needs the text, and the file stays small.'
@@ -229,7 +232,7 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
             </p>
 
             <div className="mt-6">
-              <input ref={input} id="file-input" type="file" accept=".txt,.zip,text/plain,application/zip" className="sr-only" tabIndex={-1}
+              <input ref={input} id="file-input" type="file" accept=".txt,.zip,text/plain,application/zip" className="sr-only" tabIndex={-1} aria-label="Choose your chat file"
                 onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="rise" style={{ animationDelay: '400ms' }}>
