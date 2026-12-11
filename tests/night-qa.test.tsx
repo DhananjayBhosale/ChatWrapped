@@ -68,7 +68,7 @@ describe('Head to head with large text', () => {
   });
 });
 
-describe('the day-by-day calendar on a laptop', () => {
+describe('the day-by-day calendar fits the screen', () => {
   // On 1280x720 to 1680x1050 screens the slide is 520px wide, so 3 months a row made the year about 670px tall:
   // Oct-Dec, "You talked on … days" and the key ran under the previous/next buttons (measured in Chromium).
   const calendarSlide = () => {
@@ -180,4 +180,3 @@ describe('Android media placeholder in other languages', () => {
     if (text.startsWith('<attached')) expect(m[0].media).toBe('photo');
   });
 });
-

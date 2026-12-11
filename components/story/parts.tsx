@@ -108,8 +108,9 @@ export const Calendar: React.FC<{ start: Date; counts: number[]; accent: string 
     });
     return out;
   }, [start, counts]);
-  // 3 months a row only on screens tall enough for it (height more than 19/9 of the width). Below that the year,
-  // the line under it and the key ran under the Share button (440x761 to 440x800, e.g. Safari on a 6.9" iPhone).
+  // 3 months a row only on screens tall enough for it (height more than 19/9 of the width, e.g. up to 440x928 it is
+  // 4). With 3 a row the year, the line under it and the key ran under the Share button at 440x761 to 440x800
+  // (Safari on a 6.9" iPhone) and only just cleared it at 440x820.
   return (
     <div className="grid grid-cols-3 short:grid-cols-4 [@media(min-aspect-ratio:9/19)]:grid-cols-4 md:grid-cols-4 gap-x-4 gap-y-3 short:gap-y-2 w-full" role="img"
       aria-label={`Talked on ${counts.filter(n => n > 0).length} of ${counts.length} days. Busiest day: ${fmtDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + peak))}, ${fmt(max)} messages.`}>
