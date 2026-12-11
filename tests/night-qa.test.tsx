@@ -85,6 +85,12 @@ describe('the day-by-day calendar on a laptop', () => {
     const wrap = calendarSlide().find(c => c.some(x => x.startsWith('md:max-w-')));
     expect(wrap?.find(x => x.startsWith('md:max-w-'))).toMatch(/svh/);
   });
+  // In Safari on a 6.9" iPhone (440 wide, about 760-800 tall) 3 months a row made the year about 630px tall, so
+  // "Busiest …" and the Quiet-Busy key ran under the Share button (measured in Chromium: 28-44px at 440x761-780).
+  it('on phones too, puts 4 months in a row unless the screen is more than 19/9 as tall as it is wide', () => {
+    const grid = calendarSlide().find(c => c.includes('grid-cols-3'));
+    expect(grid).toContain('[@media(min-aspect-ratio:9/19)]:grid-cols-4');
+  });
 });
 
 describe('Everyone with a one-message chat', () => {
@@ -174,3 +180,4 @@ describe('Android media placeholder in other languages', () => {
     if (text.startsWith('<attached')) expect(m[0].media).toBe('photo');
   });
 });
+

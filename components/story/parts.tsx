@@ -108,8 +108,10 @@ export const Calendar: React.FC<{ start: Date; counts: number[]; accent: string 
     });
     return out;
   }, [start, counts]);
+  // 3 months a row only on screens tall enough for it (height more than 19/9 of the width). Below that the year,
+  // the line under it and the key ran under the Share button (440x761 to 440x800, e.g. Safari on a 6.9" iPhone).
   return (
-    <div className="grid grid-cols-3 short:grid-cols-4 md:grid-cols-4 gap-x-4 gap-y-3 short:gap-y-2 w-full" role="img"
+    <div className="grid grid-cols-3 short:grid-cols-4 [@media(min-aspect-ratio:9/19)]:grid-cols-4 md:grid-cols-4 gap-x-4 gap-y-3 short:gap-y-2 w-full" role="img"
       aria-label={`Talked on ${counts.filter(n => n > 0).length} of ${counts.length} days. Busiest day: ${fmtDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + peak))}, ${fmt(max)} messages.`}>
       {months.map((m, mi) => (
         <div key={m.key} className="s-pop-soft" style={{ animationDelay: `${120 + mi * 45}ms` }}>
