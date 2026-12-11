@@ -139,8 +139,10 @@ export const mediaKind = (content: string): MediaKind | null => {
   if (/^location:\s*https?:\/\//i.test(c) || /^live location shared$/i.test(c)) return 'location';
   if (/^(view once (photo|video|voice message)|this message was sent with view once)/i.test(c)) return 'media';
   // Android writes the placeholder in the phone's language, always as the whole message in angle brackets
-  // ("<Medien ausgeschlossen>", "<Multimedia omitido>"). Letters and spaces only, so "<3" or "<b>x</b>" stay text.
-  if (/^<[\p{L}\p{M}][\p{L}\p{M}\s.'’-]{2,60}>$/u.test(c)) return 'media';
+  // ("<Medien ausgeschlossen>", "<Multimedia omitido>"). Letters and spaces only, so "<3" or "<b>x</b>" stay text,
+  // and at least two words unless the script has no spaces, so a typed "<sigh>" or "<lol>" stays text.
+  const ph = c.match(/^<([\p{L}\p{M}][\p{L}\p{M} \u00a0\u200c\u200d.'’-]{2,60})>$/u);
+  if (ph && (/[ \u00a0]/.test(ph[1]) || !/\p{Script=Latin}/u.test(ph[1]))) return 'media';
   return null;
 };
 
