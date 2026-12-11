@@ -17,15 +17,17 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Whole words for words ("hi" doesn't match "this"); plain search for emojis and anything with symbols.
+ * An apostrophe matches both kinds, since iPhones type ’ and Android phones type '.
  * Written without look-behind, which Safari before 16.4 does not support.
  */
 export const termPattern = (term: string): RegExp | null => {
-  const t = term.trim().toLowerCase();
+  const t = term.trim().toLowerCase().replace(/[‘’]/g, "'");
   if (!t) return null;
   const wordy = /^[\p{L}\p{M}\p{N}' ]+$/u.test(t);
+  const body = escapeRe(t).replace(/'/g, "['‘’]");
   return wordy
-    ? new RegExp(`(?:^|[^\\p{L}\\p{M}\\p{N}])${escapeRe(t)}(?=[^\\p{L}\\p{M}\\p{N}]|$)`, 'giu')
-    : new RegExp(escapeRe(t), 'giu');
+    ? new RegExp(`(?:^|[^\\p{L}\\p{M}\\p{N}])${body}(?=[^\\p{L}\\p{M}\\p{N}]|$)`, 'giu')
+    : new RegExp(body, 'giu');
 };
 
 export const countTerm = (messages: Message[], term: string): SearchResult | null => {

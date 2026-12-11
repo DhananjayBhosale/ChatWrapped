@@ -48,6 +48,8 @@ const HeadToHead: React.FC<Props> = ({ a, onBack }) => {
         <p className="mt-1.5 text-center text-[0.8125rem]">of the {fmt(L.messages + R.messages)} messages these two sent</p>
       </div>
 
+      {/* Widths and side padding in px, and labels that may break inside a word: with large text (phone setting)
+          the three columns still fit a 360px screen instead of scrolling sideways. At normal size nothing changes. */}
       <div className="mt-6 grid grid-cols-[1fr_auto_1fr] gap-y-1.5 text-[0.9375rem] md:text-base tnum">
         {METRICS.map((m, i) => {
           const lv = m.value(L, a), rv = m.value(R, a);
@@ -56,9 +58,9 @@ const HeadToHead: React.FC<Props> = ({ a, onBack }) => {
           const lead = same ? 0 : (m.asc ? lv! < rv! : lv! > rv!) ? -1 : 1;
           return (
             <React.Fragment key={m.key}>
-              <span className={`tile-in justify-self-end min-w-[4.5rem] text-right px-3 py-1.5 rounded-full ${lead === -1 ? 'bg-peach font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, L, a)}</span>
-              <span className="tile-in self-center text-center px-3 md:px-8 text-[0.8125rem] md:text-sm" style={d(120 + i * 30)}>{m.label}</span>
-              <span className={`tile-in justify-self-start min-w-[4.5rem] px-3 py-1.5 rounded-full ${lead === 1 ? 'bg-sky font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, R, a)}</span>
+              <span className={`tile-in justify-self-end min-w-[72px] text-right px-[12px] py-1.5 rounded-full ${lead === -1 ? 'bg-peach font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, L, a)}</span>
+              <span className="tile-in self-center text-center px-[12px] md:px-8 text-[0.8125rem] md:text-sm [overflow-wrap:anywhere] hyphens-auto" style={d(120 + i * 30)}>{m.label}</span>
+              <span className={`tile-in justify-self-start min-w-[72px] px-[12px] py-1.5 rounded-full ${lead === 1 ? 'bg-sky font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, R, a)}</span>
             </React.Fragment>
           );
         })}

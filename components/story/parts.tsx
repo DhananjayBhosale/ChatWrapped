@@ -109,7 +109,7 @@ export const Calendar: React.FC<{ start: Date; counts: number[]; accent: string 
     return out;
   }, [start, counts]);
   return (
-    <div className="grid grid-cols-3 short:grid-cols-4 gap-x-4 gap-y-3 short:gap-y-2 w-full" role="img"
+    <div className="grid grid-cols-3 short:grid-cols-4 md:grid-cols-4 gap-x-4 gap-y-3 short:gap-y-2 w-full" role="img"
       aria-label={`Talked on ${counts.filter(n => n > 0).length} of ${counts.length} days. Busiest day: ${fmtDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + peak))}, ${fmt(max)} messages.`}>
       {months.map((m, mi) => (
         <div key={m.key} className="s-pop-soft" style={{ animationDelay: `${120 + mi * 45}ms` }}>
