@@ -20,7 +20,6 @@ export default {
         butter: '#f7e3a1',
         lilac: '#d9cdf3',
         sky: '#c4dcf5',
-        accent: { DEFAULT: '#ff5a36', ink: '#c2361a' },
       },
       fontFamily: {
         sans: ['Onest', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],

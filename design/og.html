@@ -1,29 +1,33 @@
 <!doctype html><html><head><meta charset="utf-8">
 <!-- Source of public/og-image.png (1200×630), the link preview.
      Render: open this file at exactly 1200×630 (device scale 1), wait for the font, take a screenshot.
-     Design: docs/design.md. Ink page, one accent, Onest only. -->
+     Design: docs/design.md. Pastel blocks: paper page, one pastel slide with ink text, Onest only. -->
 <style>
 @font-face{font-family:Onest;src:url(../public/fonts/onest-latin.woff2) format('woff2');font-weight:400 700}
 *{box-sizing:border-box;margin:0}
-body{width:1200px;height:630px;overflow:hidden;background:#121212;color:#f6f5f1;font-family:Onest,system-ui,sans-serif;position:relative;-webkit-font-smoothing:antialiased}
+body{width:1200px;height:630px;overflow:hidden;background:#fbf7f0;color:#2b2a33;font-family:Onest,system-ui,sans-serif;position:relative;-webkit-font-smoothing:antialiased}
 .tx{position:absolute;left:72px;top:72px;bottom:72px;width:660px;display:flex;flex-direction:column}
 .logo{display:flex;align-items:center;gap:14px;font-weight:600;font-size:28px;letter-spacing:-.02em}
 .logo svg{width:44px;height:44px;display:block}
-h1{font-weight:600;font-size:80px;line-height:1;letter-spacing:-.04em;margin-top:auto}
-.tx p{font-size:26px;line-height:1.4;font-weight:400;margin-top:24px;color:rgba(246,245,241,.65)}
+h1{font-weight:600;font-size:80px;line-height:1.1;letter-spacing:-.04em;margin-top:auto}
+.hl{background:#f6c9b4;border-radius:.2em;padding:0 .12em;margin-left:-.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.tx p{font-size:26px;line-height:1.4;font-weight:400;margin-top:24px;color:rgba(43,42,51,.7)}
 /* One story slide, flat and upright */
-.ph{position:absolute;right:72px;top:72px;bottom:72px;width:310px;border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:28px;display:flex;flex-direction:column;justify-content:center}
-.bar{position:absolute;left:28px;right:28px;top:28px;display:flex;gap:6px}
-.bar i{flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,.2)}
-.bar i:first-child{background:#f6f5f1}
-.ph span{font-size:20px;font-weight:500;line-height:1.35;color:rgba(246,245,241,.65)}
-.ph b{font-weight:600;font-size:92px;line-height:.95;letter-spacing:-.045em;color:#ff5a36;font-variant-numeric:tabular-nums;margin:12px 0 14px -3px}
-.ph span.sub{color:#f6f5f1;font-weight:400}
+.ph{position:absolute;right:72px;top:72px;bottom:72px;width:310px;background:#c4dcf5;border-radius:28px;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.ph .disc{position:absolute;width:240px;height:240px;border-radius:50%;background:#bfe3d0;top:22%;right:-100px}
+.ph .q{position:absolute;width:110px;height:110px;background:#f6c9b4;bottom:-14px;left:-8px;border-radius:0 110px 0 0}
+.ph>*{position:relative}
+.ph .bar{position:absolute;left:28px;right:28px;top:28px;display:flex;gap:6px}
+.bar i{flex:1;height:4px;border-radius:999px;background:rgba(43,42,51,.22)}
+.bar i:first-child{background:#2b2a33}
+.ph span{font-size:20px;font-weight:500;line-height:1.35;color:rgba(43,42,51,.7)}
+.ph b{font-weight:600;font-size:92px;line-height:.95;letter-spacing:-.045em;color:#2b2a33;font-variant-numeric:tabular-nums;margin:12px 0 14px -3px}
+.ph span.sub{color:#2b2a33;font-weight:400}
 </style></head><body>
 <div class="tx">
   <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#ff5a36"/><path d="M15 22c0-5 4-9 9-9h16c5 0 9 4 9 9v12c0 5-4 9-9 9H29l-9 8v-8.6A9 9 0 0 1 15 34z" fill="#ffffff"/><circle cx="25" cy="28" r="3" fill="#ff5a36"/><circle cx="32" cy="28" r="3" fill="#ff5a36"/><circle cx="39" cy="28" r="3" fill="#ff5a36"/></svg>ChatWrapped</div>
-  <h1>Your WhatsApp<br>year, as a story.</h1>
+  <h1>Your WhatsApp<br><span class="hl">year, as a story.</span></h1>
   <p>Runs on your phone. Your chat is never uploaded.</p>
 </div>
-<div class="ph"><div class="bar"><i></i><i></i><i></i><i></i><i></i></div><span>You two sent</span><b>4,671</b><span class="sub">messages in 2025</span></div>
+<div class="ph"><i class="disc"></i><i class="q"></i><div class="bar"><i></i><i></i><i></i><i></i><i></i></div><span>You two sent</span><b>8,289</b><span class="sub">messages in 2025</span></div>
 </body></html>

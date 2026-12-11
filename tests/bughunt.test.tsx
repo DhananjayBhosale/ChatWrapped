@@ -94,7 +94,7 @@ describe('a chat with only one person writing', () => {
   const text = (id: string) => renderToStaticMarkup(<>{slides.find(s => s.id === id)!.render()}</>).replace(/<[^>]+>/g, ' ');
   it('does not say "you two"', () => {
     expect(text('total')).toContain('This chat sent');
-    expect(text('type')).toContain('This chat is');
+    expect(text('type')).toContain('What stands out');
     expect(slides.map(s => text(s.id)).join(' ')).not.toMatch(/you two/i);
   });
   it('does not leave a dangling "&" in the summary image when names are hidden', () => {

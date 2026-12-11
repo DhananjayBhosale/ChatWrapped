@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, Share2, X } from 'lucide-react';
 import type { Slide } from './slides';
 import { drawCard, maskName } from '../../utils/card';
-import { CARD_THEMES, paintStamp, stampFor, themed } from '../../utils/cardThemes';
+import { CARD_THEMES, paintStamp, stampFor, themeFor, themed } from '../../utils/cardThemes';
 import { captionFor } from '../../utils/voice';
 import { buzz } from '../../utils/haptics';
 import { useDialog } from '../useDialog';
@@ -22,7 +22,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState('');
   const [big, setBig] = useState(false);
-  const [theme, setTheme] = useState(CARD_THEMES[0]);
+  const [theme, setTheme] = useState(() => themeFor(slide.bg));
   const [stamp, setStamp] = useState(true);
   const inApp = useMemo(() => inAppBrowser(navigator.userAgent), []);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -70,7 +70,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
     catch { setMsg('Couldn’t copy here. Press and hold the caption to copy it.'); }
   };
 
-  const toggle = "relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent";
+  const toggle = "relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink";
 
   return (
     <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
@@ -101,8 +101,8 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
                   <button key={t.id} type="button" role="radio" aria-checked={on} aria-label={t.name} title={t.name}
                     onClick={() => { setTheme(t); buzz('tap'); }}
                     className={`press shrink-0 w-11 h-11 rounded-full grid place-items-center border ${on ? 'border-ink ring-2 ring-ink ring-offset-2 ring-offset-surface' : 'border-line'}`}
-                    style={{ background: t.bg ?? slide.bg }}>
-                    <span className="w-3.5 h-3.5 rounded-full" style={{ background: t.accent ?? slide.accent }} />
+                    style={{ background: t.bg }}>
+                    <span className="w-3.5 h-3.5 rounded-full" style={{ background: t.accent }} />
                   </button>
                 );
               })}
@@ -126,7 +126,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
               : <p className="label mt-2">Made on this device. It goes only where you send it.</p>}
             {/* On a short phone the sheet scrolls; the buttons stay at the bottom of it. */}
             <div className="sticky bottom-0 -mx-5 px-5 sm:static sm:mx-0 sm:px-0 bg-surface pt-3 pb-[max(20px,env(safe-area-inset-bottom))] space-y-2">
-              {msg && <p key={msg} className="text-label text-accent-ink note-in" role="status">{msg}</p>}
+              {msg && <p key={msg} className="text-label text-ink font-medium note-in" role="status">{msg}</p>}
               {canShare && (
                 <button type="button" onClick={doShare} className="btn-primary w-full">
                   <Share2 size={18} aria-hidden="true" /> Share

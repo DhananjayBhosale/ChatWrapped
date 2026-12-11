@@ -101,4 +101,29 @@ describe('pastel slides', () => {
     }
     for (let i = 1; i < slides.length; i++) expect(slides[i].bg).not.toBe(slides[i - 1].bg);
   });
+  it('every share image is the same pastel block as its slide, with the same shapes', () => {
+    const a = analyze(group, 2025);
+    const slides = buildSlides({ a, chatName: 'Project Team', yearLabel: '2025', isSample: false, badge: null, end: null });
+    const shared = slides.filter(s => s.card);
+    expect(shared.length).toBeGreaterThan(5);
+    for (const s of shared) {
+      const c = s.card!(n => n, false);
+      expect(c.bg).toBe(s.bg);
+      expect(c.ink).toBe(SLIDE_INK);
+      expect(c.shapes).toEqual(s.shapes);
+    }
+  });
+  it('awards, what stands out and every share image say what was counted, never what kind of person or chat it is', () => {
+    const banned = /meme|ghost|owl|ullu|bird|gang|club|philosoph|essayist|duo\b|fingers|we are|you two are/i;
+    for (const msgs of [group]) {
+      const a = analyze(msgs, 2025);
+      for (const w of a.awards) expect(w.title).not.toMatch(banned);
+      expect(a.personality.title).not.toMatch(banned);
+      const slides = buildSlides({ a, chatName: 'Project Team', yearLabel: '2025', isSample: false, badge: null, end: null });
+      for (const s of slides.filter(x => x.card)) {
+        const c = s.card!(n => n, false);
+        expect([c.kicker, c.big, ...(c.sub ?? []), ...(c.rows ?? []).map(r => r[0])].join(' | ')).not.toMatch(banned);
+      }
+    }
+  });
 });

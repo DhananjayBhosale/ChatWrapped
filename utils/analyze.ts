@@ -305,18 +305,18 @@ const groupAwards = (users: UserStat[], pairs: Map<string, number>): Award[] => 
     return b;
   };
   const owl = best(users, x => x.night, 10);
-  if (owl) out.push({ title: 'Night owl', emoji: '🦉', name: owl.name, detail: `${owl.night.toLocaleString('en-IN')} messages after midnight` });
+  if (owl) out.push({ title: 'Most after midnight', emoji: '🌙', name: owl.name, detail: `${owl.night.toLocaleString('en-IN')} messages after midnight` });
   const bird = best(users, x => x.early, 10);
-  if (bird) out.push({ title: 'Early bird', emoji: '🐦', name: bird.name, detail: `${bird.early.toLocaleString('en-IN')} messages before 9 AM` });
+  if (bird) out.push({ title: 'Most before 9 AM', emoji: '🌅', name: bird.name, detail: `${bird.early.toLocaleString('en-IN')} messages before 9 AM` });
   let duo: [string, number] | null = null;
   for (const [k, n] of pairs) if (!duo || n > duo[1]) duo = [k, n];
-  if (duo && duo[1] >= 20) out.push({ title: 'Best duo', emoji: '👯', name: duo[0].split('\u0000').join(' & '), detail: `replied to each other ${duo[1].toLocaleString('en-IN')} times` });
+  if (duo && duo[1] >= 20) out.push({ title: 'Most replies to each other', emoji: '👯', name: duo[0].split('\u0000').join(' & '), detail: `replied to each other ${duo[1].toLocaleString('en-IN')} times` });
   const fast = users.filter(x => x.replyMedianSec !== null).sort((a, b) => a.replyMedianSec! - b.replyMedianSec!)[0];
-  if (fast) out.push({ title: 'Fastest fingers', emoji: '⚡', name: fast.name, detail: `usually replies in ${formatDuration(fast.replyMedianSec!)}` });
+  if (fast) out.push({ title: 'Fastest replies', emoji: '⚡', name: fast.name, detail: `usually replies in ${formatDuration(fast.replyMedianSec!)}` });
   const mediaKing = best(users, x => x.mediaTotal, 10);
   if (mediaKing) out.push({ title: 'Most shared', emoji: '📎', name: mediaKing.name, detail: `${mediaKing.mediaTotal.toLocaleString('en-IN')} photos, videos and files shared` });
   const writer = best(users.filter(x => x.textMessages >= 50), x => x.avgWords, 1);
-  if (writer) out.push({ title: 'The essayist', emoji: '✍️', name: writer.name, detail: `${writer.avgWords.toFixed(1)} words per message` });
+  if (writer) out.push({ title: 'Longest messages', emoji: '✍️', name: writer.name, detail: `${writer.avgWords.toFixed(1)} words per message` });
   const quiet = [...users].filter(x => x.messages > 0).sort((a, b) => a.messages - b.messages)[0];
   if (quiet && users.length > 3) out.push({ title: 'Fewest messages', emoji: '🤫', name: quiet.name, detail: `just ${quiet.messages.toLocaleString('en-IN')} messages` });
   return out;
@@ -334,19 +334,21 @@ const personality = (a: Omit<Analysis, 'personality'>): Personality => {
   const fast = replies.length ? Math.min(...replies) : Infinity;
   const voice = (a.mediaTotals.voice || 0) / t;
 
+  // What stands out in this chat, said as a count. Never a guess at what kind of chat it is (it may be a work group).
+  const pct = (x: number) => `${Math.min(100, Math.round(x * 100))}%`;
   const types: [number, Personality][] = [
-    [late / 0.3, { title: 'The Midnight Philosophers', emoji: '🌙', line: 'The best talks start after 10 PM.', traits: [] }],
-    [morning / 0.2, { title: 'The Sunrise Club', emoji: '🌅', line: 'Up early, texting earlier.', traits: [] }],
-    [voice / 0.06, { title: 'The Voice-Note People', emoji: '🎙️', line: 'Why type when you can talk?', traits: [] }],
-    [media / 0.22, { title: 'The Sharers', emoji: '📎', line: 'Photos, videos and files do a lot of the talking.', traits: [] }],
-    [laughs / 0.14, { title: 'The Laugh Track', emoji: '😂', line: 'Everything is funny here.', traits: [] }],
-    [words / 9, { title: 'The Essay Club', emoji: '✍️', line: 'Paragraphs, not texts.', traits: [] }],
-    [greet / 0.6, { title: 'The Good Morning Club', emoji: '☀️', line: 'Not a day without a gm.', traits: [] }],
-    [fast < Infinity ? 90 / fast : 0, { title: 'The Always-Online Gang', emoji: '⚡', line: 'Replies faster than you can blink.', traits: [] }],
-    [a.streak.days / 30, { title: 'The Unbreakables', emoji: '🔥', line: 'Not a single day off.', traits: [] }],
+    [late / 0.3, { title: 'Late-night messages', emoji: '🌙', line: `${pct(late)} of messages are sent between 10 PM and 3 AM.`, traits: [] }],
+    [morning / 0.2, { title: 'Early-morning messages', emoji: '🌅', line: `${pct(morning)} of messages are sent between 5 and 9 AM.`, traits: [] }],
+    [voice / 0.06, { title: 'Voice notes', emoji: '🎙️', line: `${pct(voice)} of messages are voice notes.`, traits: [] }],
+    [media / 0.22, { title: 'Photos, videos and files', emoji: '📎', line: `${pct(media)} of messages are photos, videos or files.`, traits: [] }],
+    [laughs / 0.14, { title: 'Laughs', emoji: '😂', line: `${a.laughs.total.toLocaleString('en-IN')} laughs in ${a.total.toLocaleString('en-IN')} messages.`, traits: [] }],
+    [words / 9, { title: 'Long messages', emoji: '✍️', line: `${words.toFixed(1)} words a message on average.`, traits: [] }],
+    [greet / 0.6, { title: 'Good mornings and good nights', emoji: '☀️', line: `${(a.gmTotal + a.gnTotal).toLocaleString('en-IN')} of them, on ${a.activeDays.toLocaleString('en-IN')} days with messages.`, traits: [] }],
+    [fast < Infinity ? 90 / fast : 0, { title: 'Quick replies', emoji: '⚡', line: `A reply usually comes within ${formatDuration(fast)}.`, traits: [] }],
+    [a.streak.days / 30, { title: 'Messages every day', emoji: '🔥', line: `${a.streak.days} days in a row with messages.`, traits: [] }],
   ];
   types.sort((x, y) => y[0] - x[0]);
-  const pick = types[0][0] >= 1 ? types[0][1] : { title: 'The Steady Texters', emoji: '💬', line: 'Always there, always typing.', traits: [] as string[] };
+  const pick = types[0][0] >= 1 ? types[0][1] : { title: 'Steady messages', emoji: '💬', line: `Messages on ${a.activeDays.toLocaleString('en-IN')} days.`, traits: [] as string[] };
 
   const traits: string[] = [`Busiest at ${fmtHour(a.peakHour)}`];
   if (a.streak.days >= 3) traits.push(`${a.streak.days}-day streak`);

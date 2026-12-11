@@ -13,7 +13,7 @@
 
 <table>
   <tr>
-    <td width="38%" align="center"><img src="docs/readme/story.webp" alt="The story playing: messages sent, who talks more, every day of the year, busiest hour, ghost of the year, top emojis, summary" width="270"></td>
+    <td width="38%" align="center"><img src="docs/readme/story.webp" alt="The story playing: messages sent, who talks more, biggest day, longest streak, every day of the year, busiest hour" width="270"></td>
     <td>
 
 ## What you get
@@ -22,9 +22,11 @@
   column, with everything about each one), **Word Hunter**, **Who said it?** (guess who sent a real message) and
   **Head to head** (any two people, count by count).
 - **A story, slide by slide:** how many messages, who talks more, your longest streak, the hour you talk most,
-  every day of the year, the ghost of the year, top emojis, laughs, good mornings vs good nights,
-  signature words, group awards and your chat's personality.
-- **Share images** of any slide, with a **Hide names** switch that turns names into initials.
+  every day of the year, replies after a day, top emojis, laughs, good mornings and good nights,
+  words each person uses more, group awards and what stands out. Every slide says what was counted, never what kind
+  of person someone is or what kind of chat it is.
+- **Share images** of any slide, in the same pastel as the slide (or one of the other pastels, or dark), with a
+  **Hide names** switch that turns names into initials.
 - **Word Hunter:** how many times each person said any word, phrase or emoji, who said it first, and month by month.
 - **Compare two years** side by side.
 - **Groups** work too, and so do Hindi, Marathi and other Indian scripts, Hinglish, and whole emojis like ❤️ and 👍🏽.
@@ -39,9 +41,9 @@ Try it with the made-up sample chat first: <https://chatwrapped.dhananjaytech.ap
   </tr>
 </table>
 
-| Start | Who talks more | Ghost of the year | Share |
+| Start page | Menu | Who talks more | Share |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/readme/landing.png" alt="Start page" width="200"> | <img src="docs/readme/slide-tug.png" alt="Who talks more slide" width="200"> | <img src="docs/readme/slide-ghost.png" alt="Ghost of the year slide" width="200"> | <img src="docs/readme/share.png" alt="Share sheet with a share image" width="200"> |
+| <img src="docs/readme/landing.png" alt="Start page" width="200"> | <img src="docs/readme/menu.png" alt="The menu that opens with a chat" width="200"> | <img src="docs/readme/slide-tug.png" alt="Who talks more slide" width="200"> | <img src="docs/readme/share.png" alt="Share sheet with a share image" width="200"> |
 
 ## Your chat never leaves your phone
 

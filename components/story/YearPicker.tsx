@@ -25,7 +25,7 @@ const YearPicker: React.FC<{ a: Analysis; onPick: (y: number | null) => void; on
               className="yp-row group w-full flex items-center gap-3 min-h-[52px] border-t border-line text-left"
               style={{ '--i': i } as React.CSSProperties}
               aria-current={y === a.year}>
-              <span className={`w-2 h-2 rounded-full shrink-0 ${y === a.year ? 'bg-accent yp-mark' : 'bg-transparent'}`} aria-hidden="true" />
+              <span className={`w-2 h-2 rounded-full shrink-0 ${y === a.year ? 'bg-ink yp-mark' : 'bg-transparent'}`} aria-hidden="true" />
               <span className={`flex-1 text-lg tnum ${y === a.year ? 'font-semibold' : 'font-medium group-hover:underline underline-offset-4 decoration-1'}`}>{label}</span>
               <span className="text-label text-muted tnum">{fmt(n)} messages</span>
             </button>
