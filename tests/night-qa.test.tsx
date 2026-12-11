@@ -163,12 +163,12 @@ describe('Signature words and top phrase with contractions', () => {
 describe('Android media placeholder in other languages', () => {
   // A phone set to German, Spanish, Portuguese, French or Hindi writes "<Medien ausgeschlossen>" and so on instead of
   // "<Media omitted>". Those were counted as text messages, so the media count was 0 and "ausgeschlossen" counted as a word.
-  it.each(['<Medien ausgeschlossen>', '<Multimedia omitido>', '<Mídia oculta>', '<Médias omis>', '<Media weggelaten>', '<मीडिया छोड़ दिया गया>', '<メディアは含まれていません>'])('counts %s as media', text => {
+  it.each(['<Medien ausgeschlossen>', '<Multimedia omitido>', '<Mídia oculta>', '<Médias omis>', '<Media weggelaten>', '<मीडिया छोड़ दिया गया>', '<メディアは含まれていません>', '<ไม่รวมสื่อ>'])('counts %s as media', text => {
     const m = parseChatText(`13/02/25, 21:15 - Priya: ${text}\n13/02/25, 21:16 - Rohan: ok`).messages;
     expect(m[0].kind).toBe('media');
     expect(m[1].kind).toBe('text');
   });
-  it.each(['I <3 you', '<3', '<b>bold</b>', 'a < b > c', '<sigh>', '<lol>', '<TODO>', '<hugs>\n<more hugs>', '<attached: 00000012-PHOTO-2025-02-13.jpg>'])('leaves %s as it was', text => {
+  it.each(['I <3 you', '<3', '<b>bold</b>', 'a < b > c', '<sigh>', '<lol>', '<TODO>', '<हाहा>', '<вздох>', '<تنهد>', '<ㅋㅋㅋ>', '<hugs>\n<more hugs>', '<attached: 00000012-PHOTO-2025-02-13.jpg>'])('leaves %s as it was', text => {
     const m = parseChatText(`13/02/25, 21:15 - Priya: ${text}`).messages;
     expect(m[0].kind).toBe(text.startsWith('<attached') ? 'media' : 'text');
     if (text.startsWith('<attached')) expect(m[0].media).toBe('photo');
