@@ -68,7 +68,7 @@ describe('Head to head with large text', () => {
   });
 });
 
-describe('the day-by-day calendar on a laptop', () => {
+describe('the day-by-day calendar fits the screen', () => {
   // On 1280x720 to 1680x1050 screens the slide is 520px wide, so 3 months a row made the year about 670px tall:
   // Oct-Dec, "You talked on … days" and the key ran under the previous/next buttons (measured in Chromium).
   const calendarSlide = () => {
@@ -84,6 +84,12 @@ describe('the day-by-day calendar on a laptop', () => {
   it('keeps the calendar no wider than the screen height allows', () => {
     const wrap = calendarSlide().find(c => c.some(x => x.startsWith('md:max-w-')));
     expect(wrap?.find(x => x.startsWith('md:max-w-'))).toMatch(/svh/);
+  });
+  // In Safari on a 6.9" iPhone (440 wide, about 760-800 tall) 3 months a row made the year about 630px tall, so
+  // "Busiest …" and the Quiet-Busy key ran under the Share button (measured in Chromium: 28-44px at 440x761-780).
+  it('on phones too, puts 4 months in a row unless the screen is more than 19/9 as tall as it is wide', () => {
+    const grid = calendarSlide().find(c => c.includes('grid-cols-3'));
+    expect(grid).toContain('[@media(min-aspect-ratio:9/19)]:grid-cols-4');
   });
 });
 
