@@ -5,6 +5,9 @@ import type { Chat } from '../utils/load';
 import { formatDuration } from '../utils/analyze';
 import { fmt, fmtHour, Odometer } from './story/parts';
 import ShareSheet from './story/ShareSheet';
+
+/** The comparison's share image: a sky block with ink text, like the slides. */
+const COMPARE = { bg: '#c4dcf5', ink: '#2b2a33', accent: '#2b2a33', shapes: ['#bfe3d0', '#f6c9b4'] as [string, string] };
 import type { Slide } from './story/slides';
 
 interface Props { chat: Chat; base: Analysis; baseYear: number; years: number[]; onClose: () => void }
@@ -49,7 +52,7 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
     const r = x.users.map(u => u.replyMedianSec).filter((v): v is number => v !== null);
     return r.length ? formatDuration(Math.min(...r)) : '–';
   };
-  const kind = (x: typeof A) => x.personality.title.replace(/^The /, '');
+  const kind = (x: typeof A) => x.personality.title;
   // Metric, the other year, this year, and the difference where it is a plain number.
   const rows: [string, string, string, string?][] = [
     ['Messages', fmt(B.total), fmt(A.total), signed(A.total - B.total)],
@@ -58,13 +61,13 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
     ['Top emoji', B.topEmojis[0]?.key ?? '–', A.topEmojis[0]?.key ?? '–'],
     ['Fastest reply', reply(B), reply(A)],
     ['Top chatter', B.users[0]?.name ?? '–', A.users[0]?.name ?? '–'],
-    ['Chat type', kind(B), kind(A)],
+    ['Stands out', kind(B), kind(A)],
   ];
   const pct = `${change >= 0 ? '+' : '−'}${Math.abs(change)}%`;
   const slide: Slide = {
-    id: 'compare', bg: '#121212', ink: '#f6f5f1', accent: '#ff5a36', duration: 0, render: () => null,
+    id: 'compare', ...COMPARE, duration: 0, render: () => null,
     card: nm => ({
-      bg: '#121212', ink: '#f6f5f1', accent: '#ff5a36', title: `ChatWrapped ${other} vs ${baseYear}`,
+      ...COMPARE, title: `ChatWrapped ${other} vs ${baseYear}`,
       kicker: `${baseYear} vs ${other}`, big: `${change >= 0 ? '+' : ''}${change}%`, sub: [change >= 0 ? 'more messages' : 'fewer messages', ...(going !== null ? [`(${going} so far)`] : [])],
       rows: rows.filter(r => r[0] !== 'Messages').map(([k, b, a]) => [k, `${k === 'Top chatter' ? nm(b) : b} → ${k === 'Top chatter' ? nm(a) : a}`]),
     }),
@@ -89,11 +92,11 @@ const ComparisonView: React.FC<Props> = ({ chat, base, baseYear, years, onClose 
           ))}
         </div>
 
-        <section key={other} className="mt-10 pt-8 border-t border-line rise-d" style={d(80)} aria-label={`Messages in ${baseYear}`}>
-          <p className="label">Messages in {baseYear}</p>
-          <p className="mt-2 text-hero text-accent"><span className="sr-only">{pct}</span><span className="inline-flex leading-none" aria-hidden="true">{change >= 0 ? '+' : '−'}<Odometer value={Math.abs(change)} delay={200} suffix="%" /></span></p>
-          <p className="mt-3 text-body max-w-[60ch]">{change >= 0 ? 'more than' : 'fewer than'} {other} <span className="text-muted tnum whitespace-nowrap">({fmt(B.total)} → {fmt(A.total)})</span></p>
-          {goingNote && <p className="label mt-2">{goingNote}</p>}
+        <section key={other} className="mt-10 p-6 md:p-8 rounded-tile bg-sky rise-d" style={d(80)} aria-label={`Messages in ${baseYear}`}>
+          <p className="text-label">Messages in {baseYear}</p>
+          <p className="mt-2 text-hero"><span className="sr-only">{pct}</span><span className="inline-flex leading-none" aria-hidden="true">{change >= 0 ? '+' : '−'}<Odometer value={Math.abs(change)} delay={200} suffix="%" /></span></p>
+          <p className="mt-3 text-body max-w-[60ch]">{change >= 0 ? 'more than' : 'fewer than'} {other} <span className="opacity-70 tnum whitespace-nowrap">({fmt(B.total)} → {fmt(A.total)})</span></p>
+          {goingNote && <p className="text-label mt-2">{goingNote}</p>}
         </section>
 
         <div key={`t${other}`} className="mt-10" role="table" aria-label={`${other} and ${baseYear} side by side`}>

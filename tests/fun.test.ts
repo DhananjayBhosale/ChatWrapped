@@ -1,6 +1,6 @@
 // The fun layer: share-card colours and stamps, captions, buzzes and the extra slides.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CARD_THEMES, STAMP, stampFor, themed } from '../utils/cardThemes';
+import { CARD_THEMES, STAMP, stampFor, themeFor, themed } from '../utils/cardThemes';
 import { LIMIT, PAD, W, planCard, type CardSpec, type Measure } from '../utils/card';
 import { captionFor, pickLine, SITE } from '../utils/voice';
 import { BUZZ, buzz } from '../utils/haptics';
@@ -18,15 +18,23 @@ const lum = (hex: string) => {
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 describe('share-card themes', () => {
-  it('classic keeps the colours of the slide', () => {
-    expect(themed(base, CARD_THEMES[0])).toBe(base);
+  it('a card opens in its slide\'s pastel, and a colour that matches none gets the first', () => {
+    expect(themeFor('#C4DCF5').id).toBe('sky');
+    expect(themeFor('#123456')).toBe(CARD_THEMES[0]);
   });
-  it('every other theme is readable: text 6.5:1 and the big accent text 4.5:1 on its background', () => {
-    for (const t of CARD_THEMES.slice(1)) {
+  it('every theme is readable: text 6.5:1 and the big accent text 4.5:1, on its background and on both shapes', () => {
+    for (const t of CARD_THEMES) {
       const s = themed(base, t);
-      expect(contrast(s.ink, s.bg), `${t.id} text`).toBeGreaterThanOrEqual(6.5);
-      expect(contrast(s.accent, s.bg), `${t.id} accent`).toBeGreaterThanOrEqual(4.5);
+      for (const under of [s.bg, ...s.shapes!]) {
+        expect(contrast(s.ink, under), `${t.id} text`).toBeGreaterThanOrEqual(6.5);
+        expect(contrast(s.accent, under), `${t.id} accent`).toBeGreaterThanOrEqual(4.5);
+      }
     }
+  });
+  it('the pastel themes are the five slide pastels, each with two other pastels behind it', () => {
+    const pastels = CARD_THEMES.filter(t => t.id !== 'ink');
+    expect(pastels.map(t => t.bg)).toEqual(['#f6c9b4', '#c4dcf5', '#f7e3a1', '#bfe3d0', '#d9cdf3']);
+    for (const t of pastels) expect(new Set([t.bg, ...t.shapes]).size).toBe(3);
   });
   it('theme ids are unique', () => {
     expect(new Set(CARD_THEMES.map(t => t.id)).size).toBe(CARD_THEMES.length);
@@ -53,9 +61,9 @@ describe('share-card themes', () => {
 
 describe('captions', () => {
   it('uses only what is on the card, and ends with the site', () => {
-    const c = captionFor('ghost', { ...base, kicker: 'Ghost of 2025', big: 'M.', sub: ['kept A. waiting a day or more', '43 times'] });
+    const c = captionFor('ghost', { ...base, kicker: 'Replies after a day', big: 'M.', sub: ['took a day or more to reply to A.', '43 times'] });
     expect(c).toContain('M.');
-    expect(c).toContain('kept A. waiting a day or more');
+    expect(c).toContain('took a day or more to reply to A.');
     expect(c).not.toMatch(/Meera|Aarav/);
     expect(c.endsWith(SITE)).toBe(true);
   });

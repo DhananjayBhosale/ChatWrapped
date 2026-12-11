@@ -44,7 +44,7 @@
 
 /* ── Live request counter ──────────────────────────────────────────────────── */
 @keyframes lpPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-.live-dot { width: 8px; height: 8px; border-radius: 9999px; background: #ff5a36; flex: none; animation: lpPulse 2s ease-in-out infinite; }
+.live-dot { width: 8px; height: 8px; border-radius: 9999px; background: currentColor; flex: none; animation: lpPulse 2s ease-in-out infinite; }
 
 /* ── Small touches ─────────────────────────────────────────────────────────── */
 .seg-thumb { transition: transform 0.25s var(--ease-out); }

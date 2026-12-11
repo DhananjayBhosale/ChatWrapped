@@ -11,8 +11,10 @@ export interface CardSpec {
   sub?: string[];
   /** Label/value rows (summary and leaderboards). */
   rows?: [string, string][];
-  /** No longer drawn: the card carries no decoration. */
+  /** No longer drawn. */
   emoji?: string;
+  /** Two colours for the shapes behind the text, as on the slide: a circle off the right edge and a quarter circle in the bottom-left corner. */
+  shapes?: [string, string];
   title: string; // e.g. "ChatWrapped 2025"
 }
 
@@ -42,6 +44,8 @@ export const MIN_SIZE = 40;
 /** The one column everything sits in. */
 const FULL = W - PAD * 2;
 const BAR = 6;
+/** The shapes behind the text: the circle's width (it hangs off the right edge) and the quarter circle's radius. */
+const DISC = 900, QUARTER = 340;
 
 export type Measure = (font: string, text: string) => number;
 export interface TextOp {
@@ -208,10 +212,17 @@ export const drawCard = async (spec: CardSpec, paint?: (ctx: CanvasRenderingCont
   const spacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
   const plan = planCard(spec, (font, t) => { ctx.font = font; return ctx.measureText(t).width; });
 
-  // Flat background, one column of text, a footer. Nothing decorative: spec.emoji is not drawn.
+  // A pastel block like the slide: flat background, the two shapes, one column of text, a footer.
   // If the accent would vanish into the background, the text colour stands in for it.
   const accent = spec.accent.toLowerCase() === spec.bg.toLowerCase() ? spec.ink : spec.accent;
   ctx.fillStyle = spec.bg; ctx.fillRect(0, 0, W, H);
+  if (spec.shapes) {
+    const [disc, quarter] = spec.shapes;
+    ctx.fillStyle = disc;
+    ctx.beginPath(); ctx.arc(W + DISC * 0.08, H * 0.18 + DISC / 2, DISC / 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = quarter;
+    ctx.beginPath(); ctx.moveTo(-16, H + 32); ctx.arc(-16, H + 32, QUARTER, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = spec.ink;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';

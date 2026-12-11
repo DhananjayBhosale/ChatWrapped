@@ -7,32 +7,41 @@ export interface CardTheme {
   id: string;
   /** Shown under the swatch. */
   name: string;
-  /** Left out for "classic": the card keeps the colours of its slide. */
-  bg?: string;
-  ink?: string;
-  accent?: string;
+  bg: string;
+  ink: string;
+  accent: string;
+  /** The two shapes behind the text. */
+  shapes: [string, string];
 }
 
-export const CARD_THEMES: CardTheme[] = [
-  { id: 'classic', name: 'Classic' },
-  { id: 'midnight', name: 'Midnight', bg: '#0e1330', ink: '#f4f1e8', accent: '#ffd23f' },
-  { id: 'mango', name: 'Mango', bg: '#ffc83d', ink: '#1a1300', accent: '#a80f3a' },
-  { id: 'rani', name: 'Rani pink', bg: '#a8104a', ink: '#fff4ea', accent: '#ffe14d' },
-  { id: 'paan', name: 'Paan', bg: '#0f5c4a', ink: '#f3f0e4', accent: '#b8f35b' },
-  { id: 'chai', name: 'Chai', bg: '#f1e4d1', ink: '#2b1b12', accent: '#a8440f' },
+const SLIDE_INK = '#2b2a33';
+const PASTEL: [string, string, string][] = [
+  ['peach', 'Peach', '#f6c9b4'], ['sky', 'Sky', '#c4dcf5'], ['butter', 'Butter', '#f7e3a1'], ['mint', 'Mint', '#bfe3d0'], ['lilac', 'Lilac', '#d9cdf3'],
 ];
 
+/** The same pastel blocks as the slides (ink text, two pastel shapes), and one dark one. The first is used when a card's colour matches none. */
+export const CARD_THEMES: CardTheme[] = [
+  ...PASTEL.map(([id, name, bg], i): CardTheme => ({
+    id, name, bg, ink: SLIDE_INK, accent: SLIDE_INK,
+    shapes: [PASTEL[(i + 2) % PASTEL.length][2], PASTEL[(i + 4) % PASTEL.length][2]],
+  })),
+  { id: 'ink', name: 'Ink', bg: SLIDE_INK, ink: '#fbf7f0', accent: '#f7e3a1', shapes: ['#3a3944', '#45434f'] },
+];
+
+/** The theme a card opens with: the one in the slide's own colour. */
+export const themeFor = (bg: string): CardTheme => CARD_THEMES.find(t => t.bg.toLowerCase() === bg.toLowerCase()) ?? CARD_THEMES[0];
+
 export const themed = (spec: CardSpec, theme: CardTheme): CardSpec =>
-  theme.bg && theme.ink && theme.accent ? { ...spec, bg: theme.bg, ink: theme.ink, accent: theme.accent } : spec;
+  ({ ...spec, bg: theme.bg, ink: theme.ink, accent: theme.accent, shapes: theme.shapes });
 
 /** The words on the stamp, by slide. Slides not listed get the plain one. */
 const STAMPS: Record<string, string> = {
-  total: 'Certified yappers',
+  total: 'Fully counted',
   balance: 'Receipts attached',
   biggest: 'Kya din tha',
   streak: 'No days off',
   calendar: 'Roz ka scene',
-  clock: 'Raat ke ullu',
+  clock: 'Peak hour',
   ghost: 'Reply pending',
   replies: 'Turant reply',
   greetings: 'GM gang',

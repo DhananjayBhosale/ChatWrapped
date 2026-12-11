@@ -37,8 +37,8 @@ const CAPTIONS: Record<string, Line[]> = {
     b => `Sabse zyada baatein ${b} pe. Subah uthna kiska kaam hai?`,
   ],
   ghost: [
-    (b, s) => `${b} ${s}. Reply dena bhool gaye?`,
-    (b, s) => `Official hai: ${b} ${s}.`,
+    (b, s) => `${b} ${s}. Sab busy rehte hai.`,
+    (b, s) => `Replies after a day: ${b} ${s}.`,
   ],
   replies: [
     b => `Reply time: ${b}. Blue tick se pehle jawab.`,
@@ -65,8 +65,8 @@ const CAPTIONS: Record<string, Line[]> = {
     (b, s) => `${b} ${s}. Mon to Fri busy, Sat Sun full power.`,
   ],
   type: [
-    b => `It’s official: we are ${b}.`,
-    b => `Chat ka result aa gaya: ${b}.`,
+    b => `What stands out in our chat: ${b}.`,
+    b => `Is saal sabse alag: ${b}.`,
   ],
   summary: [
     b => `Our year in one screen: ${b} messages. Tumhara kitna hai?`,

@@ -13,10 +13,9 @@ export const pastelFor = (i: number) => {
   const n = PASTELS.length;
   return { bg: PASTELS[i % n], shapes: [PASTELS[(i + 2) % n], PASTELS[(i + 4) % n]] as [string, string] };
 };
-/** The share images keep their own look (light or dark, with the orange accent): see utils/cardThemes.ts. */
-const CARD_ACCENT = '#ff5a36';
-export const PAPER = { bg: '#f6f5f1', ink: '#121212', accent: CARD_ACCENT };
-export const INK = { bg: '#121212', ink: '#f6f5f1', accent: CARD_ACCENT };
+/** Older names for a slide's colours. add() in slides.tsx replaces them with the slide's pastel, on screen and on the share image. */
+export const PAPER = { bg: '#fbf7f0', ink: SLIDE_INK, accent: SLIDE_INK };
+export const INK = PAPER;
 
 export const HERO = 'text-[clamp(3.2rem,min(22cqw,13svh),8.5rem)]';
 export const HERO_MD = 'text-[clamp(2.8rem,min(17cqw,10svh),6rem)]';

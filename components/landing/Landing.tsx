@@ -56,14 +56,24 @@ const LiveRequests: React.FC = () => {
   );
 };
 
-/** Two lines: the question in ink, the answer in the accent. */
+/** Two lines; the second sits on a peach block. */
 const HEADLINE = ['Who kept the chat alive?', 'Find out, slide by slide.'];
 const wordsBefore = (line: number) => HEADLINE.slice(0, line).join(' ').split(' ').filter(Boolean).length;
 
+/** The start menu that opens with your chat: the same tiles, in the same colours. */
+const TOOLS: { name: string; text: string; bg: string }[] = [
+  { name: 'Show me the story', text: 'Your year, slide by slide, with share images.', bg: 'bg-peach' },
+  { name: 'Everyone', text: 'Messages, reply times and emojis for each person.', bg: 'bg-mint' },
+  { name: 'Word Hunter', text: 'Who said a word, how often, and who said it first.', bg: 'bg-butter' },
+  { name: 'Who said it?', text: 'Ten real messages. Guess who sent each.', bg: 'bg-lilac' },
+  { name: 'Head to head', text: 'Pick two people and see every count side by side.', bg: 'bg-sky' },
+];
+
+/** What the story counts. Counts only: no labels for what kind of person someone is. */
 const INSIDE = [
-  'Messages and who talks more', 'Longest streak', 'Your chat clock', 'Every day of the year',
-  'Ghost of the year', 'Top emojis and laughs', 'Good mornings vs good nights', 'Signature words',
-  'Group awards', 'Your chat type', 'Word Hunter', 'Compare years',
+  'Messages and who sends more', 'Biggest day', 'Longest streak', 'Busiest hour',
+  'Every day of the year', 'Typical reply time', 'Top emojis and laughs', 'Good mornings and good nights',
+  'Words each person uses more', 'Compare years',
 ];
 
 type App = 'whatsapp' | 'arattai';
@@ -91,6 +101,9 @@ const Segmented = <T extends string>({ label, value, options, onChange }: { labe
   </div>
 );
 
+/** Step numbers sit on the pastels, in the story's order. */
+const STEP_BG = ['bg-peach', 'bg-sky', 'bg-butter', 'bg-mint', 'bg-lilac'];
+
 const ExportSteps: React.FC = () => {
   const [app, setApp] = useState<App>('whatsapp');
   const [phone, setPhone] = useState<Phone>(() => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : 'android'));
@@ -105,8 +118,8 @@ const ExportSteps: React.FC = () => {
       <div role="tabpanel">
         <ol key={`${app}-${phone}`} className={`mt-8 border-b border-line [&_b]:font-semibold ${swapped ? 'steps-swapped' : ''}`}>
           {STEPS[app][phone].map((s, i) => (
-            <li key={i} className="rv-row flex gap-5 py-4 border-t border-line" style={row(i)}>
-              <span className="tnum shrink-0 w-4 text-muted">{i + 1}</span>
+            <li key={i} className="rv-row flex items-start gap-4 py-4 border-t border-line" style={row(i)}>
+              <span className={`tnum shrink-0 w-7 h-7 -my-0.5 rounded-full grid place-items-center text-label ${STEP_BG[i % STEP_BG.length]}`} aria-hidden="true">{i + 1}</span>
               <span>{s}</span>
             </li>
           ))}
@@ -136,12 +149,12 @@ const InstallSection: React.FC = () => {
         </button>
       )}
       {state === 'ios' && (
-        <p className="card mt-6 p-5 max-w-[60ch] [&_b]:font-semibold">
+        <p className="bg-mint rounded-tile mt-6 p-5 md:p-6 max-w-[60ch] [&_b]:font-semibold">
           In Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. iPhone doesn’t let web apps appear in the share menu, so save the export to Files and choose it in ChatWrapped.
         </p>
       )}
       {state === 'manual' && (
-        <p className="card mt-6 p-5 max-w-[60ch] [&_b]:font-semibold">
+        <p className="bg-mint rounded-tile mt-6 p-5 md:p-6 max-w-[60ch] [&_b]:font-semibold">
           {android
             ? <>Open this page in <b>Chrome</b>, tap <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).</>
             : <>In Chrome or Edge, use the <b>install</b> icon in the address bar. On a phone, open this page in Chrome (Android) or Safari (iPhone).</>}
@@ -206,8 +219,10 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
             <h1 className="text-title mt-4" aria-label={HEADLINE.join(' ')}>
               <span aria-hidden="true">
                 {HEADLINE.map((line, l) => (
-                  <span key={l} className={`block [text-wrap:balance] ${l ? 'text-accent' : ''}`}>
-                    {line.split(' ').map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<span className="lp-word" style={{ animationDelay: `${80 + (wordsBefore(l) + i) * 50}ms` }}>{w}</span></React.Fragment>)}
+                  <span key={l} className={`block [text-wrap:balance] ${l ? 'mt-[0.12em]' : ''}`}>
+                    <span className={l ? 'bg-peach rounded-[0.22em] px-[0.14em] -mx-[0.14em] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]' : ''}>
+                      {line.split(' ').map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<span className="lp-word" style={{ animationDelay: `${80 + (wordsBefore(l) + i) * 50}ms` }}>{w}</span></React.Fragment>)}
+                    </span>
                   </span>
                 ))}
               </span>
@@ -235,9 +250,9 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
             </div>
 
             {error && (
-              <div ref={errRef} tabIndex={-1} role="alert" className="card border-accent-ink mt-4 p-4 max-w-[60ch] rise">
+              <div ref={errRef} tabIndex={-1} role="alert" className="bg-peach rounded-card mt-4 p-4 max-w-[60ch] rise">
                 <p className="font-semibold">{error.title}</p>
-                <p className="mt-1 text-muted">{error.body}</p>
+                <p className="mt-1">{error.body}</p>
               </div>
             )}
 
@@ -254,9 +269,24 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
           </div>
         </section>
 
-        <Section title="What’s inside your story">
-          <ul className="grid sm:grid-cols-2 gap-x-8 border-b border-line sm:border-b-0">
-            {INSIDE.map((t, i) => <li key={t} className="rv-row lp-nudge-row py-3.5 border-t border-line sm:last:border-b sm:[&:nth-last-child(2)]:border-b" style={row(i)}><span className="lp-nudge">{t}</span></li>)}
+        <Section title="What you get">
+          <p className="text-muted max-w-[60ch]">Open a chat and a menu of five comes up.</p>
+          <ul className="mt-6 grid grid-cols-2 gap-3">
+            {TOOLS.map((t, i) => (
+              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 min-h-[176px]' : ''}`} style={row(i)}>
+                {/* The story tile carries the slides' two shapes, as in the menu. */}
+                {i === 0 && <>
+                  <span aria-hidden="true" className="absolute -top-10 -right-10 w-28 h-28 sm:w-40 sm:h-40 sm:-right-8 rounded-full bg-butter" />
+                  <span aria-hidden="true" className="absolute -bottom-2 right-28 w-20 h-20 rounded-tl-full bg-sky hidden sm:block" />
+                </>}
+                <p className={`relative font-semibold tracking-[-0.02em] leading-tight ${i === 0 ? 'text-[1.75rem]' : 'text-[1.25rem]'}`}>{t.name}</p>
+                <p className="relative mt-1.5 text-label font-normal max-w-[34ch]">{t.text}</p>
+              </li>
+            ))}
+          </ul>
+          <h3 className="mt-12 font-semibold">In the story</h3>
+          <ul className="mt-4 flex flex-wrap gap-2" aria-label="In the story">
+            {INSIDE.map((t, i) => <li key={t} className="rv-row bg-chip rounded-full px-4 py-2 text-label" style={row(TOOLS.length + i)}>{t}</li>)}
           </ul>
         </Section>
 

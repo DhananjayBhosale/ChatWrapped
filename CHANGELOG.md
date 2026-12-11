@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.5.0
+
+### Changed
+
+- **The start page is pastel blocks too.** The headline's second line sits on a peach block, the preview phone plays
+  pastel slides with the sample chat's real numbers, and "What you get" shows the five tiles of the menu in their
+  colours, then what the story counts.
+- **Share images match their slide:** the same pastel, ink text, and the same circle and quarter circle behind the
+  text. The colour choices are the five pastels and one dark card; it opens on the slide's own colour.
+- **Compare years**, the year picker and the link preview images (`og-image.png`, the GitHub preview and the README
+  banner) use the same look. The README screenshots and the story preview are new.
+- **Counts, not labels.** Slides and share images say what was counted, never what kind of person someone is or what
+  kind of chat it is: "Ghost of the year" is now **Replies after a day**, the chat type is now **What stands out** (with
+  the number behind it), the clock slide no longer says "night owls", and the group awards are **Most after
+  midnight**, **Most before 9 AM**, **Most replies to each other**, **Fastest replies** and **Longest messages**. Two
+  share-image stamps changed for the same reason (**Fully counted**, **Peak hour**).
+
 ## 2.4.0
 
 ### New

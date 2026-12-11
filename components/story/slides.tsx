@@ -120,11 +120,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const we = a.isGroup ? 'This group' : solo ? 'This chat' : 'You two';
   const slides: Slide[] = [];
   // --s-bg: the slide's own background, for a bubble's text and the gap in the split bar.
-  // On screen each slide takes the next pastel, with ink text; the share image (card) keeps its own colours.
+  // Each slide takes the next pastel, with ink text, and so does its share image.
   const add = (s: Omit<Slide, 'duration'> & { duration?: number }) => {
     const { bg, shapes } = pastelFor(slides.length);
+    const card = s.card;
     slides.push({
       duration: 7000, ...s, bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes,
+      card: card && ((nm, hidden) => ({ ...card(nm, hidden), bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes })),
       render: () => <div className="contents" style={{ ['--s-bg' as string]: bg }}>{s.render()}</div>,
     });
   };
@@ -304,17 +306,17 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const h = a.peakHour;
   const night = h >= 22 || h < 4;
   add({
-    // Night on ink, day on paper. The clock draws in currentColor, so its spokes and labels follow the surface.
+    // The clock draws in currentColor, so its spokes and labels follow the slide's text colour.
     id: 'clock', ...(night ? INK : PAPER), haptic: 1000,
     render: () => (
       <Body>
         <Kicker>You talk the most at</Kicker>
         <Big size={HERO_MD} className="!mb-1">{nb(fmtHour(h))}</Big>
         <Rise delay={140} className="-ml-3"><Clock hourly={a.hourly} peak={h} ink="currentColor" accent={ACCENT} /></Rise>
-        <Note delay={900}>{night ? 'Raat ke ullu.' : h < 12 ? 'Subah subah shuru.' : h < 17 ? 'Lunch break = chat break.' : 'Shaam ki chai, chat ke saath.'}</Note>
+        <Note delay={900}>{night ? 'Raat mein sabse zyada baatein.' : h < 12 ? 'Subah subah shuru.' : h < 17 ? 'Lunch break = chat break.' : 'Shaam ki chai, chat ke saath.'}</Note>
       </Body>
     ),
-    card: () => ({ ...(night ? INK : PAPER), title, kicker: 'We talk the most at', big: fmtHour(h), sub: [night ? 'night owls' : 'our busiest hour'] }),
+    card: () => ({ ...(night ? INK : PAPER), title, kicker: 'We talk the most at', big: fmtHour(h), sub: ['our busiest hour'] }),
   });
 
   // ---- Weekday
@@ -373,15 +375,15 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => (
         <Body>
           <div className="s-float-up">
-          <Kicker>Ghost of {yearLabel}</Kicker>
+          <Kicker>Replies after a day</Kicker>
           <Big accent size={HERO_MD}><span className="s-fade-once inline-block max-w-full">{g.name}</span></Big>
-          <Sub>kept {g.other} waiting <Ticks /> a day or more, <b className="font-semibold">{plural(g.count, 'time')}</b>.</Sub>
-          <Sub delay={240}>Longest wait: {nb(formatDuration(g.longestWaitHours * 3600))}.</Sub>
-          <Note delay={550} typing>Reply dena bhool gaye?</Note>
+          <Sub>took a day or more <Ticks /> to reply to {g.other}, <b className="font-semibold">{plural(g.count, 'time')}</b>.</Sub>
+          <Sub delay={240}>Longest gap: {nb(formatDuration(g.longestWaitHours * 3600))}.</Sub>
+          <Note delay={550} typing>Sab busy rehte hai.</Note>
           </div>
         </Body>
       ),
-      card: nm => ({ ...INK, title, kicker: `Ghost of ${yearLabel}`, big: nm(g.name), sub: [`kept ${nm(g.other)} waiting a day or more`, plural(g.count, 'time')] }),
+      card: nm => ({ ...INK, title, kicker: 'Replies after a day', big: nm(g.name), sub: [`took a day or more to reply to ${nm(g.other)}`, plural(g.count, 'time')] }),
     });
   }
 
@@ -630,14 +632,14 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // ---- More slides, kept in their own file
   for (const s of extraSlides(ctx)) add(s);
 
-  // ---- Chat type
+  // ---- What stands out (a count, never a guess at what kind of chat it is)
   const p = a.personality;
-  // A poster on ink: the kicker, then the name settles upright, then the line, then the traits one by one.
+  // The kicker, then the name settles upright, then the line, then the traits one by one.
   add({
     id: 'type', ...INK, haptic: 550, duration: 8000, wipe: true,
     render: () => (
       <Body>
-        <Kicker>{a.isGroup || solo ? `${we} is` : 'You two are'}</Kicker>
+        <Kicker>What stands out</Kicker>
         <div className={`s-settle font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words [text-wrap:balance]`} style={{ color: ACCENT }}>{p.title}</div>
         <Sub delay={560}>{p.line}</Sub>
         {p.traits.length > 0 && (
@@ -645,10 +647,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
             {p.traits.map((t, i) => <li key={t} className="rise s-line rounded-full px-3 py-1 text-[0.9375rem] leading-snug max-w-full break-words" style={{ animationDelay: `${700 + Math.min(i, 5) * 80}ms` }}>{t}</li>)}
           </ul>
         )}
-        {!solo && <Note delay={1100} typing>{a.isGroup ? 'Yeh group aisa hi hai.' : 'Yeh toh bilkul tum dono ho.'}</Note>}
       </Body>
     ),
-    card: () => ({ ...INK, title, kicker: a.isGroup || solo ? `${we} is` : 'We are', big: p.title, sub: [p.line, ...p.traits.slice(0, 3)] }),
+    card: () => ({ ...INK, title, kicker: 'What stands out', big: p.title, sub: [p.line, ...p.traits.slice(0, 3)] }),
   });
 
   // ---- Summary
@@ -658,8 +659,8 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     ['Busiest hour', fmtHour(a.peakHour)],
     ...(a.topEmojis[0] ? [['Top emoji', a.topEmojis[0].key] as [string, string]] : []),
     ['Top chatter', nm(u1?.name ?? '-')],
-    ...(a.ghost ? [['Ghost', nm(a.ghost.name)] as [string, string]] : []),
-    ['Chat type', p.title.replace(/^The /, '')],
+    ...(a.ghost ? [['Replies after a day', nm(a.ghost.name)] as [string, string]] : []),
+    ['Stands out', p.title],
   ];
   add({
     id: 'summary', ...INK, interactive: true, haptic: 300,
