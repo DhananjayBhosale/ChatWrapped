@@ -11,6 +11,10 @@ import { reducedMotion } from './parts';
 /** Instagram, Facebook and similar apps open links in their own browser, which often can't share or download files. */
 export const inAppBrowser = (ua: string) => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Snapchat|musical_ly|BytedanceWebview|Twitter/i.test(ua);
 
+/** The picture that may be shared or saved: only one drawn for the current card and stamp, else none. */
+export const currentFile = <S,>(made: { file: File; spec: S; stamp: boolean } | null, spec: S, stamp: boolean) =>
+  made && made.spec === spec && made.stamp === stamp ? made.file : null;
+
 /** Make the share image on the device, preview it, then share or save it. */
 const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
   const [hide, setHide] = useState(isGroup);
@@ -19,7 +23,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const [old, setOld] = useState<string | null>(null);
   const last = useRef<string | null>(null);
   const swap = useRef(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [made, setMade] = useState<{ file: File; spec: ReturnType<typeof themed>; stamp: boolean } | null>(null);
   const [msg, setMsg] = useState('');
   const [big, setBig] = useState(false);
   const [theme, setTheme] = useState(() => themeFor(slide.bg));
@@ -30,6 +34,9 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   useDialog(box, onClose);
 
   const spec = useMemo(() => themed(slide.card!(n => maskName(n, hide), hide), theme), [slide, hide, theme]);
+  // Only the picture drawn for the current names, colour and stamp may be shared or saved. While a new one is drawn
+  // (or if drawing fails) there is none, so an image with the names showing can't go out after "Hide names" is turned on.
+  const file = currentFile(made, spec, stamp);
   const caption = useMemo(() => captionFor(slide.id, spec), [slide.id, spec]);
 
   const opened = useRef(false);
@@ -47,7 +54,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
       last.current = made;
       swap.current = !!before;
       setUrl(made);
-      setFile(new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }));
+      setMade({ spec, stamp, file: new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }) });
       // The old picture is already on screen; its address is freed once the fade is over.
       if (before) window.setTimeout(() => URL.revokeObjectURL(before), 1000);
     }).catch(() => { if (live) { setOld(null); setMsg('Couldn’t make the image on this browser.'); } }), wait);
@@ -57,7 +64,9 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
 
   useEffect(() => { closeRef.current?.focus(); }, []);
 
-  const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+  // Whether this browser can share pictures at all is judged from the last one made, so the button stays in place
+  // (dimmed) while a new picture is drawn instead of disappearing and coming back.
+  const canShare = !!made && typeof navigator.canShare === 'function' && navigator.canShare({ files: [made.file] });
 
   const doShare = async () => {
     if (!file) return;
@@ -128,12 +137,12 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             <div className="sticky bottom-0 -mx-5 px-5 sm:static sm:mx-0 sm:px-0 bg-surface pt-3 pb-[max(20px,env(safe-area-inset-bottom))] space-y-2">
               {msg && <p key={msg} className="text-label text-ink font-medium note-in" role="status">{msg}</p>}
               {canShare && (
-                <button type="button" onClick={doShare} className="btn-primary w-full">
+                <button type="button" onClick={doShare} disabled={!file} className={`btn-primary w-full ${file ? '' : 'opacity-50'}`}>
                   <Share2 size={18} aria-hidden="true" /> Share
                 </button>
               )}
-              <a href={url || undefined} download={file?.name} aria-disabled={!url}
-                className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${url ? '' : 'opacity-50 pointer-events-none'}`}>
+              <a href={file && url || undefined} download={file?.name} aria-disabled={!file || !url}
+                className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${file && url ? '' : 'opacity-50 pointer-events-none'}`}>
                 <Download size={18} aria-hidden="true" /> Save image
               </a>
             </div>
