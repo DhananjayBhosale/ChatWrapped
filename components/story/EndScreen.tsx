@@ -43,7 +43,7 @@ const EndScreen: React.FC<Props> = ({ a, yearLabel, onShare, onHunt, onCompare, 
       {/* End on the number again: the total rolls in, then the line under it. */}
       <h2 className="rise">
         <span className={`block font-semibold ${big} leading-[0.95] tracking-[-0.045em]`}><Odometer value={a.total} delay={200} /></span>
-        <span className="block text-section mt-3 short:mt-2">{a.total === 1 ? 'message' : 'messages'}. That’s your {yearLabel}.</span>
+        <span className="block text-section mt-3 short:mt-2 text-balance">{a.total === 1 ? 'message' : 'messages'}. That’s your {yearLabel}.</span>
       </h2>
       <p className="mt-2 text-label opacity-75 rise-d" style={at(70)}>
         {onYears ? `This chat covers ${a.yearOptions.length} years. ` : ''}Share it, count a word, or see everyone side by side.
