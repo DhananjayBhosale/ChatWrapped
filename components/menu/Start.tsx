@@ -42,7 +42,7 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
           <span className="text-[0.9375rem] font-semibold">ChatWrapped</span>
           <div className="flex items-center gap-4">
             {onYears ? (
-              <button type="button" onClick={onYears} className="press inline-flex items-center gap-1 h-9 pl-3 pr-2 rounded-full bg-chip text-label tnum" aria-label={`Showing ${yearLabel}. Change year`}>
+              <button type="button" onClick={onYears} className="press relative before:absolute before:-inset-1 inline-flex items-center gap-1 h-9 pl-3 pr-2 rounded-full bg-chip text-label tnum" aria-label={`Showing ${yearLabel}. Change year`}>
                 {yearLabel}<ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : <span className="inline-flex items-center h-9 px-3 rounded-full bg-chip text-label tnum">{yearLabel}</span>}
