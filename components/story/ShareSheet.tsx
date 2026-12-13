@@ -151,7 +151,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
       </div>
       {big && url && (
         <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>
-          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control zoom-in" />
+          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control zoom-in" onClick={e => e.stopPropagation()} />
           <p className="text-label text-paper text-center mt-3 fade-d" style={{ '--d': '150ms' } as React.CSSProperties}>Press and hold the picture to save it. Tap anywhere else to go back.</p>
         </div>
       )}
