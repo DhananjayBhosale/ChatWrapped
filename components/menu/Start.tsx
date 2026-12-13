@@ -38,7 +38,7 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
   return (
     <main className="min-h-[100svh] bg-paper text-ink">
       <div className="max-w-[1168px] min-h-[100svh] mx-auto px-5 md:px-14 pt-[max(14px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] flex flex-col">
-        <div className="flex items-center justify-between gap-3 h-11 fade-in">
+        <div className="flex items-center justify-between gap-3 h-11 w300:h-auto w300:min-h-11 w300:flex-wrap fade-in">
           <span className="text-[0.9375rem] font-semibold">ChatWrapped</span>
           <div className="flex items-center gap-4">
             {onYears ? (
@@ -59,9 +59,9 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
 
         <div className="flex-1 min-h-8" />
 
-        <nav aria-label="What to see" className="grid grid-cols-2 gap-2.5 md:gap-4 md:grid-cols-[1.5fr_1fr_1fr] md:grid-rows-[214px_214px]">
+        <nav aria-label="What to see" className="grid grid-cols-2 w300:grid-cols-1 gap-2.5 md:gap-4 md:grid-cols-[1.5fr_1fr_1fr] md:grid-rows-[214px_214px]">
           <button type="button" onClick={onStory} style={d(120)}
-            className={`${TILE} col-span-2 md:col-span-1 md:row-span-2 bg-peach relative overflow-hidden !flex-row md:!flex-col !items-center md:!items-start min-h-[88px] md:p-8`}>
+            className={`${TILE} col-span-2 w300:col-span-1 md:col-span-1 md:row-span-2 bg-peach relative overflow-hidden !flex-row md:!flex-col !items-center md:!items-start min-h-[88px] md:p-8`}>
             <span aria-hidden="true" className="hidden md:block absolute w-[300px] h-[300px] rounded-full bg-butter -right-[70px] -top-[90px]" />
             <span aria-hidden="true" className="hidden md:block absolute w-[170px] h-[170px] rounded-tr-full bg-sky left-0 bottom-0" />
             <span className="relative hidden md:block text-[0.9375rem] font-medium">{yearLabel}</span>
