@@ -73,7 +73,7 @@ const Split: React.FC<{ left: { name: string; messages: number; pct: number }; r
     <div className="mt-3">
       <div className={`flex justify-between items-end font-semibold ${HERO_MD} leading-[0.95] tracking-[-0.045em]`}>
         <Rise delay={80} style={{ color: ACCENT }}><Odometer value={left.pct} suffix="%" delay={300} /></Rise>
-        <Rise delay={140}><span className="opacity-[0.45]"><Odometer value={right.pct} suffix="%" delay={300} /></span></Rise>
+        <Rise delay={140}><span className="opacity-[0.65]"><Odometer value={right.pct} suffix="%" delay={300} /></span></Rise>
       </div>
       <div className="relative mt-4 short:mt-3 h-2.5 rounded-[2px] overflow-hidden fade-in" style={{ animationDelay: '160ms', ['--to' as string]: to, ['--over' as string]: over }} aria-hidden="true">
         <span className="absolute inset-0" style={{ background: 'currentColor', opacity: 0.3 }} />
