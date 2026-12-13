@@ -10,7 +10,7 @@ interface Props { a: Analysis; onBack: () => void }
 const d = (ms: number) => ({ '--d': `${ms}ms` } as React.CSSProperties);
 
 const Pick: React.FC<{ label: string; value: string; users: UserStat[]; other: string; onChange: (v: string) => void; bg: string }> = ({ label, value, users, other, onChange, bg }) => (
-  <label className={`relative flex-1 min-w-0 ${bg} rounded-tile px-4 md:px-6 py-3 md:py-4 block`}>
+  <label className={`relative flex-1 min-w-[8rem] ${bg} rounded-tile px-4 md:px-6 py-3 md:py-4 block`}>
     <span className="block text-[0.8125rem]">{label}</span>
     <span className="flex items-center gap-1.5">
       <select value={value} onChange={e => onChange(e.target.value)}
@@ -34,7 +34,7 @@ const HeadToHead: React.FC<Props> = ({ a, onBack }) => {
 
   return (
     <Page title="Head to head" onBack={onBack} bg="bg-paper" sub="Pick any two people">
-      <div className="mt-6 flex gap-2.5 md:gap-4 items-stretch">
+      <div className="mt-6 flex flex-wrap gap-2.5 md:gap-4 items-stretch">
         <Pick label="One" value={l} users={a.users} other={r} onChange={setL} bg="bg-peach" />
         <Pick label="Other" value={r} users={a.users} other={l} onChange={setR} bg="bg-sky" />
       </div>
