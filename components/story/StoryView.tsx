@@ -269,7 +269,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
                 <span className="text-label tnum min-w-[3.5rem] text-center">{idx + 1} / {slides.length}</span>
                 <button type="button" onClick={() => go(idx + 1)} className="icon-press w-12 h-12 grid place-items-center rounded-full bg-paper text-ink" aria-label="Next slide"><ChevronRight size={22} strokeWidth={2.25} aria-hidden="true" /></button>
               </div>
-              <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto whitespace-nowrap text-[0.8125rem] opacity-[0.65] hover:opacity-100 transition-opacity duration-150 py-3">ChatWrapped by @Dhananjay_Tech</a>
+              <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto whitespace-nowrap text-[0.8125rem] opacity-[0.75] hover:opacity-100 transition-opacity duration-150 py-3">ChatWrapped by @Dhananjay_Tech</a>
               {slide.card && (
                 // The nudge is on a wrapper, so it never fights the button's own press feedback. It plays once per arrival.
                 <span key={slide.id} className={`pointer-events-auto shrink-0 inline-flex ${slide.interactive ? 'nudge' : ''}`}>

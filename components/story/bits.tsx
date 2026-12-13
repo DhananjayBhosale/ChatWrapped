@@ -25,7 +25,7 @@ export const heroFor = (text: string) => (text.length <= 5 ? HERO : text.length 
 
 export const Kicker: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 0 }) => (
   // The dimming is on an inner element: the rise animation ends at full opacity and holds it.
-  <Rise as="p" delay={delay} className="text-center text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.65]">{children}</span></Rise>
+  <Rise as="p" delay={delay} className="text-center text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.75]">{children}</span></Rise>
 );
 /** The headline. pop: a word or phrase that pops in instead of rising. */
 export const Big: React.FC<{ children: React.ReactNode; delay?: number; size?: string; accent?: boolean; className?: string; pop?: boolean }> = ({ children, delay = 80, size = HERO, accent, className = '', pop }) => pop ? (

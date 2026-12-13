@@ -45,7 +45,7 @@ const MEDIA_LABEL: Record<MediaKind, [string, string]> = {
   document: ['Document', 'Documents'], contact: ['Contact', 'Contacts'], location: ['Location', 'Locations'], media: ['Photo or video', 'Photos or videos'],
 };
 
-const ListTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="text-sm font-medium opacity-[0.65] mb-2">{children}</p>;
+const ListTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="text-sm font-medium opacity-[0.75] mb-2">{children}</p>;
 
 /** A thin bar: the accent for the one that matters, the text colour at 30% for the rest. */
 const Bar: React.FC<{ pct: number; lead: boolean; delay: number }> = ({ pct, lead, delay }) => (
@@ -81,8 +81,8 @@ const Split: React.FC<{ left: { name: string; messages: number; pct: number }; r
         <span className="s-tug-line absolute inset-0"><span className="block h-full w-[2px] -ml-px" style={{ background: 'var(--s-bg)' }} /></span>
       </div>
       <Rise delay={240} className="flex justify-between gap-4 mt-3">
-        <div className="min-w-0"><p className="font-semibold text-lg truncate">{left.name}</p><p className="text-sm opacity-[0.65] tnum">{fmt(left.messages)} messages</p></div>
-        <div className="min-w-0 text-right"><p className="font-semibold text-lg truncate">{right.name}</p><p className="text-sm opacity-[0.65] tnum">{fmt(right.messages)} messages</p></div>
+        <div className="min-w-0"><p className="font-semibold text-lg truncate">{left.name}</p><p className="text-sm opacity-[0.75] tnum">{fmt(left.messages)} messages</p></div>
+        <div className="min-w-0 text-right"><p className="font-semibold text-lg truncate">{right.name}</p><p className="text-sm opacity-[0.75] tnum">{fmt(right.messages)} messages</p></div>
       </Rise>
     </div>
   );
@@ -141,7 +141,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Sub>Your chat in numbers. Made on your phone, and it stays there.</Sub>
         <Rise delay={240} className="mt-6 short:mt-4 flex justify-center">{ctx.badge}</Rise>
         <Rise delay={320} className="s-rule-t mt-6 short:mt-4 pt-3">
-          <p className="text-sm leading-snug opacity-[0.65] text-center">Tap the right side for next, left to go back. Hold, or press P, to pause. On a laptop, use the arrow keys.</p>
+          <p className="text-sm leading-snug opacity-[0.75] text-center">Tap the right side for next, left to go back. Hold, or press P, to pause. On a laptop, use the arrow keys.</p>
         </Rise>
       </Body>
     ),
@@ -200,7 +200,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Sub>messages{a.year !== null ? ` in ${a.year}` : ''}. That’s about {fmt(Math.max(1, daily))} a day.</Sub>
         {a.vsLastYear !== null && (
           <Rise as="p" delay={240} className="mt-2 text-[0.9375rem] font-medium tnum">
-            <span className="opacity-[0.65]">{a.vsLastYear >= 0 ? 'Up' : 'Down'} {Math.abs(Math.round(a.vsLastYear))}% on {a.vsSameDays ? 'the same days of ' : ''}{(a.year ?? 0) - 1}</span>
+            <span className="opacity-[0.75]">{a.vsLastYear >= 0 ? 'Up' : 'Down'} {Math.abs(Math.round(a.vsLastYear))}% on {a.vsSameDays ? 'the same days of ' : ''}{(a.year ?? 0) - 1}</span>
           </Rise>
         )}
         <Note delay={650} typing>{totalQuip}</Note>
@@ -235,7 +235,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Kicker>Top talkers</Kicker>
           <div className="mt-5 short:mt-3">
             {top.map((u, i) => <Leader key={u.name} name={`${i + 1}. ${u.name}`} value={fmt(u.messages)} pct={(u.messages / max) * 100} lead={i === 0} delay={120 + i * 90} />)}
-            {others > 0 && <Rise as="p" delay={620} className="s-rule-t pt-3 text-[0.9375rem] tnum"><span className="opacity-[0.65]">{a.users.length - 5} others sent {fmt(others)} messages</span></Rise>}
+            {others > 0 && <Rise as="p" delay={620} className="s-rule-t pt-3 text-[0.9375rem] tnum"><span className="opacity-[0.75]">{a.users.length - 5} others sent {fmt(others)} messages</span></Rise>}
           </div>
         </Body>
       ),
@@ -294,7 +294,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <div className="mt-4 short:mt-3"><Sub delay={700}>You talked on <b className="font-semibold tnum">{talked}</b> of {counts.length} days.</Sub></div>
           <Rise delay={780} className="s-rule-t flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-3 pt-3 text-sm">
             <span className="inline-flex items-center gap-2 tnum"><span className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: ACCENT }} aria-hidden="true" />Busiest: {fmtDate(peakDay)}, {fmt(counts[peakI])}</span>
-            <span className="inline-flex items-center gap-1.5 opacity-[0.65]">Quiet {CAL_LEVELS.map(o => <span key={o} className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: 'currentColor', opacity: o }} aria-hidden="true" />)} Busy</span>
+            <span className="inline-flex items-center gap-1.5 opacity-[0.75]">Quiet {CAL_LEVELS.map(o => <span key={o} className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: 'currentColor', opacity: o }} aria-hidden="true" />)} Busy</span>
           </Rise>
         </Body>
       ),
@@ -334,7 +334,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               <div className="flex-1 min-h-0 flex items-end">
                 <div className="s-grow w-2.5 rounded-[2px]" style={{ height: `${Math.max(3, (n / maxDay) * 100)}%`, background: i === bd ? ACCENT : 'currentColor', opacity: i === bd ? 1 : 0.3, animationDelay: `${160 + i * 70}ms` }} />
               </div>
-              <span className="mt-2 w-2.5 text-center text-sm font-medium opacity-[0.65]">{'SMTWTFS'[i]}</span>
+              <span className="mt-2 w-2.5 text-center text-sm font-medium opacity-[0.75]">{'SMTWTFS'[i]}</span>
             </div>
           ))}
         </div>
@@ -420,7 +420,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Big accent size={heroFor(fmt(a.gmTotal + a.gnTotal))}><Odometer value={a.gmTotal + a.gnTotal} /></Big>
           <Sub>times. {fmt(a.gmTotal)} good mornings, {fmt(a.gnTotal)} good nights.</Sub>
           <div className="mt-6 short:mt-4">
-            <p className="rise flex justify-end gap-4 text-sm font-medium opacity-[0.65] mb-2" style={step(0, 240)}><span className="w-16 text-right">Morning</span><span className="w-16 text-right">Night</span></p>
+            <p className="rise flex justify-end gap-4 text-sm font-medium opacity-[0.75] mb-2" style={step(0, 240)}><span className="w-16 text-right">Morning</span><span className="w-16 text-right">Night</span></p>
             {people.map((u, i) => (
               <p key={u.name} style={step(i)} className={`rise ${ROW} tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate flex-1">{u.name}</span><span className="w-16 text-right font-semibold tnum shrink-0">{fmt(u.gm)}</span><span className="w-16 text-right font-semibold tnum shrink-0">{fmt(u.gn)}</span></p>
             ))}
@@ -502,7 +502,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <div className="mt-5 short:mt-3">
             {sigUsers.map((u, i) => (
               <Rise key={u.name} delay={160 + i * 110} className="s-rule-t py-3 short:py-2 short:[&:nth-child(n+4)]:hidden">
-                <p className="text-sm font-medium opacity-[0.65] mb-1.5 truncate">{u.name}</p>
+                <p className="text-sm font-medium opacity-[0.75] mb-1.5 truncate">{u.name}</p>
                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 font-semibold text-[1.75rem] short:text-2xl tracking-[-0.03em] leading-[1.15]">
                   {u.signature.map((w, k) => <span key={w} className={`${k === 0 ? 'pop origin-left' : 'rise'} inline-block max-w-full break-all`} style={{ animationDelay: `${240 + i * 110 + k * 80}ms`, ...(i === 0 && k === 0 ? { color: '#c2361a' } : null) }}>{w}</span>)}
                 </p>
@@ -615,13 +615,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <ul className="mt-4 short:mt-3">
             {a.awards.map((w, i) => (
               <li key={w.title} className={`rise s-rule-t py-2.5 short:py-1.5 ${hideAt(i)}`} style={{ animationDelay: `${100 + Math.min(i, 5) * 90}ms` }}>
-                <span className="block text-sm font-medium opacity-[0.65]">{w.title}</span>
+                <span className="block text-sm font-medium opacity-[0.75]">{w.title}</span>
                 <span className="block font-semibold text-xl short:text-lg tracking-[-0.02em] leading-tight truncate">{w.name}</span>
-                <span className="block text-sm opacity-[0.65] leading-snug">{w.detail}</span>
+                <span className="block text-sm opacity-[0.75] leading-snug">{w.detail}</span>
               </li>
             ))}
-            {a.awards.length > 5 && <li className="short:hidden s-rule-t pt-2.5 text-sm opacity-[0.65]">{more(5)}</li>}
-            {a.awards.length > 4 && <li className="hidden short:block s-rule-t pt-1.5 text-sm opacity-[0.65]">{more(4)}</li>}
+            {a.awards.length > 5 && <li className="short:hidden s-rule-t pt-2.5 text-sm opacity-[0.75]">{more(5)}</li>}
+            {a.awards.length > 4 && <li className="hidden short:block s-rule-t pt-1.5 text-sm opacity-[0.75]">{more(4)}</li>}
           </ul>
         </Body>
       ),
@@ -668,15 +668,15 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       <Body className="!justify-start short:!pt-[4.75rem]">
         <Burst emoji={a.topEmojis[0]?.key} accent={ACCENT} />
         <div className="s-stamp">
-        <p className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.65]">{title}</span></p>
+        <p className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.75]">{title}</span></p>
         <h2 className="font-semibold text-[1.75rem] short:text-2xl leading-[1.15] tracking-[-0.02em] mt-2 mb-5 short:mb-3 break-words line-clamp-2">{chatName}</h2>
         {summaryRows(n => n).map(([k, v], i) => (
           <div key={k} className={`${ROW} rise`} style={step(i, 380, 80)}>
-            <span className="opacity-[0.65] shrink-0">{k}</span>
+            <span className="opacity-[0.75] shrink-0">{k}</span>
             <span className="font-semibold text-xl short:text-lg tnum text-right leading-tight max-w-[62%] break-words" style={i === 0 ? { color: ACCENT } : undefined}>{v}</span>
           </div>
         ))}
-        <Rise as="p" delay={960} className="s-rule-t pt-3 text-sm"><span className="opacity-[0.65]">Made on this device. Nothing was uploaded.</span></Rise>
+        <Rise as="p" delay={960} className="s-rule-t pt-3 text-sm"><span className="opacity-[0.75]">Made on this device. Nothing was uploaded.</span></Rise>
         <Rise delay={1040} className="mt-3 tiny:hidden">{ctx.badge}</Rise>
         </div>
       </Body>
