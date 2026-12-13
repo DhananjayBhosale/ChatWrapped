@@ -18,7 +18,7 @@ const count = (key: string, label: string, value: (u: UserStat) => number, table
 
 export const METRICS: Metric[] = [
   count('messages', 'Messages', u => u.messages, true),
-  { key: 'share', label: 'Share', value: (u, a) => (a.total ? (u.messages / a.total) * 100 : 0), show: v => `${v.toFixed(1)}%`, table: true },
+  { key: 'share', label: '% of messages', value: (u, a) => (a.total ? (u.messages / a.total) * 100 : 0), show: v => `${v.toFixed(1)}%`, table: true },
   { key: 'words', label: 'Words / msg', value: u => (u.textMessages ? u.avgWords : null), show: v => v.toFixed(1), table: true },
   count('media', 'Media', u => u.mediaTotal, true),
   { key: 'reply', label: 'Typical reply', value: u => u.replyMedianSec, show: v => formatDuration(v), asc: true, table: true },

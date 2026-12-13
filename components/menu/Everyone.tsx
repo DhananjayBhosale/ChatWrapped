@@ -125,10 +125,10 @@ const Everyone: React.FC<Props> = ({ a, onBack, onHunt, onPair }) => {
 
       {/* Phone: pick what to sort by, then one block per person. */}
       <div className="md:hidden mt-5">
-        <div className="-mx-5 px-5 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Sort by">
+        <div className="-mx-5 px-5 py-1 -my-1 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Sort by">
           {METRICS.map(c => (
             <button key={c.key} type="button" onClick={() => sortBy(c)} aria-pressed={c.key === key}
-              className={`press shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap ${c.key === key ? 'bg-ink text-paper' : 'bg-chip'}`}>
+              className={`press relative before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap ${c.key === key ? 'bg-ink text-paper' : 'bg-chip'}`}>
               {c.label}{c.key === key && <SortMark dir={dir} />}
             </button>
           ))}
