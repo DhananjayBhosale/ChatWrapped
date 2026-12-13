@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Share2, X, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, Lock } from 'lucide-react';
+import { Share2, SkipForward, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, Lock } from 'lucide-react';
 import { SLIDE_INK } from './bits';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
@@ -253,7 +253,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
               </button>
               {idx < slides.length - 1 && (
                 <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-3`} aria-label="Skip to the end">
-                  <X size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <SkipForward size={22} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}
             </div>
