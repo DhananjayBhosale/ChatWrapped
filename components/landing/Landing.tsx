@@ -251,7 +251,7 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
             </div>
 
             {error && (
-              <div ref={errRef} tabIndex={-1} role="alert" className="bg-peach rounded-card mt-4 p-4 max-w-[60ch] rise">
+              <div ref={errRef} tabIndex={-1} role="alert" className="focus:outline-none bg-peach rounded-card mt-4 p-4 max-w-[60ch] rise">
                 <p className="font-semibold">{error.title}</p>
                 <p className="mt-1">{error.body}</p>
                 {error.title === ERROR_TEXT.empty.title && (
