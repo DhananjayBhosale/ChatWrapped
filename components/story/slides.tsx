@@ -507,7 +507,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               <Rise key={u.name} delay={160 + i * 110} className="s-rule-t py-3 short:py-2 short:[&:nth-child(n+4)]:hidden">
                 <p className="text-sm font-medium opacity-[0.75] mb-1.5 truncate">{u.name}</p>
                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 font-semibold text-[1.75rem] short:text-2xl tracking-[-0.03em] leading-[1.15]">
-                  {u.signature.map((w, k) => <span key={w} className={`${k === 0 ? 'pop origin-left' : 'rise'} inline-block max-w-full break-all`} style={{ animationDelay: `${240 + i * 110 + k * 80}ms`, ...(i === 0 && k === 0 ? { color: '#c2361a' } : null) }}>{w}</span>)}
+                  {u.signature.map((w, k) => <span key={w} className={`${k === 0 ? 'pop origin-left' : 'rise'} inline-block max-w-full break-all`} style={{ animationDelay: `${240 + i * 110 + k * 80}ms` }}>{w}</span>)}
                 </p>
               </Rise>
             ))}
