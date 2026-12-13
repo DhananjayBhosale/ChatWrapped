@@ -271,9 +271,9 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
 
         <Section title="What you get">
           <p className="text-muted max-w-[60ch]">Open a chat and a menu of five comes up.</p>
-          <ul className="mt-6 grid grid-cols-2 gap-3">
+          <ul className="mt-6 grid grid-cols-2 w300:grid-cols-1 gap-3">
             {TOOLS.map((t, i) => (
-              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 min-h-[176px]' : ''}`} style={row(i)}>
+              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 w300:col-span-1 min-h-[176px]' : ''}`} style={row(i)}>
                 {/* The story tile carries the slides' two shapes, as in the menu. */}
                 {i === 0 && <>
                   <span aria-hidden="true" className="absolute -top-10 -right-10 w-28 h-28 sm:w-40 sm:h-40 sm:-right-8 rounded-full bg-butter" />
