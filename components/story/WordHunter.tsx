@@ -35,6 +35,9 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
   const [term, setTerm] = useState(initial);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [busy, setBusy] = useState(false);
+  // A count that could not run is shown differently from a count of zero.
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   // Only the quick words this chat really has, so a first tap never lands on "Nobody said it". Unknown until each has been counted once.
   const [quick, setQuick] = useState<string[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -49,12 +52,13 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
 
   useEffect(() => {
     let live = true;
+    setFailed(false);
     if (!term.trim()) { setResult(null); setBusy(false); return; }
     setBusy(true);
     setResult(null); // never show the last word's count under a new word
-    search(term).then(r => { if (live) setResult(r); }, () => { if (live) setResult(null); }).finally(() => { if (live) setBusy(false); });
+    search(term).then(r => { if (live) setResult(r); }, () => { if (live) { setResult(null); setFailed(true); } }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [term, search]);
+  }, [term, search, tries]);
 
   const run = (t: string) => { setQ(t); setTerm(t); };
   const when = a.year === null ? 'in this chat' : `in ${a.year}`;
@@ -84,6 +88,12 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
 
           <div className="mt-10" aria-live="polite" aria-busy={busy}>
             {busy && !result && <p className="busy">Counting…</p>}
+            {failed && !busy && (
+              <div className="rise">
+                <p className="text-body">Couldn’t count this word.</p>
+                <button type="button" onClick={() => setTries(n => n + 1)} className="btn-primary mt-4">Try again</button>
+              </div>
+            )}
             {result && (result.total === 0 ? (
               <p key={term} className="text-body rise">Nobody said “{term}” {when}.</p>
             ) : (
