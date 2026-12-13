@@ -96,7 +96,7 @@ const Segmented = <T extends string>({ label, value, options, onChange }: { labe
       style={{ transform: `translateX(${Math.max(0, options.findIndex(o => o[0] === value)) * 100}%)` }} />
     {options.map(([v, text]) => (
       <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)}
-        className={`relative h-11 min-w-[6rem] px-4 rounded-[11px] text-label transition-colors duration-150 focus-visible:z-10 ${value === v ? 'text-paper' : 'text-ink hover:bg-ink/5'}`}>{text}</button>
+        className={`relative h-11 min-w-[6rem] w240:min-w-0 px-4 w240:px-1 rounded-[11px] text-label transition-colors duration-150 focus-visible:z-10 ${value === v ? 'text-paper' : 'text-ink hover:bg-ink/5'}`}>{text}</button>
     ))}
   </div>
 );
