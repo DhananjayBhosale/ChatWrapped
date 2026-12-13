@@ -207,7 +207,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   return (
     <>
     {/* A phone-width column; on a laptop a wide block in the middle of a quiet page. */}
-    <div className={`story-open fixed inset-0 select-none bg-canvas ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
+    <div className={`story-open fixed inset-0 select-none bg-canvas w260:[--band-top:calc(max(5.75rem,14svh)+2.75rem)] ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
       <div className="absolute inset-0 mx-auto w-full max-w-[440px] overflow-hidden sm:inset-y-6 sm:rounded-tile md:max-w-[1120px] md:inset-8 lg:inset-y-10" style={{ background: slide.bg, color: slide.ink }}>
         <div ref={stageRef} className="story-stage absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
           {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
@@ -234,13 +234,14 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-2 mt-1.5 pointer-events-auto">
-              <p className="text-label truncate min-w-0">{chatName}</p>
+            <div className="flex items-center gap-2 mt-1.5 pointer-events-auto w260:flex-wrap w260:gap-y-0">
+              <p className="text-label truncate min-w-0 w260:flex-1">{chatName}</p>
               <button type="button" onClick={() => setYears(true)} className="icon-press group shrink-0 h-11 inline-flex items-center" aria-label={`Showing ${yearLabel}. Change year`}>
                 <span className="s-line inline-flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-control text-label tnum opacity-[0.85] group-hover:opacity-100 transition-opacity duration-150">
                   {yearLabel}<ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               </button>
+              <span className="hidden w260:block basis-full h-0" aria-hidden="true" />
               <span className="flex-1" />
               {auto && (
                 <button type="button" onClick={() => setStopped(s => !s)} className={`${iconBtn} ${idx < slides.length - 1 ? '' : '-mr-3'}`} aria-label={isStopped ? 'Play the story' : 'Pause the story'}>
