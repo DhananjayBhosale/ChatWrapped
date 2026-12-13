@@ -137,7 +137,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     render: () => (
       <Body>
         <Kicker>{ctx.isSample ? 'Sample chat · ' : ''}{chatName}</Kicker>
-        <Big size="text-[clamp(2.8rem,min(17cqw,10svh),5.5rem)]">Chat<br />Wrapped<br /><span style={{ color: ACCENT }}>{yearLabel}</span></Big>
+        <Big size="text-[clamp(2rem,min(17cqw,10svh),5.5rem)]">Chat<br />Wrapped<br /><span style={{ color: ACCENT }}>{yearLabel}</span></Big>
         <Sub>Your chat in numbers. Made on your phone, and it stays there.</Sub>
         <Rise delay={240} className="mt-6 short:mt-4 flex justify-center">{ctx.badge}</Rise>
         <Rise delay={320} className="s-rule-t mt-6 short:mt-4 pt-3">
@@ -327,7 +327,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     render: () => (
       <Body>
         <Kicker>Busiest day of the week</Kicker>
-        <Big pop size={HERO_SM}>{DAYS[bd]}</Big>
+        <Big pop size="text-[clamp(2rem,min(13cqw,8svh),4.75rem)]">{DAYS[bd]}</Big>
         <div className="flex h-[clamp(5.5rem,17svh,9rem)] mt-2" aria-hidden="true">
           {a.weekday.map((n, i) => (
             <div key={i} className="flex-1 flex flex-col h-full">
