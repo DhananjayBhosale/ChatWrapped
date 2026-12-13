@@ -137,7 +137,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             <div className="sticky bottom-0 -mx-5 px-5 sm:static sm:mx-0 sm:px-0 bg-surface pt-3 pb-[max(20px,env(safe-area-inset-bottom))] space-y-2">
               {msg && <p key={msg} className="text-label text-ink font-medium note-in" role="status">{msg}</p>}
               {canShare && (
-                <button type="button" onClick={doShare} disabled={!file} className={`btn-primary w-full ${file ? '' : 'opacity-50'}`}>
+                <button type="button" onClick={doShare} disabled={!file} className={`btn-primary w-full ${file ? '' : 'opacity-50 pointer-events-none'}`}>
                   <Share2 size={18} aria-hidden="true" /> Share
                 </button>
               )}
