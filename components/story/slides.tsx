@@ -675,7 +675,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <h2 className="font-semibold text-[1.75rem] short:text-2xl leading-[1.15] tracking-[-0.02em] mt-2 mb-5 short:mb-3 break-words line-clamp-2">{chatName}</h2>
         {summaryRows(n => n).map(([k, v], i) => (
           <div key={k} className={`${ROW} rise`} style={step(i, 380, 80)}>
-            <span className="opacity-[0.75] shrink-0">{k}</span>
+            <span className="opacity-[0.75]">{k}</span>
             <span className="font-semibold text-xl short:text-lg tnum text-right leading-tight max-w-[62%] break-words" style={i === 0 ? { color: ACCENT } : undefined}>{v}</span>
           </div>
         ))}
