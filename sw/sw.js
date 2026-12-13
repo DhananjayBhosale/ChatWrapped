@@ -63,9 +63,10 @@ self.addEventListener('fetch', (event) => {
         if (file) {
           const inbox = await caches.open(INBOX);
           await inbox.put('/shared-chat', new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name || 'chat.txt'), 'x-saved-at': String(Date.now()) } }));
+          return Response.redirect('/?shared=1', 303);
         }
-      } catch (e) { /* fall through to the app */ }
-      return Response.redirect('/?shared=1', 303);
+      } catch (e) { /* A failed share must not open an older chat. */ }
+      return Response.redirect('/', 303);
     })());
     return;
   }
