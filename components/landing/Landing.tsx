@@ -49,7 +49,7 @@ const LiveRequests: React.FC = () => {
   const n = useRequestCount(since ?? Infinity);
   return (
     <p className="label tnum flex items-center gap-2 mt-3 rise" style={{ animationDelay: '640ms' }} title="Counts everything this page asks the network for.">
-      <span className="live-dot" aria-hidden="true" />
+      <span className="w-4 h-4 grid place-items-center shrink-0" aria-hidden="true"><span className="live-dot" /></span>
       {since === null ? 'Watching the network…' : `${n} ${n === 1 ? 'request' : 'requests'} since this page loaded`}
       <span className="sr-only">. Counts everything this page asks the network for.</span>
     </p>
