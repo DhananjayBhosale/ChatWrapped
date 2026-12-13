@@ -57,7 +57,7 @@ const EndScreen: React.FC<Props> = ({ a, yearLabel, onShare, onHunt, onCompare, 
       </div>
       <div className="mt-3 tiny:mt-2 flex flex-wrap justify-center gap-x-6 text-label fade-d" style={at(after + 60)}>
         <button type="button" onClick={onReplay} className="link min-h-[44px]">Watch again</button>
-        <button type="button" onClick={onRestart} className="link min-h-[44px]" title="Clears this chat from the page">Start over</button>
+        <button type="button" onClick={onRestart} className="link min-h-[44px]" title="Clears this chat from the page">Open another chat</button>
       </div>
       <div className="mt-6 short:mt-4 tiny:mt-2 pt-4 tiny:pt-2 border-t border-ink/15 flex flex-wrap justify-center gap-x-5 text-label opacity-75 fade-d" style={at(after + 160)}>
         <a className="link py-2" href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer">ChatWrapped by @Dhananjay_Tech</a>
