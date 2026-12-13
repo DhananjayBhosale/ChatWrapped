@@ -35,10 +35,17 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
   const [term, setTerm] = useState(initial);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [busy, setBusy] = useState(false);
+  // Only the quick words this chat really has, so a first tap never lands on "Nobody said it". Unknown until each has been counted once.
+  const [quick, setQuick] = useState<string[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
   useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => {
+    let live = true;
+    Promise.all(QUICK.map(w => search(w).then(r => !r || r.total > 0, () => true))).then(ok => { if (live) setQuick(QUICK.filter((_, i) => ok[i])); });
+    return () => { live = false; };
+  }, [search]);
 
   useEffect(() => {
     let live = true;
@@ -68,8 +75,8 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
             <button type="submit" className="absolute right-0.5 top-0.5 w-11 h-11 grid place-items-center rounded-control focus-visible:rounded-control hover:opacity-70 transition-opacity" aria-label="Count"><Search size={20} className={busy ? 'busy' : undefined} /></button>
           </form>
 
-          <div className="flex flex-wrap gap-2 mt-3" role="group" aria-label="Words to try">
-            {QUICK.map((w, i) => (
+          <div className="flex flex-wrap gap-2 mt-3 min-h-11" role="group" aria-label="Words to try">
+            {(quick ?? []).map((w, i) => (
               <button key={w} type="button" onClick={() => run(w)} aria-pressed={term === w} style={{ '--d': `${160 + i * 60}ms` } as React.CSSProperties}
                 className={`rise-d h-11 px-4 rounded-control focus-visible:rounded-control border text-label transition-colors ${term === w ? 'bg-ink text-paper border-ink' : 'bg-paper/60 border-transparent hover:bg-paper'}`}>{w}</button>
             ))}
