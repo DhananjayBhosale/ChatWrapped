@@ -425,7 +425,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <div className="mt-6 short:mt-4">
             <p className="rise flex justify-end gap-4 text-sm font-medium opacity-[0.75] mb-2" style={step(0, 240)}><span className="w-16 text-right">Morning</span><span className="w-16 text-right">Night</span></p>
             {people.map((u, i) => (
-              <p key={u.name} style={step(i)} className={`rise ${ROW} tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate flex-1">{u.name}</span><span className="w-16 text-right font-semibold tnum shrink-0">{fmt(u.gm)}</span><span className="w-16 text-right font-semibold tnum shrink-0">{fmt(u.gn)}</span></p>
+              <p key={u.name} style={step(i)} className={`rise ${ROW} w260:flex-wrap w260:justify-end w260:gap-y-0 tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate flex-1 w260:basis-full">{u.name}</span><span className="w-16 text-right font-semibold tnum shrink-0">{fmt(u.gm)}</span><span className="w-16 text-right font-semibold tnum shrink-0">{fmt(u.gn)}</span></p>
             ))}
           </div>
           <Note delay={750}>{a.gmTotal > a.gnTotal ? 'Good morning wale log.' : 'Good night bole bina neend nahi.'}</Note>
