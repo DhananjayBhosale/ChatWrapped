@@ -103,7 +103,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             )}
           </div>
           <div className="min-w-0">
-            <div className="mt-2 sm:mt-0 w-fit max-w-full mx-auto sm:mx-0 flex gap-2.5 overflow-x-auto no-scrollbar p-1 sm:-ml-1" role="radiogroup" aria-label="Colour">
+            <div className="mt-2 sm:mt-0 w-fit max-w-full mx-auto sm:mx-0 flex gap-2.5 overflow-x-auto no-scrollbar w300:flex-wrap w300:justify-center w300:overflow-visible p-1 sm:-ml-1" role="radiogroup" aria-label="Colour">
               {CARD_THEMES.map(t => {
                 const on = t.id === theme.id;
                 return (
