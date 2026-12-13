@@ -33,7 +33,7 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
   const [word, setWord] = useState('');
   const many = a.users.length >= 2;
   const people = a.users.length;
-  const summary = [isSample ? 'Sample chat' : chatName, `${people} ${people === 1 ? 'person' : 'people'}`, rangeLabel(a)];
+  const summary = [isSample ? 'Sample chat' : chatName, `${people} ${people === 1 ? 'person' : 'people'}`];
 
   return (
     <main className="min-h-[100svh] bg-paper text-ink">
@@ -54,6 +54,7 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
           <span className="block font-semibold leading-none tracking-[-0.04em] text-[clamp(3.25rem,15vw,6.5rem)] pop">{fmt(a.total)}</span>
           <span className="block mt-2.5 text-[0.875rem] md:text-base font-normal rise-d" style={d(80)}>
             {a.total === 1 ? 'message' : 'messages'} · {summary.join(' · ')}
+            <span className="block md:inline"><span className="hidden md:inline"> · </span>{rangeLabel(a)}</span>
           </span>
         </h1>
 
