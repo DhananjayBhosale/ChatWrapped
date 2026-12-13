@@ -74,7 +74,7 @@ const Split: React.FC<{ left: { name: string; messages: number; pct: number }; r
   const over = Math.min(0.99, Math.max(0.01, to + (to >= 0.5 ? 0.05 : -0.05)));
   return (
     <div className="mt-3">
-      <div className={`flex justify-between items-end font-semibold ${HERO_MD} leading-[0.95] tracking-[-0.045em]`}>
+      <div className={`flex justify-between items-end font-semibold ${HERO_MD} w300:grid w300:grid-cols-2 w300:gap-2 w300:text-[14cqw] w300:[&>*]:min-w-0 w300:[&>*:last-child]:justify-self-end leading-[0.95] tracking-[-0.045em]`}>
         <Rise delay={80} style={{ color: ACCENT }}><Odometer value={left.pct} suffix="%" delay={300} /></Rise>
         <Rise delay={140}><span className="opacity-[0.65]"><Odometer value={right.pct} suffix="%" delay={300} /></span></Rise>
       </div>
