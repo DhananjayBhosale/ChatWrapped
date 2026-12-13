@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Lock, Play, ShieldCheck, Upload, UserX, WifiOff } from 'lucide-react';
 import { FAQS } from '../../utils/faq';
+import { ERROR_TEXT } from '../../utils/load';
 import { useInstall } from '../../utils/install';
 import { useRequestCount } from '../story/parts';
 import HeroPhone from './HeroPhone';
@@ -253,6 +254,11 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
               <div ref={errRef} tabIndex={-1} role="alert" className="bg-peach rounded-card mt-4 p-4 max-w-[60ch] rise">
                 <p className="font-semibold">{error.title}</p>
                 <p className="mt-1">{error.body}</p>
+                {error.title === ERROR_TEXT.empty.title && (
+                  <p className="mt-1">
+                    <a href="#how" className="link">How to export a chat</a> · Arattai export not opening? <a href="https://github.com/DhananjayBhosale/ChatWrapped/issues" target="_blank" rel="noopener noreferrer" className="link">Tell us on GitHub</a>
+                  </p>
+                )}
               </div>
             )}
 
