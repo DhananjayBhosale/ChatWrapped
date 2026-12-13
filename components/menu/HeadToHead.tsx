@@ -50,18 +50,18 @@ const HeadToHead: React.FC<Props> = ({ a, onBack }) => {
 
       {/* Widths and side padding in px, and labels that may break inside a word: with large text (phone setting)
           the three columns still fit a 360px screen instead of scrolling sideways. At normal size nothing changes. */}
-      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] gap-y-1.5 text-[0.9375rem] md:text-base tnum">
+      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] w300:grid-cols-1 gap-y-1.5 text-[0.9375rem] md:text-base tnum">
         {METRICS.map((m, i) => {
           const lv = m.value(L, a), rv = m.value(R, a);
           // The larger count, or the shorter reply time, sits in a block. Ties (as shown) and missing values: neither.
           const same = lv === null || rv === null || showValue(m, L, a) === showValue(m, R, a);
           const lead = same ? 0 : (m.asc ? lv! < rv! : lv! > rv!) ? -1 : 1;
           return (
-            <React.Fragment key={m.key}>
-              <span className={`tile-in justify-self-end min-w-[72px] text-right px-[12px] py-1.5 rounded-full ${lead === -1 ? 'bg-peach font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, L, a)}</span>
-              <span className="tile-in self-center text-center px-[12px] md:px-8 text-[0.8125rem] md:text-sm [overflow-wrap:anywhere] hyphens-auto" style={d(120 + i * 30)}>{m.label}</span>
-              <span className={`tile-in justify-self-start min-w-[72px] px-[12px] py-1.5 rounded-full ${lead === 1 ? 'bg-sky font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, R, a)}</span>
-            </React.Fragment>
+            <div key={m.key} className="contents w300:grid w300:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] w300:gap-y-0.5">
+              <span className={`tile-in justify-self-end w300:justify-self-start min-w-[72px] w300:min-w-0 text-right w300:text-left px-[12px] py-1.5 rounded-full ${lead === -1 ? 'bg-peach font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, L, a)}</span>
+              <span className="tile-in self-center text-center w300:order-first w300:col-span-2 px-[12px] md:px-8 text-[0.8125rem] md:text-sm [overflow-wrap:anywhere] hyphens-auto" style={d(120 + i * 30)}>{m.label}</span>
+              <span className={`tile-in justify-self-start w300:justify-self-end min-w-[72px] w300:min-w-0 px-[12px] py-1.5 rounded-full ${lead === 1 ? 'bg-sky font-semibold' : ''}`} style={d(120 + i * 30)}>{showValue(m, R, a)}</span>
+            </div>
           );
         })}
       </div>
