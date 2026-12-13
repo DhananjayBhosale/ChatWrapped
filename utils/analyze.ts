@@ -103,6 +103,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
   let laughTotal = 0, gmTotal = 0, gnTotal = 0;
   const mediaTotals: Partial<Record<MediaKind, number>> = {};
   let mediaTotal = 0;
+  let quickReplies = 0;
 
   // People's names (from @mentions) are not anyone's signature word.
   const nameWords = new Set<string>();
@@ -130,7 +131,10 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     if (prev) {
       const gap = t - prev.date.getTime();
       if (prev.sender !== m.sender) {
-        if (gap <= 6 * HOUR) s.replies.push(gap / 1000);
+        if (gap <= 6 * HOUR) {
+          s.replies.push(gap / 1000);
+          if (gap <= 90_000) quickReplies++;
+        }
         if (gap <= 10 * 60_000) {
           const k = [prev.sender, m.sender].sort().join('\u0000');
           pairReplies.set(k, (pairReplies.get(k) || 0) + 1);
@@ -294,7 +298,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     laughs: { total: laughTotal, longest: longestLaugh, longestBy: longestLaughBy }, gmTotal, gnTotal,
     mediaTotals, mediaTotal, awards, yearOptions, yearTotals, vsLastYear, vsSameDays: vsSameDays && vsLastYear !== null, yearInProgress: vsSameDays,
   };
-  return { ...base, personality: personality(base) };
+  return { ...base, personality: personality(base, quickReplies) };
 };
 
 const groupAwards = (users: UserStat[], pairs: Map<string, number>): Award[] => {
@@ -307,7 +311,7 @@ const groupAwards = (users: UserStat[], pairs: Map<string, number>): Award[] => 
   const owl = best(users, x => x.night, 10);
   if (owl) out.push({ title: 'Most after midnight', emoji: '🌙', name: owl.name, detail: `${owl.night.toLocaleString('en-IN')} messages after midnight` });
   const bird = best(users, x => x.early, 10);
-  if (bird) out.push({ title: 'Most before 9 AM', emoji: '🌅', name: bird.name, detail: `${bird.early.toLocaleString('en-IN')} messages before 9 AM` });
+  if (bird) out.push({ title: 'Most from 5 to 9 AM', emoji: '🌅', name: bird.name, detail: `${bird.early.toLocaleString('en-IN')} messages from 5 to 9 AM` });
   let duo: [string, number] | null = null;
   for (const [k, n] of pairs) if (!duo || n > duo[1]) duo = [k, n];
   if (duo && duo[1] >= 20) out.push({ title: 'Most replies to each other', emoji: '👯', name: duo[0].split('\u0000').join(' & '), detail: `replied to each other ${duo[1].toLocaleString('en-IN')} times` });
@@ -322,7 +326,7 @@ const groupAwards = (users: UserStat[], pairs: Map<string, number>): Award[] => 
   return out;
 };
 
-const personality = (a: Omit<Analysis, 'personality'>): Personality => {
+const personality = (a: Omit<Analysis, 'personality'>, quickReplies: number): Personality => {
   const t = Math.max(1, a.total);
   const late = (a.hourly[22] + a.hourly[23] + a.hourly[0] + a.hourly[1] + a.hourly[2]) / t;
   const morning = (a.hourly[5] + a.hourly[6] + a.hourly[7] + a.hourly[8]) / t;
@@ -330,8 +334,9 @@ const personality = (a: Omit<Analysis, 'personality'>): Personality => {
   const laughs = a.laughs.total / t;
   const words = a.users.reduce((s, u) => s + u.words, 0) / Math.max(1, a.users.reduce((s, u) => s + u.textMessages, 0));
   const greet = (a.gmTotal + a.gnTotal) / Math.max(1, a.activeDays);
-  const replies = a.users.map(u => u.replyMedianSec).filter((x): x is number => x !== null);
-  const fast = replies.length ? Math.min(...replies) : Infinity;
+  const replies = a.users.reduce((sum, u) => sum + u.replyCount, 0);
+  // Compete for the title once at least half of 20 or more replies were quick.
+  const quickScore = replies >= 20 ? 2 * quickReplies / replies : 0;
   const voice = (a.mediaTotals.voice || 0) / t;
 
   // What stands out in this chat, said as a count. Never a guess at what kind of chat it is (it may be a work group).
@@ -344,7 +349,7 @@ const personality = (a: Omit<Analysis, 'personality'>): Personality => {
     [laughs / 0.14, { title: 'Laughs', emoji: '😂', line: `${a.laughs.total.toLocaleString('en-IN')} laughs in ${a.total.toLocaleString('en-IN')} messages.`, traits: [] }],
     [words / 9, { title: 'Long messages', emoji: '✍️', line: `${words.toFixed(1)} words a message on average.`, traits: [] }],
     [greet / 0.6, { title: 'Good mornings and good nights', emoji: '☀️', line: `${(a.gmTotal + a.gnTotal).toLocaleString('en-IN')} of them, on ${a.activeDays.toLocaleString('en-IN')} days with messages.`, traits: [] }],
-    [fast < Infinity ? 90 / fast : 0, { title: 'Quick replies', emoji: '⚡', line: `A reply usually comes within ${formatDuration(fast)}.`, traits: [] }],
+    [quickScore, { title: 'Quick replies', emoji: '⚡', line: `${quickReplies.toLocaleString('en-IN')} of ${replies.toLocaleString('en-IN')} replies came within 90 seconds.`, traits: [] }],
     [a.streak.days / 30, { title: 'Messages every day', emoji: '🔥', line: `${a.streak.days} days in a row with messages.`, traits: [] }],
   ];
   types.sort((x, y) => y[0] - x[0]);
@@ -353,7 +358,6 @@ const personality = (a: Omit<Analysis, 'personality'>): Personality => {
   const traits: string[] = [`Busiest at ${fmtHour(a.peakHour)}`];
   if (a.streak.days >= 3) traits.push(`${a.streak.days}-day streak`);
   if (a.topEmojis[0]) traits.push(`Favourite emoji ${a.topEmojis[0].key}`);
-  if (fast < Infinity) traits.push(`Replies in ${formatDuration(fast)}`);
-  else traits.push(`${words.toFixed(1)} words a message`);
+  if (pick.title !== 'Long messages') traits.push(`${words.toFixed(1)} words a message`);
   return { ...pick, traits: traits.slice(0, 4) };
 };

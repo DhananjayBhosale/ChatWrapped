@@ -27,6 +27,29 @@ group.push(msg('Zoya', '', '2025-11-29T10:02:00', 'media'));
 // A seeded random source, so the tests are the same every run.
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
+describe('Quick replies', () => {
+  const conversation = (allQuick: boolean) => {
+    let time = new Date(2025, 0, 1, 12).getTime();
+    return Array.from({ length: 61 }, (_, i) => {
+      const sender = ['A', 'B', 'C'][i % 3];
+      time += allQuick || sender === 'B' ? 90_000 : 180_000;
+      return msg(sender, 'ok', new Date(time).toISOString());
+    });
+  };
+
+  it('does not let one fast sender stand for all three', () => {
+    const a = analyze(conversation(false), null);
+    expect(a.users.find(u => u.name === 'B')?.replyMedianSec).toBe(90);
+    expect(a.personality.title).not.toBe('Quick replies');
+  });
+
+  it('counts replies across the chat, including the 90-second boundary', () => {
+    const p = analyze(conversation(true), null).personality;
+    expect(p.title).toBe('Quick replies');
+    expect(p.line).toBe('60 of 60 replies came within 90 seconds.');
+  });
+});
+
 describe('Who said it?', () => {
   it('only asks about a few words of plain text: no media, no links, no one-word replies', () => {
     expect(quizable(msg('A', 'ok', '2025-01-01'))).toBe(false);
