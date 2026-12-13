@@ -51,7 +51,7 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
         </div>
 
         <h1 className="mt-6 md:mt-5 text-center">
-          <span className="block font-semibold tnum leading-none tracking-[-0.04em] text-[clamp(3.25rem,15vw,6.5rem)] pop">{fmt(a.total)}</span>
+          <span className="block font-semibold leading-none tracking-[-0.04em] text-[clamp(3.25rem,15vw,6.5rem)] pop">{fmt(a.total)}</span>
           <span className="block mt-2.5 text-[0.875rem] md:text-base font-normal rise-d" style={d(80)}>
             {a.total === 1 ? 'message' : 'messages'} · {summary.join(' · ')}
           </span>
