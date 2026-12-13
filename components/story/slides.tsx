@@ -45,6 +45,9 @@ const MEDIA_LABEL: Record<MediaKind, [string, string]> = {
   document: ['Document', 'Documents'], contact: ['Contact', 'Contacts'], location: ['Location', 'Locations'], media: ['Photo or video', 'Photos or videos'],
 };
 
+/** A phone or tablet (finger) rather than a mouse. */
+const isTouch = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+
 const ListTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="text-sm font-medium opacity-[0.75] mb-2">{children}</p>;
 
 /** A thin bar: the accent for the one that matters, the text colour at 30% for the rest. */
@@ -141,7 +144,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Sub>Your chat in numbers. Made on your phone, and it stays there.</Sub>
         <Rise delay={240} className="mt-6 short:mt-4 flex justify-center">{ctx.badge}</Rise>
         <Rise delay={320} className="s-rule-t mt-6 short:mt-4 pt-3">
-          <p className="text-sm leading-snug opacity-[0.75] text-center">Tap the right side for next, left to go back. Hold, or press P, to pause. On a laptop, use the arrow keys.</p>
+          <p className="text-sm leading-snug opacity-[0.75] text-center">{isTouch() ? 'Tap right for next, left to go back. Hold to pause.' : 'Click the sides or use the arrow keys. P pauses.'}</p>
         </Rise>
       </Body>
     ),
