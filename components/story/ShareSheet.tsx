@@ -122,7 +122,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
               <span aria-hidden="true" className={toggle} />
             </label>
             <label className="relative flex items-center justify-between gap-3 min-h-[44px] py-1 border-b border-line cursor-pointer">
-              <span className="font-medium leading-snug">Stamp</span>
+              <span className="font-medium leading-snug">Show stamp</span>
               <input type="checkbox" checked={stamp} onChange={e => { setStamp(e.target.checked); buzz('tap'); }} className="peer sr-only" />
               <span aria-hidden="true" className={toggle} />
             </label>
