@@ -204,7 +204,7 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
   return (
     <div className="min-h-screen bg-paper text-ink overflow-x-hidden">
       <header className="border-b border-line">
-        <div className={`${COLUMN} h-16 flex items-center justify-between`}>
+        <div className={`${COLUMN} min-h-16 flex-wrap gap-x-3 flex items-center justify-between`}>
           <a href="/" className="inline-flex items-center gap-2.5 min-h-[44px] font-semibold tracking-[-0.01em]">
             <img src="/favicon.svg" alt="" width={24} height={24} /> ChatWrapped
           </a>
