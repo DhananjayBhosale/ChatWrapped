@@ -125,10 +125,10 @@ const Everyone: React.FC<Props> = ({ a, onBack, onHunt, onPair }) => {
 
       {/* Phone: pick what to sort by, then one block per person. */}
       <div className="md:hidden mt-5">
-        <div className="-mx-5 px-5 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Sort by">
+        <div className="-mx-5 px-5 py-1 -my-1 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Sort by">
           {METRICS.map(c => (
             <button key={c.key} type="button" onClick={() => sortBy(c)} aria-pressed={c.key === key}
-              className={`press shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap ${c.key === key ? 'bg-ink text-paper' : 'bg-chip'}`}>
+              className={`press relative before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap ${c.key === key ? 'bg-ink text-paper' : 'bg-chip'}`}>
               {c.label}{c.key === key && <SortMark dir={dir} />}
             </button>
           ))}
@@ -137,8 +137,8 @@ const Everyone: React.FC<Props> = ({ a, onBack, onHunt, onPair }) => {
           {rows.map((u, i) => (
             <li key={u.name} className="tile-in" style={d(60 + Math.min(i, 10) * 35)}>
               <button type="button" onClick={() => setOpen(u)} className={`press w-full text-left ${ROW_BG[i % ROW_BG.length]} rounded-card px-3.5 py-2.5`}>
-                <span className="flex justify-between gap-3 font-semibold"><span className="truncate">{u.name}</span><span className="tnum shrink-0">{key !== 'messages' && <span className="font-normal text-[0.8125rem] mr-1.5">{m.label}</span>}{showValue(m, u, a)}</span></span>
-                <span className="mt-0.5 flex justify-between gap-2 text-[0.8125rem] tnum">
+                <span className="flex justify-between gap-x-3 font-semibold w300:flex-wrap"><span className="truncate w300:min-w-0 w300:overflow-visible w300:whitespace-normal w300:break-words">{u.name}</span><span className="tnum shrink-0 w300:whitespace-nowrap">{key !== 'messages' && <span className="font-normal text-[0.8125rem] mr-1.5">{m.label}</span>}{showValue(m, u, a)}</span></span>
+                <span className="mt-0.5 flex justify-between gap-2 w300:flex-wrap w300:gap-x-3 text-[0.8125rem] tnum">
                   {key !== 'messages' && <span>{fmt(u.messages)} msgs</span>}
                   <span>{showValue(metric('words'), u, a)} words</span>
                   <span>{fmt(u.mediaTotal)} media</span>

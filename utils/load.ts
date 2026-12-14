@@ -128,6 +128,6 @@ export const ERROR_TEXT: Record<LoadError, { title: string; body: string }> = {
   'zip-bad': { title: 'Couldn’t open that zip', body: 'It may be damaged or locked. Export the chat again with “Without media” and try once more.' },
   'zip-empty': { title: 'No chat inside that zip', body: 'The zip has no chat text in it. Export the chat again with “Without media”.' },
   read: { title: 'Couldn’t read that file', body: 'Try exporting the chat again. If it keeps happening, try another browser.' },
-  empty: { title: 'No messages found', body: 'This doesn’t look like a WhatsApp or Arattai chat export. Telegram and Instagram exports don’t work yet. The export steps are below. If it is an Arattai export, please report it on GitHub so we can add its format.' },
+  empty: { title: 'Couldn’t read this chat', body: 'This isn’t a WhatsApp or Arattai export (.txt or .zip). Telegram and Instagram don’t work yet.' },
   'time-format': { title: 'We can’t read the times in this chat yet', body: 'Your phone writes AM and PM in a language ChatWrapped doesn’t know yet, and guessing would get your numbers wrong. Set the app to English, export the chat again, and try once more.' },
 };

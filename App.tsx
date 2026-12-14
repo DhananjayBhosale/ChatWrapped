@@ -141,7 +141,7 @@ const App: React.FC = () => {
   if (view === 'loading') return <Loading p={progress.p} stage={progress.stage} />;
   if (view === 'ask' && input && chat) {
     return (
-      <AskDate sample={chat.askSample ?? new Date()} onPick={o => {
+      <AskDate sample={chat.askSample ?? new Date()} onCancel={restart} onPick={o => {
         if (o !== 'DMY') { run(input, o); return; }
         setProgress({ p: 1, stage: 'count' });
         setView('loading');

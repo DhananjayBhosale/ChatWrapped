@@ -27,8 +27,8 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 .tnum { font-variant-numeric: tabular-nums; }
 
 @layer components {
-  /* Buttons: 48px tall, 12px radius, no shadow. */
-  .btn { @apply inline-flex items-center justify-center gap-2 h-12 px-5 rounded-control font-semibold transition-opacity duration-150; }
+  /* Buttons: at least 48px tall, 12px radius, no shadow. */
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-12 py-2 leading-tight px-5 rounded-control font-semibold transition-opacity duration-150; }
   .btn-primary { @apply btn bg-ink text-paper hover:opacity-85 active:opacity-70; }
   .btn-secondary { @apply btn bg-surface text-ink border border-line hover:border-ink; }
   /* The same pair on a dark (ink) surface. */

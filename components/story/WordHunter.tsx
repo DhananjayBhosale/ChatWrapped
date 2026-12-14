@@ -35,19 +35,30 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
   const [term, setTerm] = useState(initial);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [busy, setBusy] = useState(false);
+  // A count that could not run is shown differently from a count of zero.
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  // Only the quick words this chat really has, so a first tap never lands on "Nobody said it". Unknown until each has been counted once.
+  const [quick, setQuick] = useState<string[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
   useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => {
+    let live = true;
+    Promise.all(QUICK.map(w => search(w).then(r => !r || r.total > 0, () => true))).then(ok => { if (live) setQuick(QUICK.filter((_, i) => ok[i])); });
+    return () => { live = false; };
+  }, [search]);
 
   useEffect(() => {
     let live = true;
+    setFailed(false);
     if (!term.trim()) { setResult(null); setBusy(false); return; }
     setBusy(true);
     setResult(null); // never show the last word's count under a new word
-    search(term).then(r => { if (live) setResult(r); }, () => { if (live) setResult(null); }).finally(() => { if (live) setBusy(false); });
+    search(term).then(r => { if (live) setResult(r); }, () => { if (live) { setResult(null); setFailed(true); } }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [term, search]);
+  }, [term, search, tries]);
 
   const run = (t: string) => { setQ(t); setTerm(t); };
   const when = a.year === null ? 'in this chat' : `in ${a.year}`;
@@ -68,8 +79,8 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
             <button type="submit" className="absolute right-0.5 top-0.5 w-11 h-11 grid place-items-center rounded-control focus-visible:rounded-control hover:opacity-70 transition-opacity" aria-label="Count"><Search size={20} className={busy ? 'busy' : undefined} /></button>
           </form>
 
-          <div className="flex flex-wrap gap-2 mt-3" role="group" aria-label="Words to try">
-            {QUICK.map((w, i) => (
+          <div className="flex flex-wrap gap-2 mt-3 min-h-11" role="group" aria-label="Words to try">
+            {(quick ?? []).map((w, i) => (
               <button key={w} type="button" onClick={() => run(w)} aria-pressed={term === w} style={{ '--d': `${160 + i * 60}ms` } as React.CSSProperties}
                 className={`rise-d h-11 px-4 rounded-control focus-visible:rounded-control border text-label transition-colors ${term === w ? 'bg-ink text-paper border-ink' : 'bg-paper/60 border-transparent hover:bg-paper'}`}>{w}</button>
             ))}
@@ -77,6 +88,12 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
 
           <div className="mt-10" aria-live="polite" aria-busy={busy}>
             {busy && !result && <p className="busy">Counting…</p>}
+            {failed && !busy && (
+              <div className="rise">
+                <p className="text-body">Couldn’t count this word.</p>
+                <button type="button" onClick={() => setTries(n => n + 1)} className="btn-primary mt-4">Try again</button>
+              </div>
+            )}
             {result && (result.total === 0 ? (
               <p key={term} className="text-body rise">Nobody said “{term}” {when}.</p>
             ) : (

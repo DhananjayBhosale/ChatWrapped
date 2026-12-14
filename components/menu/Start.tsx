@@ -33,16 +33,16 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
   const [word, setWord] = useState('');
   const many = a.users.length >= 2;
   const people = a.users.length;
-  const summary = [isSample ? 'Sample chat' : chatName, `${people} ${people === 1 ? 'person' : 'people'}`, rangeLabel(a)];
+  const summary = [isSample ? 'Sample chat' : chatName, `${people} ${people === 1 ? 'person' : 'people'}`];
 
   return (
     <main className="min-h-[100svh] bg-paper text-ink">
       <div className="max-w-[1168px] min-h-[100svh] mx-auto px-5 md:px-14 pt-[max(14px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] flex flex-col">
-        <div className="flex items-center justify-between gap-3 h-11 fade-in">
+        <div className="flex items-center justify-between gap-3 h-11 w300:h-auto w300:min-h-11 w300:flex-wrap fade-in">
           <span className="text-[0.9375rem] font-semibold">ChatWrapped</span>
           <div className="flex items-center gap-4">
             {onYears ? (
-              <button type="button" onClick={onYears} className="press inline-flex items-center gap-1 h-9 pl-3 pr-2 rounded-full bg-chip text-label tnum" aria-label={`Showing ${yearLabel}. Change year`}>
+              <button type="button" onClick={onYears} className="press relative before:absolute before:-inset-1 inline-flex items-center gap-1 h-9 pl-3 pr-2 rounded-full bg-chip text-label tnum" aria-label={`Showing ${yearLabel}. Change year`}>
                 {yearLabel}<ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : <span className="inline-flex items-center h-9 px-3 rounded-full bg-chip text-label tnum">{yearLabel}</span>}
@@ -51,17 +51,18 @@ const Start: React.FC<Props> = ({ a, chatName, yearLabel, isSample, onStory, onE
         </div>
 
         <h1 className="mt-6 md:mt-5 text-center">
-          <span className="block font-semibold tnum leading-none tracking-[-0.04em] text-[clamp(3.25rem,15vw,6.5rem)] pop">{fmt(a.total)}</span>
+          <span className="block font-semibold leading-none tracking-[-0.04em] text-[clamp(3.25rem,15vw,6.5rem)] pop">{fmt(a.total)}</span>
           <span className="block mt-2.5 text-[0.875rem] md:text-base font-normal rise-d" style={d(80)}>
             {a.total === 1 ? 'message' : 'messages'} · {summary.join(' · ')}
+            <span className="block md:inline"><span className="hidden md:inline"> · </span>{rangeLabel(a)}</span>
           </span>
         </h1>
 
         <div className="flex-1 min-h-8" />
 
-        <nav aria-label="What to see" className="grid grid-cols-2 gap-2.5 md:gap-4 md:grid-cols-[1.5fr_1fr_1fr] md:grid-rows-[214px_214px]">
+        <nav aria-label="What to see" className="grid grid-cols-2 w300:grid-cols-1 gap-2.5 md:gap-4 md:grid-cols-[1.5fr_1fr_1fr] md:grid-rows-[214px_214px]">
           <button type="button" onClick={onStory} style={d(120)}
-            className={`${TILE} col-span-2 md:col-span-1 md:row-span-2 bg-peach relative overflow-hidden !flex-row md:!flex-col !items-center md:!items-start min-h-[88px] md:p-8`}>
+            className={`${TILE} col-span-2 w300:col-span-1 md:col-span-1 md:row-span-2 bg-peach relative overflow-hidden !flex-row md:!flex-col !items-center md:!items-start min-h-[88px] md:p-8`}>
             <span aria-hidden="true" className="hidden md:block absolute w-[300px] h-[300px] rounded-full bg-butter -right-[70px] -top-[90px]" />
             <span aria-hidden="true" className="hidden md:block absolute w-[170px] h-[170px] rounded-tr-full bg-sky left-0 bottom-0" />
             <span className="relative hidden md:block text-[0.9375rem] font-medium">{yearLabel}</span>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Share2, X, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, Lock } from 'lucide-react';
+import { Share2, SkipForward, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, Lock } from 'lucide-react';
 import { SLIDE_INK } from './bits';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
@@ -207,7 +207,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   return (
     <>
     {/* A phone-width column; on a laptop a wide block in the middle of a quiet page. */}
-    <div className={`story-open fixed inset-0 select-none bg-canvas ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
+    <div className={`story-open fixed inset-0 select-none bg-canvas w260:[--band-top:calc(max(5.75rem,14svh)+2.75rem)] ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
       <div className="absolute inset-0 mx-auto w-full max-w-[440px] overflow-hidden sm:inset-y-6 sm:rounded-tile md:max-w-[1120px] md:inset-8 lg:inset-y-10" style={{ background: slide.bg, color: slide.ink }}>
         <div ref={stageRef} className="story-stage absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
           {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
@@ -234,13 +234,14 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-2 mt-1.5 pointer-events-auto">
-              <p className="text-label truncate min-w-0">{chatName}</p>
+            <div className="flex items-center gap-2 mt-1.5 pointer-events-auto w260:flex-wrap w260:gap-y-0">
+              <p className="text-label truncate min-w-0 w260:flex-1">{chatName}</p>
               <button type="button" onClick={() => setYears(true)} className="icon-press group shrink-0 h-11 inline-flex items-center" aria-label={`Showing ${yearLabel}. Change year`}>
                 <span className="s-line inline-flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-control text-label tnum opacity-[0.85] group-hover:opacity-100 transition-opacity duration-150">
                   {yearLabel}<ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               </button>
+              <span className="hidden w260:block basis-full h-0" aria-hidden="true" />
               <span className="flex-1" />
               {auto && (
                 <button type="button" onClick={() => setStopped(s => !s)} className={`${iconBtn} ${idx < slides.length - 1 ? '' : '-mr-3'}`} aria-label={isStopped ? 'Play the story' : 'Pause the story'}>
@@ -252,7 +253,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
               </button>
               {idx < slides.length - 1 && (
                 <button type="button" onClick={() => go(slides.length - 1)} className={`${iconBtn} -mr-3`} aria-label="Skip to the end">
-                  <X size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <SkipForward size={22} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -269,11 +270,11 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
                 <span className="text-label tnum min-w-[3.5rem] text-center">{idx + 1} / {slides.length}</span>
                 <button type="button" onClick={() => go(idx + 1)} className="icon-press w-12 h-12 grid place-items-center rounded-full bg-paper text-ink" aria-label="Next slide"><ChevronRight size={22} strokeWidth={2.25} aria-hidden="true" /></button>
               </div>
-              <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto whitespace-nowrap text-[0.8125rem] opacity-[0.65] hover:opacity-100 transition-opacity duration-150 py-3">ChatWrapped by @Dhananjay_Tech</a>
+              <a href="https://www.instagram.com/dhananjay_tech/" target="_blank" rel="noopener noreferrer" className="pointer-events-auto min-w-0 truncate text-[0.8125rem] opacity-[0.75] hover:opacity-100 transition-opacity duration-150 py-3">ChatWrapped by @Dhananjay_Tech</a>
               {slide.card && (
                 // The nudge is on a wrapper, so it never fights the button's own press feedback. It plays once per arrival.
                 <span key={slide.id} className={`pointer-events-auto shrink-0 inline-flex ${slide.interactive ? 'nudge' : ''}`}>
-                  <button type="button" onClick={() => setShare(slide)} className="btn-secondary !bg-paper !border-transparent">
+                  <button type="button" onClick={() => setShare(slide)} className="btn-secondary shrink-0 !bg-paper !border-transparent">
                     <Share2 size={18} strokeWidth={1.75} aria-hidden="true" /> Share
                   </button>
                 </span>
@@ -282,7 +283,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
           </footer>
         )}
 
-        {(held || isStopped) && !overlay && <div className="absolute left-6 tiny:left-5 top-[calc(max(10px,env(safe-area-inset-top))+3.5rem)] z-20 text-label opacity-[0.65] pointer-events-none">Paused</div>}
+        {(held || isStopped) && !overlay && <div className="absolute left-6 tiny:left-5 top-[calc(max(10px,env(safe-area-inset-top))+3.5rem)] w260:top-[calc(max(10px,env(safe-area-inset-top))+6.25rem)] z-20 text-label opacity-[0.65] pointer-events-none">Paused</div>}
       </div>
       <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{isStopped ? ', paused' : ''}</p>
     </div>
