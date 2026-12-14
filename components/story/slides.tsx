@@ -668,7 +668,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   add({
     id: 'summary', ...INK, interactive: true, haptic: 300,
     render: () => (
-      <Body className="!justify-start short:!pt-[4.75rem]">
+      <Body className="!justify-start short:!pt-[4.75rem] short:w260:!pt-[var(--band-top)]">
         <Burst emoji={a.topEmojis[0]?.key} accent={ACCENT} />
         <div className="s-stamp">
         <p className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.75]">{title}</span></p>

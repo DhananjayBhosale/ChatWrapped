@@ -283,7 +283,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
           </footer>
         )}
 
-        {(held || isStopped) && !overlay && <div className="absolute left-6 tiny:left-5 top-[calc(max(10px,env(safe-area-inset-top))+3.5rem)] z-20 text-label opacity-[0.65] pointer-events-none">Paused</div>}
+        {(held || isStopped) && !overlay && <div className="absolute left-6 tiny:left-5 top-[calc(max(10px,env(safe-area-inset-top))+3.5rem)] w260:top-[calc(max(10px,env(safe-area-inset-top))+6.25rem)] z-20 text-label opacity-[0.65] pointer-events-none">Paused</div>}
       </div>
       <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{isStopped ? ', paused' : ''}</p>
     </div>
