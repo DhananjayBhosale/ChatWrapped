@@ -5,13 +5,17 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select,t
 /**
  * Makes a sheet behave like a dialog for keyboard and screen-reader users:
  * Tab stays inside it, Escape closes it, and focus goes back to whatever opened it.
+ * `active` is false while another sheet is open on top of this one: then the top sheet alone handles the keys.
  */
-export const useDialog = (box: RefObject<HTMLElement>, onClose: () => void) => {
+export const useDialog = (box: RefObject<HTMLElement>, onClose: () => void, active = true) => {
   const close = useRef(onClose);
   close.current = onClose;
+  const on = useRef(active);
+  on.current = active;
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKey = (e: KeyboardEvent) => {
+      if (!on.current) return;
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close.current(); return; }
       if (e.key !== 'Tab' || !box.current) return;
       const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.offsetParent !== null || el === document.activeElement);

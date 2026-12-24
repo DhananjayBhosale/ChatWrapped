@@ -1,6 +1,7 @@
 // Turns messages into the numbers the story shows. Pure and local.
 
 import type { Analysis, Award, Count, MediaKind, Message, Personality, UserStat } from '../types';
+import { countLinks, topSite } from './links';
 import { GM, GN, LAUGH_EMOJI, LAUGH_TEXT, LONG_LAUGH, emojiKey, emojisIn, isContentWord, isStop, tokenize } from './text';
 
 export const COLORS = ['#ff5a36', '#2f5bff', '#16a34a', '#b45cf0', '#f59e0b', '#e11d74', '#0891b2', '#7c3aed', '#ca8a04', '#0d9488', '#4f46e5', '#dc2626'];
@@ -67,6 +68,55 @@ const signatureWords = (mine: Map<string, number>, all: Map<string, number>, myT
   return scored.sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w);
 };
 
+/**
+ * When the biggest day gets its words. The day needs enough written messages, and so do the other days.
+ * A word must be in `messages` messages of the day from `senders` people, and the share of the day's messages
+ * that have it must be `ratio` times the share on other days. A word longer than `letters` does not fit the slide.
+ */
+const DAY_WORDS = { dayMessages: 20, otherMessages: 50, messages: 4, senders: 2, ratio: 3, show: 3, letters: 14 };
+// Not a word of the day: an @mention, an email address, a link written without http, or anything with a digit in it.
+const NOT_A_WORD = /[@/\p{N}]|\p{L}\.\p{L}/u;
+// "yaaar", "achaaaa": a stretched word is a mood, not what the day was about.
+const STRETCHED = /(\p{L})\1\1/u;
+
+/**
+ * What one day was about: the words said in far more of its messages than on all other days.
+ * Messages are compared with messages: a word counts once per message on both sides, so one message that repeats
+ * a word ("goa goa goa"), or one very long message, changes nothing. `wordMessages` is the number of written
+ * messages of the whole period that have each word; `names` are words from the names of everyone in the file,
+ * also people who did not write in this period. Returns nothing when any rule in DAY_WORDS is not met.
+ */
+const dayWordsOf = (msgs: Message[], day: Date, wordMessages: Map<string, number>, names: Set<string>): string[] => {
+  const y = day.getFullYear(), mo = day.getMonth(), d = day.getDate();
+  const seen = new Map<string, { n: number; by: Set<string> }>();
+  let texts = 0, dayTexts = 0;
+  for (const m of msgs) {
+    if (m.kind !== 'text') continue;
+    texts++;
+    if (m.date.getDate() !== d || m.date.getMonth() !== mo || m.date.getFullYear() !== y) continue;
+    dayTexts++;
+    const plain = m.content.split(/\s+/).filter(t => !NOT_A_WORD.test(t)).join(' ');
+    for (const w of new Set(tokenize(plain))) {
+      if (!isContentWord(w) || names.has(w) || STRETCHED.test(w) || [...w].length > DAY_WORDS.letters) continue;
+      let e = seen.get(w);
+      if (!e) { e = { n: 0, by: new Set() }; seen.set(w, e); }
+      e.n++; e.by.add(m.sender);
+    }
+  }
+  const otherTexts = texts - dayTexts;
+  if (dayTexts < DAY_WORDS.dayMessages || otherTexts < DAY_WORDS.otherMessages) return [];
+  const scored: [string, number][] = [];
+  for (const [w, e] of seen) {
+    if (e.n < DAY_WORDS.messages || e.by.size < DAY_WORDS.senders) continue;
+    // Messages with the word on other days. One more is added, so a word never seen elsewhere still needs a real count here.
+    const rest = Math.max(0, (wordMessages.get(w) || 0) - e.n) + 1;
+    const ratio = (e.n / dayTexts) / (rest / otherTexts);
+    // Whole numbers decide, so a word at exactly 3 times is not lost to rounding.
+    if (e.n * otherTexts >= DAY_WORDS.ratio * rest * dayTexts) scored.push([w, Math.log(e.n + 1) * Math.min(ratio, 20)]);
+  }
+  return scored.sort((a, b) => b[1] - a[1]).slice(0, DAY_WORDS.show).map(([w]) => w);
+};
+
 const fmtHour = (h: number) => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
 
 export const formatDuration = (sec: number): string => {
@@ -102,11 +152,16 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
   let longestLaugh = '', longestLaughBy = '';
   let laughTotal = 0, gmTotal = 0, gnTotal = 0;
   const mediaTotals: Partial<Record<MediaKind, number>> = {};
+  const linksFrom = new Map<string, number>();
+  let links = 0;
   let mediaTotal = 0;
 
   // People's names (from @mentions) are not anyone's signature word.
   const nameWords = new Set<string>();
   for (const m of msgs) for (const w of tokenize(m.sender)) nameWords.add(w);
+  // For the words of the biggest day: in how many written messages each word is, and the names of everyone in the file.
+  const wordMessages = new Map<string, number>();
+  const inThis = new Set<string>();
 
   // Left on read: when the other person's first message still waiting for an answer was sent.
   // A sign-off ("gn", "ok bye", "haha") is not waiting for anything.
@@ -163,6 +218,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     s.textMessages++;
     const text = m.content;
     if (!first) first = { sender: m.sender, content: text, date: m.date };
+    links += countLinks(text, linksFrom);
     const words = tokenize(text);
     s.words += words.length;
     if (!longest || words.length > longest.words) longest = { sender: m.sender, content: text, date: m.date, words: words.length };
@@ -176,10 +232,12 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     }
     s.emojiCount += es.length;
 
+    inThis.clear();
     for (const w of words) {
       if (!isContentWord(w) || nameWords.has(w)) continue;
       s.wordFreq.set(w, (s.wordFreq.get(w) || 0) + 1);
       allWords.set(w, (allWords.get(w) || 0) + 1);
+      if (!inThis.has(w)) { inThis.add(w); wordMessages.set(w, (wordMessages.get(w) || 0) + 1); }
     }
     for (let j = 0; j < words.length - 1; j++) {
       const a = words[j], b = words[j + 1];
@@ -231,11 +289,16 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
   }
   let biggest: Analysis['biggestDay'] = null;
   for (const [k, n] of daily) {
-    if (!biggest || n > biggest.n) { const [y, mo, d] = k.split('-').map(Number); biggest = { date: new Date(y, mo - 1, d), n, times: 0 }; }
+    if (!biggest || n > biggest.n) { const [y, mo, d] = k.split('-').map(Number); biggest = { date: new Date(y, mo - 1, d), n, times: 0, words: [] }; }
   }
   const activeDays = daily.size;
   const perDay = activeDays ? total / activeDays : 0;
   if (biggest) biggest.times = perDay ? biggest.n / perDay : 0;
+  if (biggest) {
+    const names = new Set<string>();
+    for (const sender of new Set(all.map(m => m.sender))) for (const w of tokenize(sender)) names.add(w);
+    biggest.words = dayWordsOf(msgs, biggest.date, wordMessages, names);
+  }
 
   // Calendar: the whole year, or the last 365 days of the chat for "All time".
   let calStart: Date;
@@ -292,7 +355,7 @@ export const analyze = (all: Message[], year: number | null): Analysis => {
     emojiTotal: [...allEmojis.values()].reduce((a, b) => a + b, 0), topPhrase,
     firstMessage: first, longestMessage: longest, ghost,
     laughs: { total: laughTotal, longest: longestLaugh, longestBy: longestLaughBy }, gmTotal, gnTotal,
-    mediaTotals, mediaTotal, awards, yearOptions, yearTotals, vsLastYear, vsSameDays: vsSameDays && vsLastYear !== null, yearInProgress: vsSameDays,
+    mediaTotals, mediaTotal, links: { n: links, site: topSite(linksFrom) }, awards, yearOptions, yearTotals, vsLastYear, vsSameDays: vsSameDays && vsLastYear !== null, yearInProgress: vsSameDays,
   };
   return { ...base, personality: personality(base) };
 };

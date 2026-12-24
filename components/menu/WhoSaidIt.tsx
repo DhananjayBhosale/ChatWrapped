@@ -1,12 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Share2 } from 'lucide-react';
 import type { QuizRound } from '../../utils/quiz';
 import { fmtDateY } from '../story/parts';
 import Page from './Page';
+import { quizCard } from '../shareCards';
+import ShareSheet from '../story/ShareSheet';
 
 interface Props {
   /** Up to n real messages from this period, from the background worker. */
   quiz: (n: number) => Promise<QuizRound[]>;
+  /** "2026" or "All time", for the title of the share image. */
+  yearLabel: string;
   onBack: () => void;
 }
 
@@ -14,15 +18,21 @@ const ROUNDS = 10;
 const d = (ms: number) => ({ '--d': `${ms}ms` } as React.CSSProperties);
 
 /** A real message from the chat; guess who sent it. Everything stays on this device. */
-const WhoSaidIt: React.FC<Props> = ({ quiz, onBack }) => {
+const WhoSaidIt: React.FC<Props> = ({ quiz, yearLabel, onBack }) => {
   const [rounds, setRounds] = useState<QuizRound[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState(0);
+  const [sharing, setSharing] = useState(false);
+  // Under the share sheet the page can't be reached by Tab or by a screen reader.
+  const page = useRef<HTMLDivElement>(null);
+  const openShare = () => { page.current?.setAttribute('inert', ''); setSharing(true); };
+  const closeShare = () => { page.current?.removeAttribute('inert'); setSharing(false); };
 
   const deal = useCallback(() => {
-    setRounds(null); setFailed(false); setI(0); setPicked(null); setScore(0);
+    page.current?.removeAttribute('inert');
+    setRounds(null); setFailed(false); setI(0); setPicked(null); setScore(0); setSharing(false);
     quiz(ROUNDS).then(setRounds, () => setFailed(true));
   }, [quiz]);
   useEffect(() => { deal(); }, [deal]);
@@ -35,8 +45,11 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, onBack }) => {
     if (name === round.sender) setScore(s => s + 1);
   };
   const next = () => { setPicked(null); setI(x => x + 1); };
+  const card = useMemo(() => quizCard(score, rounds?.length ?? 0, yearLabel), [score, rounds, yearLabel]);
 
   return (
+    <>
+    <div ref={page} className="contents">
     <Page title="Who said it?" onBack={onBack} bg="bg-lilac"
       sub={round ? `${i + 1} of ${rounds!.length} · ${score} right so far` : undefined}>
       <div className="mt-8 max-w-2xl mx-auto" aria-live="polite">
@@ -81,12 +94,16 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, onBack }) => {
             <p className="mt-3">guessed right</p>
             <div className="mt-7 flex flex-wrap justify-center gap-2.5">
               <button type="button" onClick={deal} className="btn-primary">Play again</button>
-              <button type="button" onClick={onBack} className="btn-secondary !border-transparent">Menu</button>
+              {/* The way back to the menu is at the top of the page. */}
+              <button type="button" onClick={openShare} className="btn-secondary !border-transparent"><Share2 size={18} strokeWidth={1.75} aria-hidden="true" /> Share score</button>
             </div>
           </div>
         )}
       </div>
     </Page>
+    </div>
+    {sharing && done && <ShareSheet slide={card} isGroup={false} onClose={closeShare} />}
+    </>
   );
 };
 

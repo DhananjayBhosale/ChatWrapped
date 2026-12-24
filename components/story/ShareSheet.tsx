@@ -5,6 +5,7 @@ import { drawCard, maskName } from '../../utils/card';
 import { CARD_THEMES, paintStamp, stampFor, themeFor, themed } from '../../utils/cardThemes';
 import { captionFor } from '../../utils/voice';
 import { buzz } from '../../utils/haptics';
+import { pushSheet } from '../../utils/topSheet';
 import { useDialog } from '../useDialog';
 import { reducedMotion } from './parts';
 
@@ -15,8 +16,14 @@ export const inAppBrowser = (ua: string) => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Li
 export const currentFile = <S,>(made: { file: File; spec: S; stamp: boolean } | null, spec: S, stamp: boolean) =>
   made && made.spec === spec && made.stamp === stamp ? made.file : null;
 
-/** Make the share image on the device, preview it, then share or save it. */
-const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
+/** Anything that can become a share image: a slide, a year comparison, a Word Hunter count, one person's numbers, a quiz score. */
+export type Shareable = Pick<Slide, 'id' | 'bg' | 'card'> & {
+  /** There is no name on this image, so the "Hide names" switch is left out. */
+  noNames?: boolean;
+};
+
+/** Make the share image on the device, preview it, then share or save it. isGroup: names start hidden. */
+const ShareSheet: React.FC<{ slide: Shareable; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
   const [hide, setHide] = useState(isGroup);
   const [url, setUrl] = useState<string | null>(null);
   // The picture before this one. It stays on screen under the new one, so changing "Hide names" fades across instead of blinking.
@@ -32,6 +39,10 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const closeRef = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
+  // The phone's Back button closes this sheet, not what is under it.
+  const closeNow = useRef(onClose);
+  closeNow.current = onClose;
+  useEffect(() => pushSheet(() => closeNow.current()), []);
 
   const spec = useMemo(() => themed(slide.card!(n => maskName(n, hide), hide), theme), [slide, hide, theme]);
   // Only the picture drawn for the current names, colour and stamp may be shared or saved. While a new one is drawn
@@ -82,7 +93,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const toggle = "relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink";
 
   return (
-    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
+    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share image" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-up sheet-max bg-surface text-ink w-full sm:max-w-xl rounded-t-[20px] sm:rounded-card px-5 pt-2 overflow-y-auto">
         <div className="flex items-center justify-between mb-1 sm:mb-3">
@@ -116,12 +127,14 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
                 );
               })}
             </div>
-            <label className="relative flex items-center justify-between gap-3 min-h-[48px] mt-1 py-1 border-b border-line cursor-pointer">
-              <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
-              <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
-              <span aria-hidden="true" className={toggle} />
-            </label>
-            <label className="relative flex items-center justify-between gap-3 min-h-[44px] py-1 border-b border-line cursor-pointer">
+            {!slide.noNames && (
+              <label className="relative flex items-center justify-between gap-3 min-h-[48px] mt-1 py-1 border-b border-line cursor-pointer">
+                <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
+                <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
+                <span aria-hidden="true" className={toggle} />
+              </label>
+            )}
+            <label className={`relative flex items-center justify-between gap-3 min-h-[44px] py-1 border-b border-line cursor-pointer ${slide.noNames ? 'mt-1' : ''}`}>
               <span className="font-medium leading-snug">Show stamp</span>
               <input type="checkbox" checked={stamp} onChange={e => { setStamp(e.target.checked); buzz('tap'); }} className="peer sr-only" />
               <span aria-hidden="true" className={toggle} />

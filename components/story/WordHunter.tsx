@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, Share2, X } from 'lucide-react';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
 import { useDialog } from '../useDialog';
+import { huntCard } from '../shareCards';
+import ShareSheet from './ShareSheet';
 import { fmt, fmtDateY, Odometer } from './parts';
 
 /** Words most chats have, whatever the chat is about, to start from. A tap counts it. */
@@ -30,7 +32,7 @@ const Months: React.FC<{ months: [string, number][] }> = ({ months }) => {
 };
 
 /** Count how often anyone said a word or phrase. The counting runs in the background worker. */
-const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<SearchResult | null>; onClose: () => void; initial?: string }> = ({ a, search, onClose, initial = '' }) => {
+const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<SearchResult | null>; onClose: () => void; initial?: string; /** Everyone in the file, for hiding names on the share image. */ names: string[] }> = ({ a, search, onClose, initial = '', names }) => {
   const [q, setQ] = useState(initial);
   const [term, setTerm] = useState(initial);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -40,9 +42,16 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
   const [tries, setTries] = useState(0);
   // Only the quick words this chat really has, so a first tap never lands on "Nobody said it". Unknown until each has been counted once.
   const [quick, setQuick] = useState<string[] | null>(null);
+  const [sharing, setSharing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  useDialog(box, onClose);
+  // While the share sheet is open on top, it alone handles Escape and Tab.
+  useDialog(box, onClose, !sharing);
+  // The share image for the count on screen. None while counting, when nobody said it, or while the box holds a different word.
+  const card = useMemo(() => (result && q.trim() === term.trim() ? huntCard(term, result, a, names) : null), [q, term, result, a, names]);
+  // Under the share sheet this page can't be reached by Tab or by a screen reader.
+  const openShare = () => { box.current?.setAttribute('inert', ''); setSharing(true); };
+  const closeShare = () => { box.current?.removeAttribute('inert'); setSharing(false); };
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => {
     let live = true;
@@ -64,6 +73,7 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
   const when = a.year === null ? 'in this chat' : `in ${a.year}`;
 
   return (
+    <>
     <div ref={box} className="fixed inset-0 z-50 bg-butter text-ink overflow-y-auto fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
       <div className="max-w-xl mx-auto px-5 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-12">
         <div className="rise">
@@ -99,7 +109,17 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
             ) : (
               // Keyed by the word: every new count plays its own entrance.
               <div key={term}>
-                <p className="text-hero rise"><Odometer value={result.total} delay={120} /></p>
+                {/* The count, and Share beside it (under it when the number is too wide). No Share for a search that should not go on a picture. */}
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+                  <p className="text-hero rise"><Odometer value={result.total} delay={120} /></p>
+                  {card && (
+                    <div className="rise-d mb-1" style={{ '--d': '150ms' } as React.CSSProperties}>
+                      <button type="button" onClick={openShare} className="btn-secondary !bg-paper !border-transparent" aria-label={`Share the count for “${term}”`}>
+                        <Share2 size={18} strokeWidth={1.75} aria-hidden="true" /> Share
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <p className="mt-3 text-body break-words rise-d" style={{ '--d': '90ms' } as React.CSSProperties}>{result.total === 1 ? 'time' : 'times'} “{term}” came up {when}.</p>
                 {result.first && <p className="mt-1 text-[0.9375rem] rise-d" style={{ '--d': '130ms' } as React.CSSProperties}>First said by {result.first.name} on {fmtDateY(new Date(result.first.at))}.</p>}
                 <div className="mt-8 border-t border-ink/15 fade-d" style={{ '--d': '160ms' } as React.CSSProperties}>
@@ -123,6 +143,8 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
         </div>
       </div>
     </div>
+    {sharing && card && <ShareSheet slide={card} isGroup={a.isGroup} onClose={closeShare} />}
+    </>
   );
 };
 

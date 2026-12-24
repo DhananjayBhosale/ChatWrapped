@@ -24,6 +24,8 @@ interface Props {
   onMenu: () => void;
   /** Word Hunter: counts a word in this year, in the background worker. */
   search: (term: string) => Promise<SearchResult | null>;
+  /** Everyone in the file, also people who did not write in this period: Word Hunter hides their names on its share image. */
+  names: string[];
   /** Open on the last screen (coming back from Compare). */
   startAtEnd?: boolean;
 }
@@ -48,7 +50,7 @@ const NetBadge: React.FC<{ since: number }> = ({ since }) => {
   );
 };
 
-const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCompare, onRestart, onMenu, search, startAtEnd }) => {
+const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCompare, onRestart, onMenu, search, names, startAtEnd }) => {
   const yearLabel = a.year === null ? 'All time' : String(a.year);
   const [rawIdx, setIdx] = useState(startAtEnd ? Number.MAX_SAFE_INTEGER : 0);
   const [leaving, setLeaving] = useState<{ i: number; dir: 'next' | 'prev' } | null>(null);
@@ -363,7 +365,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     </div>
 
       {share?.card && <ShareSheet slide={share} isGroup={a.isGroup} onClose={() => setShare(null)} />}
-      {hunter && <WordHunter a={a} search={search} onClose={() => setHunter(false)} />}
+      {hunter && <WordHunter a={a} search={search} names={names} onClose={() => setHunter(false)} />}
       {years && <YearPicker a={a} onPick={y => { setYears(false); if (y !== a.year) onYear(y); }} onClose={() => setYears(false)} />}
     </>
   );

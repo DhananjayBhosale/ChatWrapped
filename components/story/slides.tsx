@@ -2,6 +2,7 @@ import React from 'react';
 import type { Analysis, MediaKind } from '../../types';
 import type { CardSpec } from '../../utils/card';
 import { formatDuration } from '../../utils/analyze';
+import { LINKS } from '../../utils/links';
 import { ACCENT, Big, Body, HERO, HERO_MD, HERO_SM, INK, Kicker, Note, PAPER, ROW, SLIDE_INK, Sub, heroFor, landed, pastelFor, step } from './bits';
 import { extraSlides } from './extraSlides';
 import { Burst, CAL_LEVELS, Calendar, Clock, Odometer, Rise, fmt, fmtDate, fmtDateY, fmtHour, plural } from './parts';
@@ -249,6 +250,8 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // ---- Biggest day
   if (a.biggestDay && a.biggestDay.n >= 20) {
     const b = a.biggestDay;
+    // What the day was about: the words said far more on it than on other days. Two or more, or the one-liner stays.
+    const about = b.words.length >= 2 ? b.words : null;
     add({
       id: 'biggest', ...PAPER, haptic: landed(), wipe: true,
       render: () => (
@@ -256,10 +259,19 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Kicker>Your biggest day</Kicker>
           <Big accent pop size={HERO_MD}>{nb(fmtDate(b.date))}</Big>
           <Sub>{fmt(b.n)} messages{b.times >= 1.5 ? `, ${Math.round(b.times)}× a normal day` : ''}.</Sub>
-          <Note>{b.times >= 5 ? 'Us din kya hua tha?' : 'Normal se thoda zyada.'}</Note>
+          {about ? (
+            // A phone at 200% zoom has room for two short lines here: smaller words, and the third is left out.
+            <div className="mt-6 short:mt-4 w300:mt-2 text-center">
+              <Rise delay={320}><ListTitle>Said far more that day</ListTitle></Rise>
+              <p className="flex flex-wrap justify-center items-baseline gap-x-4 gap-y-0.5 w300:-mt-1.5 font-semibold text-[1.75rem] short:text-2xl w300:text-lg tracking-[-0.03em] leading-[1.15]">
+                {about.map((w, k) => <span key={w} className={`${k === 0 ? 'pop' : 'rise'} ${k > 1 ? 'w300:hidden' : ''} inline-block max-w-full break-all`} style={{ animationDelay: `${420 + k * 90}ms` }}>{w}</span>)}
+              </p>
+            </div>
+          ) : <Note>{b.times >= 5 ? 'Us din kya hua tha?' : 'Normal se thoda zyada.'}</Note>}
         </Body>
       ),
-      card: () => ({ ...PAPER, title, kicker: 'Our biggest day', big: fmtDate(b.date), sub: [`${fmt(b.n)} messages`, b.times >= 1.5 ? `${Math.round(b.times)}× a normal day` : ''].filter(Boolean) }),
+      // With names hidden the words stay off the picture too: a word can say as much as a name.
+      card: (_nm, hidden) => ({ ...PAPER, title, kicker: 'Our biggest day', big: fmtDate(b.date), sub: [`${fmt(b.n)} messages`, b.times >= 1.5 ? `${Math.round(b.times)}× a normal day` : '', about && !hidden ? `Said far more that day: ${about.join(', ')}` : ''].filter(Boolean) }),
     });
   }
 
@@ -541,6 +553,8 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     const typed = kinds.some(([k]) => k !== 'media');
     const mu = [...a.users].sort((x, y) => y.mediaTotal - x.mediaTotal)[0];
     const voice = a.mediaTotals.voice || 0;
+    // With enough links in the chat, the closing line counts them in place of the remark.
+    const links = a.links.n >= LINKS.show ? (a.links.site ? `Aur ${fmt(a.links.n)} links, sabse zyada ${a.links.site} se.` : `Aur ${fmt(a.links.n)} links bhi.`) : null;
     add({
       id: 'media', ...PAPER, haptic: 1000,
       render: () => (
@@ -555,7 +569,8 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               ))}
             </div>
           )}
-          <Note delay={700}>{voice > a.mediaTotal / 3 ? 'Type karna mana hai?' : 'Sab kuch yahin share hota hai.'}</Note>
+          {/* The links line is longer than the remark. On a very narrow and low screen (a phone at 200% zoom) it would run under the Share button, so it is left out there. */}
+          {links ? <div className="w300:tiny:hidden"><Note delay={700}>{links}</Note></div> : <Note delay={700}>{voice > a.mediaTotal / 3 ? 'Type karna mana hai?' : 'Sab kuch yahin share hota hai.'}</Note>}
         </Body>
       ),
       card: nm => ({ ...PAPER, title, kicker: 'We shared', big: fmt(a.mediaTotal), sub: [typed ? 'photos, videos & voice notes' : 'photos, videos & files', `most by ${nm(mu.name)}`] }),
