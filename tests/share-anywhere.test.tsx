@@ -183,7 +183,7 @@ describe('sharing a Word Hunter count', () => {
     const spec = huntCard(' chai ', r, a)!.card!(n => n, false);
     expect(spec.kicker).toBe('“chai” came up');
     expect(spec.big).toBe(`${r.total.toLocaleString('en-IN')}\u00a0times`);
-    expect(spec.sub?.[0]).toMatch(/^First said by (Kabir Mehta|Tanvi Rao|Ishaan Kulkarni|Zoya Sheikh) on \d+ \w+ 2026$/);
+    expect(spec.sub?.[0]).toMatch(/^First said by (Kabir Mehta|Tanvi Rao|Ishaan Kulkarni|Zoya Sheikh) on \d+\u00a0\w+\u00a02026$/);
     expect(spec.rows).toEqual(r.rows.slice(0, 5).map(([n, c]) => [n, c.toLocaleString('en-IN')]));
     expect(spec.title).toBe('ChatWrapped 2026');
     expect(problems(planCard(spec, measure))).toEqual([]);

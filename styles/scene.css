@@ -1,0 +1,44 @@
+/* The pastel scenes behind the slides (components/story/Scene.tsx, utils/scenes.ts). Rules: docs/design.md. */
+
+/* A half scene is a size container: a piece is as big as its free space allows, and never bigger. */
+.scene { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+/* Set on a parent to change the size of what is inside: --k (pieces) and --ground (the ground's height). */
+/* In a slide: the full width of the stage, from the header down to the text, and from the text down to the bottom edge. */
+.scene-bleed { left: calc(50% - 50cqw); right: calc(50% - 50cqw); }
+.scene-sky.scene-bleed { top: calc(var(--head) - var(--band-top)); bottom: 12px; }
+.scene-land.scene-bleed { top: 12px; bottom: calc(-1 * var(--band-bottom)); }
+
+.scene-p { position: absolute; left: calc(var(--x) * 100%); transform: translateX(-50%); width: min(calc(var(--w) * var(--k, 1) * 1px), calc((100cqh - var(--stand, 0px)) * var(--ar))); }
+.scene-sky .scene-p { top: calc(var(--y) * 100%); transform: translate(-50%, calc(var(--y) * -100%)); }
+/* The pieces stand behind the front layer of the ground. */
+.scene-land { --stand: calc(var(--ground, 130px) * 0.54); }
+.scene-land .scene-p { bottom: var(--stand); }
+.scene-ground { position: absolute; left: 0; bottom: 0; width: 100%; height: min(100cqh, var(--ground, 130px)); }
+/* Too little room: no pieces, only the ground. */
+@container (max-height: 43px) { .scene-sky .scene-p { display: none; } }
+@container (max-height: 113px) { .scene-land.scene-bleed .scene-p { display: none; } }
+
+/* A laptop: there is no text beside the 560px column, so the pieces at the sides may be taller than the free space above or below it. */
+@media (min-width: 1000px) {
+  .scene-bleed .scene-side { --m: calc((100cqw - 592px) / 2); display: block; left: calc(var(--m) / 2 + 8px); width: min(calc(var(--w) * 1.4px), var(--m), calc(28vh * var(--ar))); }
+  .scene-bleed .scene-side.is-r { left: calc(100% - var(--m) / 2 - 8px); }
+  .scene-sky.scene-bleed .scene-side { top: 0; transform: translateX(-50%); }
+}
+/* When the middle piece has no room under the text, or would be tiny there, it stands in the left margin instead. */
+@media (min-width: 1000px) {
+  @container (max-height: 144px) {
+    .scene-land.scene-bleed .scene-p { --m: calc((100cqw - 592px) / 2); display: block; width: min(calc(var(--w) * 1px), calc(var(--m) - 32px), calc(28vh * var(--ar))); }
+    .scene-land.scene-bleed .scene-p:not(.scene-side) { left: calc(var(--m) / 2 + 8px); }
+  }
+}
+
+/* Arrival: the ground grows from the bottom edge, then the pieces pop up from behind it; the sky scales in and then drifts
+   a few pixels, very slowly. Nothing starts below the edge, so the slide never becomes taller while it arrives. */
+.scene-ground { transform-origin: bottom; animation: growY 0.5s var(--ease-out) var(--d, 0ms) both; }
+@keyframes sceneUp { from { transform: scale(0.2); } to { transform: none; } }
+.scene-land .scene-in { transform-origin: 50% 100%; animation: sceneUp 0.5s var(--ease-spring) var(--d, 0ms) both; }
+@keyframes sceneIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes drift { 0%, 100% { transform: none; } 50% { transform: translate(-6px, -9px); } }
+.scene-sky .scene-in { animation: sceneIn 0.5s var(--ease-spring) var(--d, 0ms) both, drift 9s ease-in-out calc(var(--d, 0ms) + 0.5s) infinite; }
+/* The pause button stops the drift; what is still arriving finishes. */
+.is-stopped .scene-sky .scene-in { animation-play-state: running, paused !important; }

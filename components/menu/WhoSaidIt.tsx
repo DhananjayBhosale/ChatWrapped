@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import type { QuizRound } from '../../utils/quiz';
-import { fmtDateY } from '../story/parts';
+import { fmtDateY, nb } from '../story/parts';
+import { pastelFor } from '../story/bits';
 import Page from './Page';
 import { quizCard } from '../shareCards';
 import ShareSheet from '../story/ShareSheet';
@@ -15,6 +16,8 @@ interface Props {
 }
 
 const ROUNDS = 10;
+/** Lilac, the colour of its tile, with the little people who could have said it at the bottom. */
+const SCENE = { name: 'quiz' as const, ...pastelFor(4) };
 const d = (ms: number) => ({ '--d': `${ms}ms` } as React.CSSProperties);
 
 /** A real message from the chat; guess who sent it. Everything stays on this device. */
@@ -23,7 +26,9 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, yearLabel, onBack }) => {
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const [score, setScore] = useState(0);
+  /** Each round so far: guessed right or not. */
+  const [marks, setMarks] = useState<boolean[]>([]);
+  const score = marks.filter(Boolean).length;
   const [sharing, setSharing] = useState(false);
   // Under the share sheet the page can't be reached by Tab or by a screen reader.
   const page = useRef<HTMLDivElement>(null);
@@ -32,7 +37,7 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, yearLabel, onBack }) => {
 
   const deal = useCallback(() => {
     page.current?.removeAttribute('inert');
-    setRounds(null); setFailed(false); setI(0); setPicked(null); setScore(0); setSharing(false);
+    setRounds(null); setFailed(false); setI(0); setPicked(null); setMarks([]); setSharing(false);
     quiz(ROUNDS).then(setRounds, () => setFailed(true));
   }, [quiz]);
   useEffect(() => { deal(); }, [deal]);
@@ -42,7 +47,7 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, yearLabel, onBack }) => {
   const pick = (name: string) => {
     if (!round || picked) return;
     setPicked(name);
-    if (name === round.sender) setScore(s => s + 1);
+    setMarks(m => [...m, name === round.sender]);
   };
   const next = () => { setPicked(null); setI(x => x + 1); };
   const card = useMemo(() => quizCard(score, rounds?.length ?? 0, yearLabel), [score, rounds, yearLabel]);
@@ -50,7 +55,7 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, yearLabel, onBack }) => {
   return (
     <>
     <div ref={page} className="contents">
-    <Page title="Who said it?" onBack={onBack} bg="bg-lilac"
+    <Page title="Who said it?" onBack={onBack} bg="bg-lilac" scene={SCENE}
       sub={round ? `${i + 1} of ${rounds!.length} · ${score} right so far` : undefined}>
       <div className="mt-8 max-w-2xl mx-auto" aria-live="polite">
         {!rounds && !failed && <p className="text-center busy">Picking messages…</p>}
@@ -89,9 +94,17 @@ const WhoSaidIt: React.FC<Props> = ({ quiz, yearLabel, onBack }) => {
         )}
 
         {done && (
-          <div className="text-center pop">
-            <p className="text-[clamp(3.5rem,14vw,6rem)] font-semibold tnum leading-none tracking-[-0.04em]">{score} / {rounds!.length}</p>
-            <p className="mt-3">guessed right</p>
+          <div className="text-center pt-[4svh]">
+            <p className="text-[clamp(4.5rem,20vw,7.5rem)] font-semibold leading-none tracking-[-0.045em] pop">{nb(`${score} / ${rounds!.length}`)}</p>
+            <p className="mt-3 text-lg">guessed right</p>
+            {/* The game again, round by round: a filled mark for each right guess, an empty one for each wrong. */}
+            <div className="mt-6 flex justify-center gap-1.5 sm:gap-2.5" aria-hidden="true">
+              {marks.map((ok, k) => (
+                <span key={k} className={`pop-d !grid !origin-center w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-ink place-items-center ${ok ? 'bg-ink text-paper' : ''}`} style={d(200 + k * 60)}>
+                  {ok && <Check className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]" strokeWidth={3} />}
+                </span>
+              ))}
+            </div>
             <div className="mt-7 flex flex-wrap justify-center gap-2.5">
               <button type="button" onClick={deal} className="btn-primary">Play again</button>
               {/* The way back to the menu is at the top of the page. */}

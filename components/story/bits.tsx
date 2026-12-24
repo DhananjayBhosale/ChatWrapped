@@ -1,5 +1,6 @@
 import React from 'react';
 import { Rise } from './parts';
+import { SceneSlot } from './Scene';
 
 // The small pieces every slide is built from: the two surfaces, the type sizes, kicker, headline, line, one-liner.
 
@@ -25,7 +26,7 @@ export const heroFor = (text: string) => (text.length <= 5 ? HERO : text.length 
 
 export const Kicker: React.FC<{ children: React.ReactNode; delay?: number }> = ({ children, delay = 0 }) => (
   // The dimming is on an inner element: the rise animation ends at full opacity and holds it.
-  <Rise as="p" delay={delay} className="text-center text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.75]">{children}</span></Rise>
+  <Rise as="p" delay={delay} className="text-center [text-wrap:balance] text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.75]">{children}</span></Rise>
 );
 /** The headline. pop: a word or phrase that pops in instead of rising. */
 export const Big: React.FC<{ children: React.ReactNode; delay?: number; size?: string; accent?: boolean; className?: string; pop?: boolean }> = ({ children, delay = 80, size = HERO, accent, className = '', pop }) => pop ? (
@@ -50,9 +51,16 @@ export const Note: React.FC<{ children: React.ReactNode; delay?: number; typing?
 );
 /** Rows of a list arrive one at a time. */
 export const step = (i: number, from = 320, by = 70): React.CSSProperties => ({ animationDelay: `${from + Math.min(i, 6) * by}ms` });
-/** A slide's text column. It stays between the free bands at the top and bottom (see --band-top in index.css). */
-export const Body: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`relative flex-1 flex flex-col justify-center w-full max-w-[560px] mx-auto px-5 pt-[var(--band-top)] pb-[var(--band-bottom)] ${className}`}>{children}</div>
+/**
+ * A slide's text column. It stays between the free bands at the top and bottom (see --band-top in index.css), in the middle
+ * of the height; the slide's scene takes what is left above and below it. top: the text starts at the top, with no sky.
+ */
+export const Body: React.FC<{ children: React.ReactNode; className?: string; top?: boolean }> = ({ children, className = '', top }) => (
+  <div className={`relative flex-1 flex flex-col w-full max-w-[560px] mx-auto px-5 pt-[var(--band-top)] pb-[var(--band-bottom)] ${className}`}>
+    {!top && <SceneSlot part="sky" />}
+    <div className="flex flex-col">{children}</div>
+    <SceneSlot part="land" />
+  </div>
 );
 /** A label and a value on one line, with a 1px line above. */
 export const ROW = 's-rule-t flex justify-between items-baseline gap-4 py-2 short:py-1.5';

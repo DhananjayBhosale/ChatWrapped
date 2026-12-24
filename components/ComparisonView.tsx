@@ -8,7 +8,7 @@ import { fmt, fmtHour, Odometer, reducedMotion, useChanged } from './story/parts
 import ShareSheet from './story/ShareSheet';
 
 /** The comparison's share image: a sky block with ink text, like the slides. */
-const COMPARE = { bg: '#c4dcf5', ink: '#2b2a33', accent: '#2b2a33', shapes: ['#bfe3d0', '#f6c9b4'] as [string, string] };
+const COMPARE = { bg: '#c4dcf5', ink: '#2b2a33', accent: '#2b2a33', shapes: ['#bfe3d0', '#f6c9b4'] as [string, string], scene: 'podium' as const };
 import type { Slide } from './story/slides';
 
 interface Props { chat: Chat; base: Analysis; baseYear: number; years: number[]; onClose: () => void }

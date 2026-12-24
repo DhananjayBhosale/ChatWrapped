@@ -1,6 +1,9 @@
 // Draws share images (1080×1920, Instagram Story / WhatsApp Status size) on the device.
 // Plain canvas drawing: no screenshots, no libraries, nothing uploaded.
 
+import { drawFigure, drawScene, figureHeight, type Figure } from './cardArt';
+import type { SceneName } from './scenes';
+
 export interface CardSpec {
   bg: string;
   ink: string;
@@ -13,8 +16,12 @@ export interface CardSpec {
   rows?: [string, string][];
   /** No longer drawn. */
   emoji?: string;
-  /** Two colours for the shapes behind the text, as on the slide: a circle off the right edge and a quarter circle in the bottom-left corner. */
+  /** The slide's two other pastels, for its scene. */
   shapes?: [string, string];
+  /** The scene around the text (utils/scenes.ts), as on the slide. Drawn when there are shapes; a card without its own gets the star. */
+  scene?: SceneName;
+  /** The slide's own drawing. The calendar goes under the text; the dial takes its place, because the hour is in the dial. */
+  figure?: Figure;
   title: string; // e.g. "ChatWrapped 2025"
 }
 
@@ -35,8 +42,8 @@ const FONT = 'Onest, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", 
 
 /** The footer (a thin rule, then where the image came from) starts here. */
 const FOOT = H - 196;
-/** The lowest point text may reach: the footer sits below. */
-export const LIMIT = FOOT - 44;
+/** The lowest point text may reach: the scene's ground, with the footer on it, is below. */
+export const LIMIT = FOOT - 62;
 /** Baseline of the first line of the kicker when the card is full. Shorter cards start lower. */
 const START = 340;
 /** Nothing in the card is drawn smaller than this, apart from the footer. */
@@ -44,8 +51,6 @@ export const MIN_SIZE = 40;
 /** The one column everything sits in. */
 const FULL = W - PAD * 2;
 const BAR = 6;
-/** The shapes behind the text: the circle's width (it hangs off the right edge) and the quarter circle's radius. */
-const DISC = 900, QUARTER = 340;
 
 export type Measure = (font: string, text: string) => number;
 export interface TextOp {
@@ -61,7 +66,8 @@ export interface TextOp {
 }
 /** A thin bar under a row: how full it is (0 to 1) and whether it is the first series. */
 export interface BarOp { y: number; part: number; first: boolean }
-export interface CardPlan { texts: TextOp[]; rules: number[]; bars: BarOp[]; bottom: number }
+/** top, bottom: where the text and the figure start and end. figure: how far down the drawing goes. */
+export interface CardPlan { texts: TextOp[]; rules: number[]; bars: BarOp[]; figure?: number; top: number; bottom: number }
 
 const graphemes = (s: string): string[] => {
   try {
@@ -70,6 +76,9 @@ const graphemes = (s: string): string[] => {
     return Array.from(s);
   }
 };
+
+/** Every number holds on to the word after it: "43 times" never ends one line and starts the next. */
+export const glue = (s: string) => s.replace(/(\d) (?=\p{L})/gu, '$1\u00a0');
 
 /** Splits on ordinary spaces only, so a no-break space keeps "12 days" together.
  *  A word wider than the line is broken, first at its no-break spaces, then between
@@ -120,15 +129,19 @@ const layout = (spec: CardSpec, rows: [string, string][] | null, measure: Measur
 
   let y = top;
   const kf = `500 48px ${FONT}`;
-  for (const l of wrap(t => measure(kf, t), spec.kicker, () => FULL)) { put(kf, 48, l, PAD, y, { alpha: 0.65 }); y += 62; }
+  // The dial is in the middle, so the line above it is too.
+  const dial = spec.figure?.kind === 'clock';
+  for (const l of wrap(t => measure(kf, t), glue(spec.kicker), () => FULL)) { put(kf, 48, l, dial ? (W - measure(kf, l)) / 2 : PAD, y, { alpha: 0.75 }); y += 62; }
+  if (dial) return { texts, rules, bars, figure: y - 24, top: top - 48, bottom: y - 24 + figureHeight(spec.figure!, FULL) };
 
   let size = bigMax;
   const bigFont = () => `600 ${size}px ${FONT}`;
   const bigWidth = (t: string) => measure(bigFont(), t);
-  const bigLines = () => wrap(bigWidth, spec.big, () => FULL);
+  const big = glue(spec.big);
+  const bigLines = () => wrap(bigWidth, big, () => FULL);
   // Shrink before breaking a word: words are broken only at the smallest size.
   const fitsWhole = () => {
-    const l = wrap(bigWidth, spec.big, () => FULL, false);
+    const l = wrap(bigWidth, big, () => FULL, false);
     return l.length <= 2 && l.every(s => bigWidth(s) <= FULL);
   };
   while (size > 90 && !fitsWhole()) size -= 10;
@@ -140,7 +153,7 @@ const layout = (spec: CardSpec, rows: [string, string][] | null, measure: Measur
 
   const sf = `400 52px ${FONT}`;
   for (const s2 of spec.sub || []) {
-    for (const l of wrap(t => measure(sf, t), s2, () => FULL)) { put(sf, 52, l, PAD, y); y += 68; }
+    for (const l of wrap(t => measure(sf, t), glue(s2), () => FULL)) { put(sf, 52, l, PAD, y); y += 68; }
   }
 
   if (rows) {
@@ -172,7 +185,8 @@ const layout = (spec: CardSpec, rows: [string, string][] | null, measure: Measur
       }
     });
   }
-  return { texts, rules, bars, bottom };
+  if (!spec.figure) return { texts, rules, bars, top: top - 48, bottom };
+  return { texts, rules, bars, figure: y - 20, top: top - 48, bottom: y - 20 + figureHeight(spec.figure, FULL) };
 };
 
 /** Works out where everything goes: shrinks the big text, then the row spacing,
@@ -212,26 +226,22 @@ export const drawCard = async (spec: CardSpec, paint?: (ctx: CanvasRenderingCont
   const spacing = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
   const plan = planCard(spec, (font, t) => { ctx.font = font; return ctx.measureText(t).width; });
 
-  // A pastel block like the slide: flat background, the two shapes, one column of text, a footer.
+  // A pastel block like the slide: flat background, the scene in the free space around the text, one column of text, a footer on the ground.
   // If the accent would vanish into the background, the text colour stands in for it.
   const accent = spec.accent.toLowerCase() === spec.bg.toLowerCase() ? spec.ink : spec.accent;
   ctx.fillStyle = spec.bg; ctx.fillRect(0, 0, W, H);
-  if (spec.shapes) {
-    const [disc, quarter] = spec.shapes;
-    ctx.fillStyle = disc;
-    ctx.beginPath(); ctx.arc(W + DISC * 0.08, H * 0.18 + DISC / 2, DISC / 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = quarter;
-    ctx.beginPath(); ctx.moveTo(-16, H + 32); ctx.arc(-16, H + 32, QUARTER, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
-  }
+  if (spec.shapes) drawScene(ctx, spec.scene ?? 'shine', spec.bg, spec.shapes, plan.top, plan.bottom, W, H);
   ctx.fillStyle = spec.ink;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 
-  ctx.globalAlpha = 0.65;
+  ctx.globalAlpha = 0.75;
   ctx.font = `500 40px ${FONT}`;
   ctx.fillText(spec.title, PAD, 150);
 
   if (paint) { paint(ctx, spec); ctx.fillStyle = spec.ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; }
+
+  if (spec.figure && plan.figure !== undefined) drawFigure(ctx, spec.figure, PAD, plan.figure, FULL, spec.ink, accent, spec.bg);
 
   ctx.globalAlpha = 0.16;
   for (const y of plan.rules) ctx.fillRect(PAD, y, FULL, 2);
@@ -253,15 +263,14 @@ export const drawCard = async (spec: CardSpec, paint?: (ctx: CanvasRenderingCont
   }
   spacing.letterSpacing = '0px';
 
-  // Footer: where it came from, under a thin rule.
+  // Footer: where it came from, on the ground. Without a scene, a thin rule sets it apart.
   ctx.fillStyle = spec.ink;
   ctx.textAlign = 'left';
-  ctx.globalAlpha = 0.16;
-  ctx.fillRect(PAD, FOOT, FULL, 2);
-  ctx.globalAlpha = 0.85;
+  if (!spec.shapes) { ctx.globalAlpha = 0.16; ctx.fillRect(PAD, FOOT, FULL, 2); }
+  ctx.globalAlpha = 0.9;
   ctx.font = `500 36px ${FONT}`;
   ctx.fillText('chatwrapped.dhananjaytech.app', PAD, FOOT + 70);
-  ctx.globalAlpha = 0.65;
+  ctx.globalAlpha = 0.75;
   const by = 'by @dhananjay_tech · made on my phone, nothing uploaded';
   let bs = 30;
   ctx.font = `400 ${bs}px ${FONT}`;

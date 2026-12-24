@@ -5,7 +5,7 @@ import type { Analysis, UserStat } from '../types';
 import type { SearchResult } from '../utils/search';
 import { tokenize } from '../utils/text';
 import type { Shareable } from './story/ShareSheet';
-import { fmt, fmtDateY, plural } from './story/parts';
+import { fmt, fmtDateY, plural1 } from './story/parts';
 import { metric, showValue } from './menu/metrics';
 
 const INK = '#2b2a33';
@@ -75,8 +75,9 @@ export const huntCard = (term: string, r: SearchResult, a: Analysis, names: stri
     id: 'hunt', bg: BUTTER,
     card: (nm, hidden) => ({
       bg: BUTTER, ink: INK, accent: INK, title: titleFor(a),
+      scene: 'search',
       kicker: `“${hidden ? masked : shown}” came up`,
-      big: plural(r.total, 'time').replace(' ', '\u00a0'),
+      big: plural1(r.total, 'time'),
       sub: first ? [`First said by ${nm(first.name)} on ${fmtDateY(new Date(first.at))}`] : [],
       // One person only: the number already says it all.
       rows: rows.length > 1 ? rows.slice(0, 5).map(([name, n]): [string, string] => [nm(name), fmt(n)]) : undefined,
@@ -98,6 +99,7 @@ export const personCard = (u: UserStat, a: Analysis): Shareable => {
     id: 'person', bg: MINT,
     card: nm => ({
       bg: MINT, ink: INK, accent: INK, title: titleFor(a),
+      scene: 'meadow',
       kicker: nm(u.name),
       big: fmt(u.messages),
       sub: [u.messages === 1 ? 'message' : 'messages'],
@@ -111,6 +113,7 @@ export const quizCard = (score: number, rounds: number, yearLabel: string): Shar
   id: 'quiz', bg: LILAC, noNames: true,
   card: () => ({
     bg: LILAC, ink: INK, accent: INK, title: `ChatWrapped ${yearLabel}`,
+    scene: 'quiz',
     kicker: 'Who said it?',
     big: `${score}\u00a0/\u00a0${rounds}`,
     sub: ['guessed right'],

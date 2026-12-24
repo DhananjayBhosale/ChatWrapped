@@ -4,6 +4,8 @@ import { FAQS } from '../../utils/faq';
 import { ERROR_TEXT } from '../../utils/load';
 import { useInstall } from '../../utils/install';
 import { useRequestCount } from '../story/parts';
+import { pastelFor } from '../story/bits';
+import { SceneArt } from '../story/Scene';
 import HeroPhone from './HeroPhone';
 import { useReveal } from './useReveal';
 
@@ -279,12 +281,12 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
           <p className="text-muted max-w-[60ch]">Open a chat and a menu of five comes up.</p>
           <ul className="mt-6 grid grid-cols-2 w300:grid-cols-1 gap-3">
             {TOOLS.map((t, i) => (
-              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 w300:col-span-1 min-h-[176px]' : ''}`} style={row(i)}>
-                {/* The story tile carries the slides' two shapes, as in the menu. */}
-                {i === 0 && <>
-                  <span aria-hidden="true" className="absolute -top-10 -right-10 w-28 h-28 sm:w-40 sm:h-40 sm:-right-8 rounded-full bg-butter" />
-                  <span aria-hidden="true" className="absolute -bottom-2 right-28 w-20 h-20 rounded-tl-full bg-sky hidden sm:block" />
-                </>}
+              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 w300:col-span-1' : ''}`} style={row(i)}>
+                {/* The story tile has the story's little people, as in the menu. They look over the ground its words stand on. */}
+                {i === 0 && (
+                  <span aria-hidden="true" className="relative block h-[104px] md:h-[136px] -mx-5 md:-mx-6 -mt-5 md:-mt-6 [--ground:34px]"><SceneArt name="pals" {...pastelFor(0)} part="land" /></span>
+                )}
+                {i === 0 && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 top-[103px] md:top-[135px] bg-butter" />}
                 <p className={`relative font-semibold tracking-[-0.02em] leading-tight ${i === 0 ? 'text-[1.75rem]' : 'text-[1.25rem]'}`}>{t.name}</p>
                 <p className="relative mt-1.5 text-label font-normal max-w-[34ch]">{t.text}</p>
               </li>

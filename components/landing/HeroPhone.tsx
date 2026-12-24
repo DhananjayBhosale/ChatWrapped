@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { reducedMotion } from '../story/parts';
+import { Clock, reducedMotion } from '../story/parts';
+import { pastelFor } from '../story/bits';
+import { SceneContext, SceneSlot } from '../story/Scene';
+import type { SceneName } from '../../utils/scenes';
 
 /** How long one slide stays, including the 450ms push that brings it in. */
 const SLIDE_MS = 2600;
@@ -20,23 +23,12 @@ const Roll: React.FC<{ text: string }> = ({ text }) => (
 );
 
 /** The sample chat's day: quiet before dawn, busiest at midnight. */
-const HOURLY = [1, 0.8, 0.45, 0.2, 0.1, 0.08, 0.1, 0.2, 0.35, 0.4, 0.45, 0.5, 0.55, 0.5, 0.45, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 0.95];
-
-const MiniClock: React.FC = () => (
-  <svg viewBox="0 0 100 100" className="w-24 h-24 w300:w-14 w300:h-14 md:w-32 md:h-32 mt-4 mx-auto text-ink" fill="none" strokeLinecap="round">
-    {HOURLY.map((v, h) => (
-      <g key={h} transform={`rotate(${h * 15} 50 50)`}>
-        <line x1="50" y1="36" x2="50" y2={36 - 6 - v * 26} className="hp-spoke" strokeWidth={h === 0 ? 3 : 1.5}
-          stroke="currentColor" strokeOpacity={h === 0 ? 1 : 0.35} style={{ animationDelay: `${250 + h * 22}ms` }} />
-      </g>
-    ))}
-  </svg>
-);
+const HOURLY = [100, 80, 45, 20, 10, 8, 10, 20, 35, 40, 45, 50, 55, 50, 45, 40, 45, 50, 55, 60, 70, 80, 90, 95];
 
 const d = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
 
-/** The five pastels, in the story's order. Each slide also shows two others as its shapes. */
-const PASTELS = ['#f6c9b4', '#c4dcf5', '#f7e3a1', '#bfe3d0', '#d9cdf3'];
+/** Each slide's scene, as in the story. */
+const SCENE: SceneName[] = ['bubbles', 'pair', 'night', 'hearts', 'flames'];
 
 const SLIDES: React.ReactNode[] = [
   <>
@@ -55,8 +47,7 @@ const SLIDES: React.ReactNode[] = [
   </>,
   <>
     <p className="text-label opacity-65 rise" style={d(120)}>You talk the most at</p>
-    <p className="tnum font-semibold text-[3.25rem] w300:text-[min(3.25rem,20cqw)] leading-none tracking-[-0.04em] mt-2 rise" style={d(200)}>12 AM</p>
-    <MiniClock />
+    <div className="w-36 w300:w-24 md:w-44 mt-3 mx-auto rise" style={d(160)}><Clock hourly={HOURLY} peak={0} mini /></div>
   </>,
   <>
     <p className="text-label opacity-65 rise" style={d(120)}>Top emoji</p>
@@ -113,18 +104,19 @@ const HeroPhone: React.FC = () => {
 
   const { i, prev, run } = step;
   const layer = (n: number, cls: string, key: string) => (
-    <div key={key} className={`absolute inset-0 overflow-hidden text-ink ${cls}`} style={{ background: PASTELS[n % 5] }}>
-      {/* The story's shapes: a circle off one edge, a quarter circle in the opposite bottom corner. */}
-      <span className={`absolute w-[62%] aspect-square rounded-full top-[14%] ${n % 2 ? '-left-[26%]' : '-right-[26%]'}`} style={{ background: PASTELS[(n + 2) % 5] }} />
-      <span className={`absolute w-[30%] aspect-square -bottom-2 ${n % 2 ? '-right-1 rounded-tl-full' : '-left-1 rounded-tr-full'}`} style={{ background: PASTELS[(n + 4) % 5] }} />
-      <div className="relative h-full px-6 w300:pt-5 flex flex-col justify-center text-center">{SLIDES[n]}</div>
-    </div>
+    <SceneContext.Provider key={key} value={{ name: SCENE[n], ...pastelFor(n) }}>
+      <div className={`absolute inset-0 overflow-hidden text-ink flex flex-col pt-8 ${cls}`} style={{ background: pastelFor(n).bg, ['--s-bg' as string]: pastelFor(n).bg }}>
+        <SceneSlot part="sky" />
+        <div className="relative px-6 text-center">{SLIDES[n]}</div>
+        <SceneSlot part="land" />
+      </div>
+    </SceneContext.Provider>
   );
 
   return (
     <div ref={root} aria-hidden="true" style={d(200)} onClick={next}
       className={`hp-tap rise w-full max-w-md md:w-[280px] md:rounded-[36px] md:bg-canvas md:p-2.5 ${active ? '' : 'hp-paused'}`}>
-      <div className="hp-screen relative aspect-[5/4] w300:aspect-square w300:[container-type:inline-size] md:aspect-[9/18] rounded-tile overflow-hidden bg-peach">
+      <div className="hp-screen relative aspect-[5/4] w300:aspect-square [container-type:inline-size] md:aspect-[9/18] [--head:0px] [--band-top:0px] [--band-bottom:0px] [--ground:52px] md:[--ground:76px] [--k:0.6] rounded-tile overflow-hidden bg-peach">
         {prev !== null && layer(prev, 'hp-out', `s${run - 1}`)}
         {layer(i, prev !== null ? 'hp-in' : '', `s${run}`)}
         <div className="absolute top-4 inset-x-4 z-10 flex gap-1 text-ink">

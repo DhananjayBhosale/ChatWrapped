@@ -23,6 +23,8 @@
   --t-move: 300ms;
   /* Each slide keeps a band free above and below its text. The header and footer sit in these bands. */
   --band-top: max(5.75rem, 14svh);
+  /* Where the header ends and a slide's scene may start. */
+  --head: calc(max(10px, env(safe-area-inset-top)) + 3.6rem);
   --band-bottom: max(5.5rem, 12svh);
 }
 html { -webkit-text-size-adjust: 100%; }
@@ -78,7 +80,7 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 
 /* The story pauses every animation while it is held, hidden or a sheet is open. */
 .is-paused * { animation-play-state: paused !important; }
-.is-stopped .progress-fill, .is-stopped .ambient { animation-play-state: paused !important; }
+.is-stopped .progress-fill { animation-play-state: paused !important; }
 
 /* Digits that count up once */
 .odo { position: relative; display: inline-block; height: 1em; line-height: 1; vertical-align: top; overflow: hidden; }

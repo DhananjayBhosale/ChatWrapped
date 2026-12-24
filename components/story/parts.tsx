@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CAL_COLORS, calLevels, calMonths } from '../../utils/calendar';
+import { DIAL, MOON, SUN_RAYS, isNight, reach, slot } from '../../utils/dial';
 
 export const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -9,11 +11,16 @@ export const lowEnd = () => {
   return (mem !== undefined && mem <= 2) || (navigator.hardwareConcurrency || 8) <= 4;
 };
 
+/** Keeps a number and its unit, or a date and a time, together: a line never breaks inside "7:51 pm", "9 Jan 2026" or "43 times". */
+export const nb = (s: string) => s.replace(/[ \u202f]/g, '\u00a0');
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
-export const fmtHour = (h: number) => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
-export const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-export const fmtDateY = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+export const fmtHour = (h: number) => nb(`${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`);
+export const fmtDate = (d: Date) => nb(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }));
+export const fmtDateY = (d: Date) => nb(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }));
+export const fmtTime = (d: Date) => nb(d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }));
 export const plural = (n: number, one: string, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
+/** The same in one piece, for a slide or a heading: "43 times" never ends one line and starts the next. */
+export const plural1 = (n: number, one: string, many?: string) => nb(plural(n, one, many));
 
 /** True once `value` has been different from what it was when the screen opened: a change by the user, not an arrival. */
 export const useChanged = (value: unknown) => {
@@ -61,84 +68,59 @@ export const Odometer: React.FC<{ value: number; delay?: number; className?: str
 };
 
 /**
- * Your day as a 24-hour clock: a spoke per hour, longer = more messages. The busiest hour is in the accent
- * colour; the rest are the text colour at 30%. A hand sweeps round once and each spoke grows as it passes;
- * the busiest one lands last.
+ * Your day as a 24-hour dial. The middle says the busiest hour, in ink, with a moon or a sun; its bar grows out of the
+ * middle like the hand of a clock. The other 23 hours are bars in the text colour at 30%, each in its own slot, so an
+ * empty hour is seen too. The hand sweeps round once and each bar grows as it passes; the busiest one lands last.
  */
-export const Clock: React.FC<{ hourly: number[]; peak: number; ink: string; accent: string }> = ({ hourly, peak, ink, accent }) => {
+export const Clock: React.FC<{ hourly: number[]; peak: number; /** Only the dial, without the hours around it: for a very small one. */ mini?: boolean }> = ({ hourly, peak, mini }) => {
   const max = Math.max(1, ...hourly);
-  const S = 260, c = S / 2;
   const SWEEP = 850, START = 150;
   return (
-    <svg viewBox={`-28 0 ${S + 56} ${S}`} className="block w-full max-w-[min(280px,34svh)] mx-auto" role="img" aria-label={`Messages by hour; busiest at ${fmtHour(peak)}`}>
-      {hourly.map((n, h) => {
-        const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
-        const r0 = 44, r1 = 46 + (n / max) * 68;
-        const isPeak = h === peak;
-        return (
-          <line key={h} x1={c + Math.cos(a) * r0} y1={c + Math.sin(a) * r0} x2={c + Math.cos(a) * r1} y2={c + Math.sin(a) * r1}
-            stroke={isPeak ? accent : ink} strokeOpacity={isPeak ? 1 : 0.3} strokeWidth={5} strokeLinecap="round"
-            className={isPeak ? 'pop' : 's-spoke'} style={{ animationDelay: `${isPeak ? START + SWEEP : START + (h / 24) * SWEEP}ms`, transformOrigin: `${c}px ${c}px` }} />
-        );
-      })}
+    <svg viewBox={mini ? '-162 -162 324 324' : '-214 -190 428 380'} className="block w-full max-h-[min(calc(100svh-19rem),23.5rem)] md:max-h-[min(calc(100svh-26rem),23.5rem)]" role="img" aria-label={`Messages by hour; busiest at ${fmtHour(peak)}`} fontFamily="Onest, system-ui, sans-serif" fill="currentColor">
+      {hourly.map((_, h) => <path key={h} d={slot(h, DIAL.from, DIAL.to)} opacity={0.08} />)}
+      {hourly.map((n, h) => h !== peak && n > 0 && (
+        <path key={h} d={slot(h, DIAL.from, reach(n, max))} opacity={0.32} className="s-spoke" style={{ animationDelay: `${START + (h / 24) * SWEEP}ms` }} />
+      ))}
+      <path d={slot(peak, DIAL.hub - 6, DIAL.to)} className="s-peak" style={{ animationDelay: `${START + SWEEP - 100}ms` }} />
       {/* The hand: one sweep, then it fades away. */}
-      <g className="s-sweep" style={{ transformOrigin: `${c}px ${c}px`, animationDelay: `${START}ms` }} aria-hidden="true">
-        <line x1={c} y1={c - 40} x2={c} y2={c - 116} stroke={accent} strokeWidth={1.5} strokeLinecap="round" />
+      <path d={`M0 -${DIAL.hub}V-${DIAL.to}`} className="s-sweep" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" style={{ transformOrigin: '0 0', animationDelay: `${START}ms` }} aria-hidden="true" />
+      <circle r={DIAL.hub} />
+      <g style={{ color: 'var(--s-bg)' }} fill="currentColor" textAnchor="middle">
+        <g transform="translate(0 -44) scale(1.5)">{isNight(peak) ? <path d={MOON} /> : <><circle r={5.6} /><path d={SUN_RAYS} stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" /></>}</g>
+        <text y={27} fontSize={57} fontWeight={600} letterSpacing="-0.045em">{fmtHour(peak)}</text>
       </g>
-      {[['12 AM', 0], ['6 AM', 6], ['12 PM', 12], ['6 PM', 18]].map(([t, h]) => {
-        const a = ((h as number) / 24) * Math.PI * 2 - Math.PI / 2;
-        return <text key={t as string} x={c + Math.cos(a) * 126} y={c + Math.sin(a) * 126 + 4} textAnchor="middle" fontSize="12" fontWeight="500" fill={ink} fillOpacity={0.65} fontFamily="Onest, system-ui, sans-serif">{t}</text>;
-      })}
+      {!mini && ([[0, 0, -171, 'middle'], [6, 170, 6, 'start'], [12, 0, 183, 'middle'], [18, -170, 6, 'end']] as const).map(([h, x, y, anchor]) => (
+        <text key={h} x={x} y={y} textAnchor={anchor} fontSize={16} fontWeight={500} opacity={0.75}>{fmtHour(h)}</text>
+      ))}
     </svg>
   );
 };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** How strongly a day is drawn, from its share of the busiest day. Also used for the legend. */
-export const CAL_LEVELS = [0.25, 0.45, 0.7, 1];
-
 /**
- * The year as small month blocks: a square per day in the text colour, stronger for busier days.
- * The busiest day is a filled square in the accent colour. Months pop in one after another (a month moves as
- * one piece, never day by day); then a ring closes in on the busiest day.
+ * The year as twelve small months in greens, on a paper card: a square per day, darker for a busier day. The busiest day has
+ * an ink ring. Months pop in one after another (a month moves as one piece, never day by day); then the ring closes in.
  */
-export const Calendar: React.FC<{ start: Date; counts: number[]; accent: string }> = ({ start, counts, accent }) => {
+export const Calendar: React.FC<{ start: Date; counts: number[] }> = ({ start, counts }) => {
   const max = Math.max(1, ...counts);
   const peak = counts.indexOf(max);
-  const lvl = (n: number) => (n <= 0 ? 0.1 : n < max * 0.15 ? CAL_LEVELS[0] : n < max * 0.35 ? CAL_LEVELS[1] : n < max * 0.6 ? CAL_LEVELS[2] : CAL_LEVELS[3]);
-  const months = useMemo(() => {
-    const out: { key: string; label: string; lead: number; days: { n: number; i: number }[] }[] = [];
-    counts.forEach((n, i) => {
-      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      let m = out[out.length - 1];
-      if (!m || m.key !== key) {
-        const first = new Date(d.getFullYear(), d.getMonth(), 1);
-        m = { key, label: MONTHS[d.getMonth()], lead: first.getDay() + (d.getDate() - 1), days: [] };
-        out.push(m);
-      }
-      m.days.push({ n, i });
-    });
-    return out;
-  }, [start, counts]);
+  const levels = useMemo(() => calLevels(counts), [counts]);
+  const months = useMemo(() => calMonths(start, counts.length), [start, counts]);
   // 3 months a row only on screens tall enough for it (height more than 19/9 of the width, e.g. up to 440x928 it is
   // 4). With 3 a row the year, the line under it and the key ran under the Share button at 440x761 to 440x800
   // (Safari on a 6.9" iPhone) and only just cleared it at 440x820.
   return (
-    <div className="grid grid-cols-3 short:grid-cols-4 [@media(min-aspect-ratio:9/19)]:grid-cols-4 md:grid-cols-4 gap-x-4 gap-y-3 short:gap-y-2 w-full" role="img"
+    <div className="grid grid-cols-3 short:grid-cols-4 [@media(min-aspect-ratio:9/19)]:grid-cols-4 md:grid-cols-4 gap-x-4 short:gap-x-3 gap-y-3 short:gap-y-2 w-full" role="img"
       aria-label={`Talked on ${counts.filter(n => n > 0).length} of ${counts.length} days. Busiest day: ${fmtDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + peak))}, ${fmt(max)} messages.`}>
       {months.map((m, mi) => (
         <div key={m.key} className="s-pop-soft" style={{ animationDelay: `${120 + mi * 45}ms` }}>
-          <p className="text-xs font-medium leading-none mb-1.5 opacity-[0.65]">{m.label}</p>
+          <p className="text-xs font-medium leading-none mb-1.5 opacity-[0.75]">{m.label}</p>
           <div className="grid grid-cols-7 gap-[2px]">
             {Array.from({ length: m.lead }, (_, k) => <span key={`l${k}`} />)}
-            {m.days.map(({ n, i }) => (
-              i === peak && n > 0
-                ? <span key={i} className="relative block aspect-square rounded-[1.5px]" style={{ background: accent }}>
-                    <span className="s-ring absolute -inset-[3px] rounded-[3px]" style={{ border: `1.5px solid ${accent}`, animationDelay: `${300 + months.length * 45}ms` }} />
-                  </span>
-                : <span key={i} className="block aspect-square rounded-[1.5px]" style={{ background: 'currentColor', opacity: lvl(n) }} />
+            {m.days.map(i => (
+              <span key={i} className={`relative block aspect-square rounded-[2px] ${i === peak && counts[i] > 0 ? 'z-10 shadow-[0_0_0_2.5px_#fbf7f0]' : ''}`} style={{ background: CAL_COLORS[levels[i]] }}>
+                {/* A paper gap, then an ink ring: the busiest day stands out from the days next to it, and its own green stays as it is. */}
+                {i === peak && counts[i] > 0 && <span className="s-ring absolute -inset-[4.5px] rounded-[6px] border-[2.5px] border-ink" style={{ animationDelay: `${300 + months.length * 45}ms` }} />}
+              </span>
             ))}
           </div>
         </div>
@@ -186,31 +168,6 @@ export const Burst: React.FC<{ emoji?: string; accent: string; delay?: number }>
         const sz = 6 + (i % 3) * 3;
         return <span key={i} className={`s-burst ${i % 2 ? 'rounded-full' : 'rounded-[2px]'}`} style={{ ...style, width: sz, height: sz, background: i % 3 === 0 ? 'currentColor' : accent }} />;
       })}
-    </div>
-  );
-};
-
-/**
- * Two flat pastel shapes behind a slide's text, as in the Pastel blocks look: a large circle hanging off one edge
- * and a quarter circle in a corner, in two other pastels (`shapes`). They scale in once and then drift a few pixels
- * very slowly. Without `shapes`, the old quiet shape in the text colour is drawn. Not drawn with reduced motion.
- */
-export const Ambient: React.FC<{ ink: string; accent: string; variant: number; quiet?: boolean; shapes?: [string, string] }> = ({ ink, accent, variant, quiet, shapes }) => {
-  // Slides with buttons or a list to read stay clear.
-  if (quiet || reducedMotion()) return null;
-  const v = ((variant % 4) + 4) % 4;
-  const el = (key: string, style: React.CSSProperties, delay: number, dur: number, o: number) => (
-    <div key={key} aria-hidden="true" className="ambient" style={{ ['--o' as string]: o, ...style, animationDelay: `${delay}ms, ${800 + delay}ms`, animationDuration: `700ms, ${dur}ms` }} />
-  );
-  const [c1, c2] = shapes ?? [ink, accent];
-  const o = shapes ? 1 : 0.05;
-  // The circle sits off the right or left edge, the quarter circle in the opposite bottom corner.
-  const disc = 'min(78vmin,520px)', q = 'min(34vmin,220px)';
-  const right = v % 2 === 0;
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      {el('disc', { width: disc, height: disc, borderRadius: '50%', background: c1, top: v < 2 ? '18%' : '30%', [right ? 'right' : 'left']: `calc(${disc} * -0.42)` }, 0, 12000, o)}
-      {el('quarter', { width: q, height: q, background: c2, bottom: '-32px', [right ? 'left' : 'right']: '-16px', borderRadius: right ? `0 ${q} 0 0` : `${q} 0 0 0` }, 120, 14000, o)}
     </div>
   );
 };
