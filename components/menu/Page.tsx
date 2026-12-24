@@ -1,18 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { closeInto, useGlide } from '../motion';
+import { SceneContext, SceneSlot, type SceneLook } from '../story/Scene';
 
 /**
  * A full page opened from the start menu: a Menu link at the top, then the page. Menu closes the page into the tile
- * it was opened from; `tile` names another one when the page can also be reached from elsewhere.
+ * it was opened from; `tile` names another one when the page can also be reached from elsewhere. `scene`: the page ends in
+ * a scene, as the slides do, in the space its content leaves free: the page never scrolls because of it.
  */
-const Page: React.FC<{ title: string; sub?: React.ReactNode; onBack: () => void; bg?: string; tile?: string; children: React.ReactNode; actions?: React.ReactNode }> = ({ title, sub, onBack, bg = 'bg-paper', tile, children, actions }) => {
+const Page: React.FC<{ title: string; sub?: React.ReactNode; onBack: () => void; bg?: string; tile?: string; children: React.ReactNode; actions?: React.ReactNode; scene?: SceneLook }> = ({ title, sub, onBack, bg = 'bg-paper', tile, children, actions, scene }) => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
   const box = useRef<HTMLDivElement>(null);
   useGlide(box);
   return (
-    <div ref={box} className={`min-h-[100svh] ${bg} text-ink fade-in`}>
-      <div className="max-w-[1168px] mx-auto px-5 md:px-14 pt-[max(12px,env(safe-area-inset-top))] pb-16">
+    <div ref={box} className={`min-h-[100svh] ${bg} text-ink fade-in ${scene ? 'flex flex-col [container-type:inline-size] [--band-bottom:0px]' : ''}`}>
+      <div className={`w-full max-w-[1168px] mx-auto px-5 md:px-14 pt-[max(12px,env(safe-area-inset-top))] ${scene ? 'pb-4' : 'pb-16'}`}>
         <button type="button" onClick={() => closeInto(onBack, tile)} className="back inline-flex items-center gap-2 h-11 -ml-2 px-2 rounded-control text-label hover:opacity-70 transition-opacity">
           <ArrowLeft size={18} aria-hidden="true" /> Menu
         </button>
@@ -25,6 +27,7 @@ const Page: React.FC<{ title: string; sub?: React.ReactNode; onBack: () => void;
         </div>
         {children}
       </div>
+      {scene && <SceneContext.Provider value={scene}><SceneSlot part="land" className="min-h-12" /></SceneContext.Provider>}
     </div>
   );
 };

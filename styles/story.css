@@ -29,11 +29,13 @@
 .s-tug-fill { transform-origin: left; transform: scaleX(var(--to)); animation: tugFill 0.8s var(--ease-out) 0.25s both; }
 .s-tug-line { transform: translateX(calc(var(--to) * 100%)); animation: tugLine 0.8s var(--ease-out) 0.25s both; }
 
-/* Clock: a hand sweeps round once and fades; each spoke grows as the hand passes. */
+/* Clock: a hand sweeps round once and fades; each bar grows from the middle as the hand passes; the busiest one shoots out last. */
 @keyframes sweep { 0% { opacity: 1; transform: rotate(0deg); } 92% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
 .s-sweep { animation: sweep 0.85s linear both; }
-@keyframes spoke { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
-.s-spoke { animation: spoke 0.35s var(--ease-out) both; }
+@keyframes spoke { from { opacity: 0; transform: scale(0.62); } to { transform: none; } }
+.s-spoke { transform-origin: 0 0; animation: spoke 0.35s var(--ease-out) backwards; }
+@keyframes peak { from { transform: scale(0.5); } to { transform: none; } }
+.s-peak { transform-origin: 0 0; animation: peak 0.4s var(--ease-spring) backwards; }
 
 /* Calendar: a month pops in as one piece; a ring closes in on the busiest day. */
 @keyframes popSoft { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
@@ -69,8 +71,3 @@
 .s-stamp { animation: stamp 0.38s cubic-bezier(0.55, 0, 0.75, 0.3) both; }
 @keyframes burst { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
 .s-burst { position: absolute; left: 0; top: 0; opacity: 0; animation: burst 1.2s var(--ease-out) both; }
-
-/* Background drift: scales in once, then moves a few pixels very slowly. --o is its resting opacity. */
-@keyframes shapeIn { from { opacity: 0; transform: scale(0.3); } to { opacity: var(--o, 0.05); transform: none; } }
-@keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-10px, -26px); } }
-.ambient { position: absolute; animation: shapeIn 0.7s var(--ease-out) both, drift 9s ease-in-out 0.8s infinite; }

@@ -6,11 +6,16 @@ import { useDialog } from '../useDialog';
 import { huntCard } from '../shareCards';
 import ShareSheet from './ShareSheet';
 import { fmt, fmtDateY, Odometer } from './parts';
+import { pastelFor } from './bits';
+import { SceneContext, SceneSlot } from './Scene';
 
 /** Words most chats have, whatever the chat is about, to start from. A tap counts it. */
 const QUICK = ['ok', 'haha', 'thanks', 'sorry', 'good morning'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (k: string) => { const [y, m] = k.split('-'); return `${MONTHS[Number(m) - 1]} ${y}`; };
+
+/** Butter, the colour of its tile, with a magnifying glass in the space under the text. */
+const SCENE = { name: 'search' as const, ...pastelFor(2) };
 
 /** Each month as a thin column, so you can see when a word took off. */
 const Months: React.FC<{ months: [string, number][] }> = ({ months }) => {
@@ -74,8 +79,9 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
 
   return (
     <>
-    <div ref={box} className="fixed inset-0 z-50 bg-butter text-ink overflow-y-auto fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
-      <div className="max-w-xl mx-auto px-5 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-12">
+    <div ref={box} className="fixed inset-0 z-50 bg-butter text-ink overflow-y-auto overflow-x-hidden fade-in" role="dialog" aria-modal="true" aria-label="Word Hunter" data-no-nav>
+      <div className="min-h-full flex flex-col [container-type:inline-size] [--band-bottom:0px]">
+      <div className="w-full max-w-xl mx-auto px-5 md:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-4">
         <div className="rise">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-[1.5rem] md:text-section font-semibold tracking-[-0.02em] leading-[1.15]">Word Hunter</h2>
@@ -141,6 +147,8 @@ const WordHunter: React.FC<{ a: Analysis; search: (term: string) => Promise<Sear
             ))}
           </div>
         </div>
+      </div>
+      <SceneContext.Provider value={SCENE}><SceneSlot part="land" className="min-h-[7rem]" /></SceneContext.Provider>
       </div>
     </div>
     {sharing && card && <ShareSheet slide={card} isGroup={a.isGroup} onClose={closeShare} />}

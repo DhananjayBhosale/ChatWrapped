@@ -3,6 +3,7 @@ import { CalendarDays, GitCompare, LayoutGrid, Search, Share2 } from 'lucide-rea
 import type { Analysis } from '../../types';
 import { HERO_MD, HERO_SM } from './bits';
 import { Odometer, fmt } from './parts';
+import { SceneSlot } from './Scene';
 
 interface Props {
   a: Analysis;
@@ -41,14 +42,15 @@ const EndScreen: React.FC<Props> = ({ a, yearLabel, seen, onShare, onHunt, onCom
   const next = () => FIRST + STEP * n++;
   return (
   // Doesn't move on by itself and may be taller than a small phone: it scrolls like a normal page, with no footer over it.
-  <div className={`relative flex-1 flex flex-col justify-center items-center px-6 pt-[var(--band-top)] pb-10 ${settled ? 'is-settled' : ''}`}>
+  <div className={`relative flex-1 flex flex-col items-center px-6 pt-[var(--band-top)] pb-10 [--band-bottom:2.5rem] ${settled ? 'is-settled' : ''}`}>
+    <SceneSlot part="sky" />
     <div className="w-full max-w-md text-center">
       {/* End on the number again: the total rolls in, then the line under it. */}
       <h2 className="rise">
         <span className={`block font-semibold ${big} leading-[0.95] tracking-[-0.045em]`}><Odometer value={a.total} delay={200} settled={settled} /></span>
         <span className="block text-section mt-3 short:mt-2 text-balance">{a.total === 1 ? 'message' : 'messages'}. That’s your {yearLabel}.</span>
       </h2>
-      <p className="mt-2 text-label opacity-75 rise-d" style={at(70)}>
+      <p className="mt-2 text-label opacity-75 text-balance rise-d" style={at(70)}>
         {onYears ? `This chat covers ${a.yearOptions.length} years. ` : ''}Share it, count a word, or see everyone side by side.
       </p>
       <div className="mt-6 short:mt-5 tiny:mt-4 space-y-2.5 tiny:space-y-2">
@@ -69,6 +71,7 @@ const EndScreen: React.FC<Props> = ({ a, yearLabel, seen, onShare, onHunt, onCom
         <a className="link py-2" href="https://github.com/DhananjayBhosale/ChatWrapped" target="_blank" rel="noopener noreferrer">Open source</a>
       </div>
     </div>
+    <SceneSlot part="land" />
   </div>
   );
 };

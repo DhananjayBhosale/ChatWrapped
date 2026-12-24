@@ -19,7 +19,6 @@
 @keyframes hpRoll { from { transform: translateY(0); } to { transform: translateY(-83.3333%); } }
 @keyframes hpFromLeft { from { transform: translateX(-104%); } to { transform: none; } }
 @keyframes hpFromRight { from { transform: translateX(104%); } to { transform: none; } }
-@keyframes hpSpoke { from { opacity: 0; transform: scale(0.45); } to { opacity: 1; transform: none; } }
 
 .hp-in { animation: hpIn 0.45s var(--ease-out) both; }
 .hp-out { animation: hpOut 0.45s var(--ease-out) both; }
@@ -40,7 +39,6 @@
 .hp-from-left { animation: hpFromLeft 0.8s var(--ease-out) 0.3s both; }
 .hp-from-right { animation: hpFromRight 0.8s var(--ease-out) 0.3s both; }
 .hp-grow { animation: hpFill 0.8s var(--ease-out) 0.4s both; }
-.hp-spoke { transform-origin: 50px 50px; animation: hpSpoke 0.5s var(--ease-out) both; }
 
 /* ── Live request counter ──────────────────────────────────────────────────── */
 @keyframes lpPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }

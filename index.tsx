@@ -4,6 +4,7 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import './index.css';
 import './styles/story.css';
+import './styles/scene.css';
 import './styles/story-chrome.css';
 import './styles/landing.css';
 import './styles/ui.css';

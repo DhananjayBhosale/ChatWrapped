@@ -1,19 +1,25 @@
 import React from 'react';
 import type { Analysis, MediaKind } from '../../types';
-import type { CardSpec } from '../../utils/card';
+import { glue, type CardSpec } from '../../utils/card';
 import { formatDuration } from '../../utils/analyze';
 import { LINKS } from '../../utils/links';
+import { CAL_COLORS } from '../../utils/calendar';
+import { isNight } from '../../utils/dial';
+import type { SceneName } from '../../utils/scenes';
 import { ACCENT, Big, Body, HERO, HERO_MD, HERO_SM, INK, Kicker, Note, PAPER, ROW, SLIDE_INK, Sub, heroFor, landed, pastelFor, step } from './bits';
 import { extraSlides } from './extraSlides';
-import { Burst, CAL_LEVELS, Calendar, Clock, Odometer, Rise, fmt, fmtDate, fmtDateY, fmtHour, plural } from './parts';
+import { Burst, Calendar, Clock, Odometer, Rise, fmt, fmtDate, fmtDateY, fmtHour, fmtTime, nb, plural, plural1 } from './parts';
+import { SceneContext } from './Scene';
 
 export interface Slide {
   id: string;
   bg: string;
   ink: string;
   accent: string;
-  /** Two other pastels, for the shapes behind the text. */
+  /** Two other pastels, for the scene around the text. */
   shapes?: [string, string];
+  /** The little picture above and below the text (utils/scenes.ts), about what the slide says. */
+  scene?: SceneName;
   /** How long it stays before moving on by itself (ms). */
   duration: number;
   /** Has buttons or a list to read: does not move on by itself. */
@@ -36,8 +42,12 @@ export interface SlideCtx {
   end: React.ReactNode;
 }
 
-/** Keeps "1 d 17 h" and "50% · 50%" together on one line. */
-const nb = (s: string) => s.replace(/ /g, '\u00a0');
+/** Each slide's scene. A slide that picks its own (night or day, weekend or weekday) sets `scene` itself. */
+const SCENE: Record<string, SceneName> = {
+  intro: 'gift', first: 'sunrise', total: 'bubbles', volume: 'pair', leaders: 'podium', biggest: 'party', streak: 'flames', calendar: 'meadow',
+  weekday: 'flags', silence: 'desert', ghost: 'ghost', speed: 'rocket', greet: 'chai', emojis: 'hearts', laughs: 'laugh', words: 'quotes',
+  phrase: 'vinyl', media: 'camera', rapid: 'storm', essay: 'essay', awards: 'awards', midnight: 'night', followup: 'plane', type: 'shine', summary: 'pals', end: 'finale',
+};
 
 const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 const DAYS_HI = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -85,8 +95,8 @@ const Split: React.FC<{ left: { name: string; messages: number; pct: number }; r
         <span className="s-tug-line absolute inset-0"><span className="block h-full w-[2px] -ml-px" style={{ background: 'var(--s-bg)' }} /></span>
       </div>
       <Rise delay={240} className="flex justify-between gap-4 mt-3">
-        <div className="min-w-0"><p className="font-semibold text-lg truncate">{left.name}</p><p className="text-sm opacity-[0.75] tnum">{fmt(left.messages)} messages</p></div>
-        <div className="min-w-0 text-right"><p className="font-semibold text-lg truncate">{right.name}</p><p className="text-sm opacity-[0.75] tnum">{fmt(right.messages)} messages</p></div>
+        <div className="min-w-0"><p className="font-semibold text-lg truncate">{left.name}</p><p className="text-sm opacity-[0.75] tnum">{plural1(left.messages, 'message')}</p></div>
+        <div className="min-w-0 text-right"><p className="font-semibold text-lg truncate">{right.name}</p><p className="text-sm opacity-[0.75] tnum">{plural1(right.messages, 'message')}</p></div>
       </Rise>
     </div>
   );
@@ -127,11 +137,12 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // Each slide takes the next pastel, with ink text, and so does its share image.
   const add = (s: Omit<Slide, 'duration'> & { duration?: number }) => {
     const { bg, shapes } = pastelFor(slides.length);
-    const card = s.card;
+    const card = s.card, scene = s.scene ?? SCENE[s.id];
+    const look = scene ? { name: scene, bg, shapes } : null;
     slides.push({
-      duration: 7000, ...s, bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes,
-      card: card && ((nm, hidden) => ({ ...card(nm, hidden), bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes })),
-      render: () => <div className="contents" style={{ ['--s-bg' as string]: bg }}>{s.render()}</div>,
+      duration: 7000, ...s, bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes, scene,
+      card: card && ((nm, hidden) => ({ ...card(nm, hidden), bg, ink: SLIDE_INK, accent: SLIDE_INK, shapes, scene })),
+      render: () => <SceneContext.Provider value={look}><div className="contents" style={{ ['--s-bg' as string]: bg }}>{s.render()}</div></SceneContext.Provider>,
     });
   };
 
@@ -154,7 +165,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // ---- First message
   if (a.firstMessage && a.year !== null) {
     const f = a.firstMessage;
-    const when = `${fmtDateY(f.date)}, ${f.date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`;
+    // One piece that never breaks: the name takes its own line, the date and the time stand together under it.
+    const when = nb(`${fmtDateY(f.date)}, ${fmtTime(f.date)}`);
+    const by = <Sub delay={980}><b className="block font-semibold break-words">{f.sender}</b><span className="whitespace-nowrap">{when}</span></Sub>;
     // A very short first message ("ok") is the joke: it gets the headline size.
     const short = [...f.content.trim()].length <= 12;
     const firstLen = [...f.content.trim()].length;
@@ -164,13 +177,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => short ? (
         <Body>
           <Kicker>The first thing said in {yearLabel}</Kicker>
-          <div className="grid justify-items-start mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
+          <div className="grid justify-items-center mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
             <span className="s-bubble s-typing [grid-area:1/1] self-start !px-4 !py-3" aria-hidden="true"><span><i /><i /><i /></span></span>
             <div className="s-bubble s-land [grid-area:1/1] !px-6 !py-5 !rounded-[28px_28px_28px_6px]">
               <p className={`font-semibold ${firstSize} leading-[0.95] tracking-[-0.045em] [overflow-wrap:anywhere]`}>{f.content.trim()}</p>
             </div>
           </div>
-          <Sub delay={980}>{f.sender}, {when}</Sub>
+          {by}
           <Note delay={1300} typing>Yahi se shuru hua.</Note>
         </Body>
       ) : (
@@ -178,13 +191,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Kicker>The first thing said in {yearLabel}</Kicker>
           {/* Someone is typing… then the first message lands where the dots were.
               The bubble is as wide as its text, so a long link must be allowed to break (overflow-wrap: anywhere). */}
-          <div className="grid justify-items-start mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
+          <div className="grid justify-items-center mt-4 mb-4" style={{ ['--d' as string]: '200ms' }}>
             <span className="s-bubble s-typing [grid-area:1/1] self-start !px-4 !py-3" aria-hidden="true"><span><i /><i /><i /></span></span>
             <div className="s-bubble s-land [grid-area:1/1] !px-5 !py-4 !rounded-[20px_20px_20px_4px]">
               <p className="font-semibold text-[clamp(1.375rem,min(6.6cqw,3.9svh),2rem)] leading-[1.14] tracking-[-0.025em] [overflow-wrap:anywhere] line-clamp-6">“{f.content.length > 160 ? f.content.slice(0, 157) + '…' : f.content}”</p>
             </div>
           </div>
-          <Sub delay={980}>{f.sender}, {when}</Sub>
+          {by}
         </Body>
       ),
       card: nm => ({ ...PAPER, title, kicker: `The first thing said in ${yearLabel}`, big: short ? f.content.trim() : `“${f.content.length > 70 ? f.content.slice(0, 67) + '…' : f.content}”`, sub: [nm(f.sender), when] }),
@@ -201,9 +214,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       <Body>
         <Kicker>{we} sent</Kicker>
         <Big accent size={heroFor(fmt(a.total))}><Odometer value={a.total} /></Big>
-        <Sub>messages{a.year !== null ? ` in ${a.year}` : ''}. That’s about {fmt(Math.max(1, daily))} a day.</Sub>
+        <Sub>messages{a.year !== null ? ` in ${a.year}` : ''}. That’s about {nb(`${fmt(Math.max(1, daily))} a day`)}.</Sub>
         {a.vsLastYear !== null && (
-          <Rise as="p" delay={240} className="mt-2 text-[0.9375rem] font-medium tnum">
+          <Rise as="p" delay={240} className="mt-2 text-center text-[0.9375rem] font-medium tnum">
             <span className="opacity-[0.75]">{a.vsLastYear >= 0 ? 'Up' : 'Down'} {Math.abs(Math.round(a.vsLastYear))}% on {a.vsSameDays ? 'the same days of ' : ''}{(a.year ?? 0) - 1}</span>
           </Rise>
         )}
@@ -239,11 +252,11 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Kicker>Top talkers</Kicker>
           <div className="mt-5 short:mt-3">
             {top.map((u, i) => <Leader key={u.name} name={`${i + 1}. ${u.name}`} value={fmt(u.messages)} pct={(u.messages / max) * 100} lead={i === 0} delay={120 + i * 90} />)}
-            {others > 0 && <Rise as="p" delay={620} className="s-rule-t pt-3 text-[0.9375rem] tnum"><span className="opacity-[0.75]">{a.users.length - 5} others sent {fmt(others)} messages</span></Rise>}
+            {others > 0 && <Rise as="p" delay={620} className="s-rule-t pt-3 text-[0.9375rem] tnum"><span className="opacity-[0.75]">{a.users.length - 5} others sent {plural1(others, 'message')}</span></Rise>}
           </div>
         </Body>
       ),
-      card: nm => ({ ...PAPER, title, kicker: 'Top talkers', big: nm(top[0].name), sub: [`${fmt(top[0].messages)} messages`], rows: top.slice(1, 5).map((u, i) => [`${i + 2}. ${nm(u.name)}`, fmt(u.messages)]) }),
+      card: nm => ({ ...PAPER, title, kicker: 'Top talkers', big: nm(top[0].name), sub: [plural1(top[0].messages, 'message')], rows: top.slice(1, 5).map((u, i) => [`${i + 2}. ${nm(u.name)}`, fmt(u.messages)]) }),
     });
   }
 
@@ -258,7 +271,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>Your biggest day</Kicker>
           <Big accent pop size={HERO_MD}>{nb(fmtDate(b.date))}</Big>
-          <Sub>{fmt(b.n)} messages{b.times >= 1.5 ? `, ${Math.round(b.times)}× a normal day` : ''}.</Sub>
+          <Sub>{plural1(b.n, 'message')}{b.times >= 1.5 ? `, ${nb(`${Math.round(b.times)}× a normal day`)}` : ''}.</Sub>
           {about ? (
             // A phone at 200% zoom has room for two short lines here: smaller words, and the third is left out.
             <div className="mt-6 short:mt-4 w300:mt-2 text-center">
@@ -271,7 +284,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         </Body>
       ),
       // With names hidden the words stay off the picture too: a word can say as much as a name.
-      card: (_nm, hidden) => ({ ...PAPER, title, kicker: 'Our biggest day', big: fmtDate(b.date), sub: [`${fmt(b.n)} messages`, b.times >= 1.5 ? `${Math.round(b.times)}× a normal day` : '', about && !hidden ? `Said far more that day: ${about.join(', ')}` : ''].filter(Boolean) }),
+      card: (_nm, hidden) => ({ ...PAPER, title, kicker: 'Our biggest day', big: fmtDate(b.date), sub: [plural(b.n, 'message'), b.times >= 1.5 ? `${Math.round(b.times)}× a normal day` : '', about && !hidden ? `Said far more that day: ${about.join(', ')}` : ''].filter(Boolean) }),
     });
   }
 
@@ -284,11 +297,11 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>Longest streak</Kicker>
           <Big accent><Odometer value={s.days} /></Big>
-          <Sub>days in a row{s.start && s.end ? `, ${fmtDate(s.start)} – ${fmtDate(s.end)}` : ''}.</Sub>
+          <Sub>days in a row{s.start && s.end ? `, ${nb(`${fmtDate(s.start)} – ${fmtDate(s.end)}`)}` : ''}.</Sub>
           <Note delay={650}>{pick(s.days, [[7, 'Accha start tha.'], [30, 'Ek bhi din chhutti nahi.']], 'Mahine bhar se zyada, roz.')}</Note>
         </Body>
       ),
-      card: () => ({ ...PAPER, title, kicker: 'Longest streak', big: `${s.days} days`, sub: ['in a row, not a day missed'] }),
+      card: () => ({ ...PAPER, title, kicker: 'Longest streak', big: nb(`${s.days} days`), sub: ['in a row, not a day missed'] }),
     });
   }
 
@@ -305,15 +318,17 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Kicker>{a.year !== null ? `Your ${a.year}, day by day` : 'Your last 12 months, day by day'}</Kicker>
           {/* On a laptop the slide is wide but not tall: 4 months a row, and never wider than the height allows,
               so the year, the line under it and the key stay clear of the buttons at the bottom. */}
-          <div className="mt-4 short:mt-3 md:mx-auto md:w-full md:max-w-[max(240px,calc((100svh-440px)*1.25))]"><Calendar start={a.calendar.start} counts={counts} accent={ACCENT} /></div>
-          <div className="mt-4 short:mt-3"><Sub delay={700}>You talked on <b className="font-semibold tnum">{talked}</b> of {counts.length} days.</Sub></div>
-          <Rise delay={780} className="s-rule-t flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-3 pt-3 text-sm">
-            <span className="inline-flex items-center gap-2 tnum"><span className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: ACCENT }} aria-hidden="true" />Busiest: {fmtDate(peakDay)}, {fmt(counts[peakI])}</span>
-            <span className="inline-flex items-center gap-1.5 opacity-[0.75]">Quiet {CAL_LEVELS.map(o => <span key={o} className="w-2.5 h-2.5 rounded-[1.5px]" style={{ background: 'currentColor', opacity: o }} aria-hidden="true" />)} Busy</span>
-          </Rise>
+          <div className="mt-3 short:mt-2 rounded-[20px] bg-paper p-3.5 short:p-2.5 md:mx-auto md:w-full md:max-w-[max(264px,calc((100svh-470px)*1.25))]">
+            <Calendar start={a.calendar.start} counts={counts} />
+            <Rise delay={700} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mt-3 short:mt-2 pt-2.5 short:pt-2 border-t border-line text-[0.8125rem] leading-tight">
+              <span className="inline-flex items-center gap-2 tnum"><span className="w-4 h-4 shrink-0 rounded-[5px] border-[2.5px] border-ink p-[2px]" aria-hidden="true"><span className="block h-full rounded-[1.5px]" style={{ background: CAL_COLORS[4] }} /></span>Busiest: {fmtDate(peakDay)}, {fmt(counts[peakI])}</span>
+              <span className="inline-flex items-center gap-1">Quiet<span className="inline-flex gap-[3px] mx-0.5" aria-hidden="true">{CAL_COLORS.map(c => <span key={c} className="w-2.5 h-2.5 rounded-[2px]" style={{ background: c }} />)}</span>Busy</span>
+            </Rise>
+          </div>
+          <div className="mt-3 short:mt-2"><Sub delay={780}>You talked on <b className="font-semibold tnum">{talked}</b> of {nb(`${counts.length} days`)}.</Sub></div>
         </Body>
       ),
-      card: () => ({ ...INK, title, kicker: 'We talked on', big: `${talked} days`, sub: [`out of ${counts.length}`] }),
+      card: () => ({ ...INK, title, kicker: 'We talked on', big: nb(`${talked} days`), sub: [`out of ${counts.length}`], figure: { kind: 'calendar', start: a.calendar.start, counts } }),
     });
   }
 
@@ -321,17 +336,16 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   const h = a.peakHour;
   const night = h >= 22 || h < 4;
   add({
-    // The clock draws in currentColor, so its spokes and labels follow the slide's text colour.
-    id: 'clock', ...(night ? INK : PAPER), haptic: 1000,
+    id: 'clock', ...PAPER, haptic: 1000, scene: isNight(h) ? 'night' : 'day',
     render: () => (
       <Body>
         <Kicker>You talk the most at</Kicker>
-        <Big size={HERO_MD} className="!mb-1">{nb(fmtHour(h))}</Big>
-        <Rise delay={140} className="-ml-3"><Clock hourly={a.hourly} peak={h} ink="currentColor" accent={ACCENT} /></Rise>
-        <Note delay={900}>{night ? 'Raat mein sabse zyada baatein.' : h < 12 ? 'Subah subah shuru.' : h < 17 ? 'Lunch break = chat break.' : 'Shaam ki chai, chat ke saath.'}</Note>
+        {/* The hour is the middle of the dial. The dial uses the side margins too, so its labels do not cost it any size. */}
+        <Rise delay={80} className="-mx-3 mt-3 short:mt-2"><Clock hourly={a.hourly} peak={h} /></Rise>
+        <div className="-mt-1"><Note delay={900}>{night ? 'Raat mein sabse zyada baatein.' : h < 12 ? 'Subah subah shuru.' : h < 17 ? 'Lunch break = chat break.' : 'Shaam ki chai, chat ke saath.'}</Note></div>
       </Body>
     ),
-    card: () => ({ ...(night ? INK : PAPER), title, kicker: 'We talk the most at', big: fmtHour(h), sub: ['our busiest hour'] }),
+    card: () => ({ ...PAPER, title, kicker: 'We talk the most at', big: fmtHour(h), sub: ['our busiest hour'], figure: { kind: 'clock', hourly: a.hourly, peak: h } }),
   });
 
   // ---- Weekday
@@ -343,20 +357,20 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       <Body>
         <Kicker>Busiest day of the week</Kicker>
         <Big pop size="text-[clamp(2rem,min(13cqw,8svh),4.75rem)]">{DAYS[bd]}</Big>
-        <div className="flex h-[clamp(5.5rem,17svh,9rem)] mt-2" aria-hidden="true">
+        <div className="flex gap-2 md:gap-3 h-[clamp(6rem,20svh,11rem)] mt-2" aria-hidden="true">
           {a.weekday.map((n, i) => (
-            <div key={i} className="flex-1 flex flex-col h-full">
+            <div key={i} className="flex-1 flex flex-col h-full text-center">
               <div className="flex-1 min-h-0 flex items-end">
-                <div className="s-grow w-2.5 rounded-[2px]" style={{ height: `${Math.max(3, (n / maxDay) * 100)}%`, background: i === bd ? ACCENT : 'currentColor', opacity: i === bd ? 1 : 0.3, animationDelay: `${160 + i * 70}ms` }} />
+                <div className="s-grow w-full rounded-t-[10px] rounded-b-[3px]" style={{ height: `${Math.max(4, (n / maxDay) * 100)}%`, background: i === bd ? ACCENT : 'currentColor', opacity: i === bd ? 1 : 0.24, animationDelay: `${160 + i * 70}ms` }} />
               </div>
-              <span className="mt-2 w-2.5 text-center text-sm font-medium opacity-[0.75]">{'SMTWTFS'[i]}</span>
+              <span className={`mt-1.5 text-sm ${i === bd ? 'font-semibold' : 'font-medium opacity-[0.75]'}`}>{'SMTWTFS'[i]}</span>
             </div>
           ))}
         </div>
         <Note delay={750}>{bd === 0 || bd === 6 ? 'Weekend = full baatein.' : `${DAYS_HI[bd]} ko kya hi ho jaata hai.`}</Note>
       </Body>
     ),
-    card: () => ({ ...PAPER, title, kicker: 'Our busiest day', big: DAYS[bd], sub: [`${fmt(maxDay)} messages on ${DAYS[bd]}`] }),
+    card: () => ({ ...PAPER, title, kicker: 'Our busiest day', big: DAYS[bd], sub: [`${plural1(maxDay, 'message')} on ${DAYS[bd]}`] }),
   });
 
   // ---- Silence
@@ -370,10 +384,10 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>Longest silence</Kicker>
           <Big size={HERO_MD}>{nb(formatDuration(s.hours * 3600))}</Big>
-          <Sub>{s.start && s.end ? `${fmtDate(s.start)} – ${fmtDate(s.end)}. ` : ''}Then <b className="font-semibold">{s.breaker}</b> broke it.</Sub>
+          <Sub>{s.start && s.end ? `${nb(`${fmtDate(s.start)} – ${fmtDate(s.end)}.`)} ` : ''}Then <b className="font-semibold">{s.breaker}</b> broke it.</Sub>
           <div className="mt-6 short:mt-4">
             <Rise delay={240}><ListTitle>Who restarts the chat most</ListTitle></Rise>
-            {starters.map((u, i) => <p key={u.name} style={step(i)} className={`rise ${ROW} tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate">{u.name}</span><span className="font-semibold tnum shrink-0">{plural(u.starts, 'time')}</span></p>)}
+            {starters.map((u, i) => <p key={u.name} style={step(i)} className={`rise ${ROW} tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate">{u.name}</span><span className="font-semibold tnum shrink-0">{plural1(u.starts, 'time')}</span></p>)}
           </div>
           <Note delay={700}>{days >= 30 ? 'Itna lamba break?' : days >= 7 ? 'Ek hafte ki chuppi.' : 'Thoda sa break.'}</Note>
         </Body>
@@ -392,13 +406,13 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <div className="s-float-up">
           <Kicker>Replies after a day</Kicker>
           <Big accent size={HERO_MD}><span className="s-fade-once inline-block max-w-full">{g.name}</span></Big>
-          <Sub>took a day or more <Ticks /> to reply to {g.other}, <b className="font-semibold">{plural(g.count, 'time')}</b>.</Sub>
+          <Sub>took a day or more <Ticks /> to reply to {g.other}, <b className="font-semibold">{plural1(g.count, 'time')}</b>.</Sub>
           <Sub delay={240}>Longest gap: {nb(formatDuration(g.longestWaitHours * 3600))}.</Sub>
           <Note delay={550} typing>Sab busy rehte hai.</Note>
           </div>
         </Body>
       ),
-      card: nm => ({ ...INK, title, kicker: 'Replies after a day', big: nm(g.name), sub: [`took a day or more to reply to ${nm(g.other)}`, plural(g.count, 'time')] }),
+      card: nm => ({ ...INK, title, kicker: 'Replies after a day', big: nm(g.name), sub: [`took a day or more to reply to ${nm(g.other)}`, plural1(g.count, 'time')] }),
     });
   }
 
@@ -412,9 +426,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
         <Body>
           <Kicker>Usually replies in</Kicker>
           {[f, s].map((u, i) => (
-            <Rise key={u.name} delay={100 + i * 160} className={`mt-5 short:mt-3 ${i ? 's-rule-t pt-5 short:pt-3' : ''}`}>
+            <Rise key={u.name} delay={100 + i * 160} className={`mt-5 short:mt-3 text-center ${i ? 's-rule-t pt-5 short:pt-3' : ''}`}>
               <p className="font-medium truncate">{u.name}</p>
-              <p className={`font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-1`} style={i === 0 ? { color: ACCENT } : undefined}>{nb(formatDuration(u.replyMedianSec!))}</p>
+              <p className={`font-semibold ${i === 0 ? HERO_MD : HERO_SM} leading-[0.95] tracking-[-0.045em] mt-1 ${i ? 'opacity-[0.75]' : ''}`}>{nb(formatDuration(u.replyMedianSec!))}</p>
             </Rise>
           ))}
           <Note delay={550}>{formatDuration(f.replyMedianSec!) === formatDuration(s.replyMedianSec!) ? 'Dono hi fast ho.' : `${f.name} toh flash hai.`}</Note>
@@ -468,7 +482,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
             ))}
           </div>
           {favourites.length > 0 && (
-            <div className="mt-5 short:mt-3">
+            <div className="mt-4 short:mt-3">
               <Rise delay={500}><ListTitle>Favourites</ListTitle></Rise>
               {favourites.map((u, i) => (
                 <p key={u.name} style={step(i, 580)} className={`rise ${ROW} !items-center tiny:[&:nth-of-type(n+4)]:hidden`}><span className="truncate">{u.name}</span><span className="text-2xl leading-none shrink-0">{u.emojis[0].key}</span></p>
@@ -493,7 +507,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Big accent size={heroFor(fmt(a.laughs.total))}><Odometer value={a.laughs.total} /></Big>
           <Sub>times, counting every haha, lol and laughing emoji. {lu.name} laughs the most.</Sub>
           {a.laughs.longest.length >= 8 && (
-            <Rise delay={240} className="mt-6 short:mt-4">
+            <Rise delay={240} className="mt-6 short:mt-4 text-center">
               <ListTitle>Longest laugh, by {a.laughs.longestBy}</ListTitle>
               <p className="font-semibold text-2xl short:text-xl tracking-[-0.02em] break-all leading-tight">“{a.laughs.longest.slice(0, 40)}”</p>
             </Rise>
@@ -501,7 +515,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <Note delay={650}>Hasi ruk nahi rahi.</Note>
         </Body>
       ),
-      card: nm => ({ ...PAPER, title, kicker: 'We laughed', big: `${fmt(a.laughs.total)} times`, sub: [`${nm(lu.name)} laughs the most`] }),
+      card: nm => ({ ...PAPER, title, kicker: 'We laughed', big: plural1(a.laughs.total, 'time'), sub: [`${nm(lu.name)} laughs the most`] }),
     });
   }
 
@@ -538,12 +552,12 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
       render: () => (
         <Body>
           <Kicker>On repeat</Kicker>
-          <div className={`s-land-soft font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words [text-wrap:balance]`} style={{ color: ACCENT }}>“{p.phrase}”</div>
-          <Sub delay={560}><b className="font-semibold tnum">{fmt(p.n)}</b> times, mostly by {p.by}.</Sub>
+          <div className={`s-land-soft font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 text-center break-words [text-wrap:balance]`} style={{ color: ACCENT }}>“{p.phrase}”</div>
+          <Sub delay={560}><b className="font-semibold tnum">{plural1(p.n, 'time')}</b>, mostly by {p.by}.</Sub>
           <Note delay={850} typing>Yeh toh tumhara takiya kalaam hai.</Note>
         </Body>
       ),
-      card: nm => ({ ...INK, title, kicker: 'On repeat', big: `“${p.phrase}”`, sub: [`${fmt(p.n)} times, mostly ${nm(p.by)}`] }),
+      card: nm => ({ ...INK, title, kicker: 'On repeat', big: `“${p.phrase}”`, sub: [`${plural1(p.n, 'time')}, mostly ${nm(p.by)}`] }),
     });
   }
 
@@ -589,11 +603,11 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
             <BubbleBurst n={r.n} />
             <Big accent delay={700}><Odometer value={r.n} delay={800} /></Big>
           </div>
-          <Sub delay={850}>messages in a single minute, on {fmtDateY(r.date!)} at {r.date!.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.</Sub>
+          <Sub delay={850}>messages in a single minute, on {fmtDateY(r.date!)} at {fmtTime(r.date!)}.</Sub>
           <Note delay={1000} typing>Ungliyaan garam.</Note>
         </Body>
       ),
-      card: () => ({ ...PAPER, title, kicker: 'Rapid fire', big: `${r.n} in 1 min`, sub: [`on ${fmtDateY(r.date!)}`] }),
+      card: () => ({ ...PAPER, title, kicker: 'Rapid fire', big: `${r.n} in ${nb('1 min')}`, sub: [`on ${fmtDateY(r.date!)}`] }),
     });
   }
 
@@ -613,7 +627,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
               </div>
             </div>
           </Rise>
-          <Sub><b className="font-semibold tnum">{fmt(l.words)}</b> words, by {l.sender}.</Sub>
+          <Sub><b className="font-semibold tnum">{plural1(l.words, 'word')}</b>, by {l.sender}.</Sub>
           <Note delay={550}>Yeh message nahi, essay hai.</Note>
         </Body>
       ),
@@ -633,9 +647,9 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           <ul className="mt-4 short:mt-3">
             {a.awards.map((w, i) => (
               <li key={w.title} className={`rise s-rule-t py-2.5 short:py-1.5 ${hideAt(i)}`} style={{ animationDelay: `${100 + Math.min(i, 5) * 90}ms` }}>
-                <span className="block text-sm font-medium opacity-[0.75]">{w.title}</span>
+                <span className="block text-sm font-medium opacity-[0.75]">{glue(w.title)}</span>
                 <span className="block font-semibold text-xl short:text-lg tracking-[-0.02em] leading-tight truncate">{w.name}</span>
-                <span className="block text-sm opacity-[0.75] leading-snug">{w.detail}</span>
+                <span className="block text-sm opacity-[0.75] leading-snug">{glue(w.detail)}</span>
               </li>
             ))}
             {a.awards.length > 5 && <li className="short:hidden s-rule-t pt-2.5 text-sm opacity-[0.75]">{more(5)}</li>}
@@ -643,7 +657,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
           </ul>
         </Body>
       ),
-      card: nm => ({ ...PAPER, title, kicker: 'This group’s', big: 'Awards', rows: a.awards.slice(0, 6).map(w => [w.title, w.name.split(' & ').map(nm).join(' & ')]) }),
+      card: nm => ({ ...PAPER, title, kicker: 'This group’s', big: 'Awards', rows: a.awards.slice(0, 6).map(w => [glue(w.title), w.name.split(' & ').map(nm).join(' & ')]) }),
     });
   }
 
@@ -658,11 +672,11 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
     render: () => (
       <Body>
         <Kicker>What stands out</Kicker>
-        <div className={`s-settle font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 break-words [text-wrap:balance]`} style={{ color: ACCENT }}>{p.title}</div>
-        <Sub delay={560}>{p.line}</Sub>
+        <div className={`s-settle font-semibold ${HERO_SM} leading-[0.95] tracking-[-0.045em] mt-3 mb-4 short:mt-2 short:mb-3 text-center break-words [text-wrap:balance]`} style={{ color: ACCENT }}>{p.title}</div>
+        <Sub delay={560}>{glue(p.line)}</Sub>
         {p.traits.length > 0 && (
-          <ul className="flex flex-wrap gap-x-2 gap-y-2 mt-5 short:mt-3">
-            {p.traits.map((t, i) => <li key={t} className="rise s-line rounded-full px-3 py-1 text-[0.9375rem] leading-snug max-w-full break-words" style={{ animationDelay: `${700 + Math.min(i, 5) * 80}ms` }}>{t}</li>)}
+          <ul className="flex flex-wrap justify-center gap-x-2 gap-y-2 mt-5 short:mt-3">
+            {p.traits.map((t, i) => <li key={t} className="rise s-line rounded-full px-3 py-1 text-[0.9375rem] leading-snug max-w-full break-words" style={{ animationDelay: `${700 + Math.min(i, 5) * 80}ms` }}>{glue(t)}</li>)}
           </ul>
         )}
       </Body>
@@ -673,7 +687,7 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   // ---- Summary
   const summaryRows = (nm: (n: string) => string): [string, string][] => [
     ['Messages', fmt(a.total)],
-    ...(a.streak.days >= 2 ? [['Longest streak', `${a.streak.days} days`] as [string, string]] : []),
+    ...(a.streak.days >= 2 ? [['Longest streak', plural1(a.streak.days, 'day')] as [string, string]] : []),
     ['Busiest hour', fmtHour(a.peakHour)],
     ...(a.topEmojis[0] ? [['Top emoji', a.topEmojis[0].key] as [string, string]] : []),
     ['Top chatter', nm(u1?.name ?? '-')],
@@ -683,18 +697,18 @@ export const buildSlides = (ctx: SlideCtx): Slide[] => {
   add({
     id: 'summary', ...INK, interactive: true, haptic: 300,
     render: () => (
-      <Body className="!justify-start short:!pt-[4.75rem] short:w260:!pt-[var(--band-top)]">
+      <Body top className="short:!pt-[4.75rem] short:w260:!pt-[var(--band-top)]">
         <Burst emoji={a.topEmojis[0]?.key} accent={ACCENT} />
         <div className="s-stamp">
         <p className="text-[clamp(0.9375rem,min(4.2cqw,2.6svh),1.0625rem)] font-medium leading-snug"><span className="opacity-[0.75]">{title}</span></p>
-        <h2 className="font-semibold text-[1.75rem] short:text-2xl leading-[1.15] tracking-[-0.02em] mt-2 mb-5 short:mb-3 break-words line-clamp-2">{chatName}</h2>
+        <h2 className="font-semibold text-[1.75rem] short:text-2xl leading-[1.15] tracking-[-0.02em] mt-2 mb-5 short:mb-3 tiny:mb-2 break-words line-clamp-2">{chatName}</h2>
         {summaryRows(n => n).map(([k, v], i) => (
-          <div key={k} className={`${ROW} rise`} style={step(i, 380, 80)}>
+          <div key={k} className={`${ROW} rise tiny:!py-1 tiny:leading-tight`} style={step(i, 380, 80)}>
             <span className="opacity-[0.75]">{k}</span>
             <span className="font-semibold text-xl short:text-lg tnum text-right leading-tight max-w-[62%] break-words" style={i === 0 ? { color: ACCENT } : undefined}>{v}</span>
           </div>
         ))}
-        <Rise as="p" delay={960} className="s-rule-t pt-3 text-sm"><span className="opacity-[0.75]">Made on this device. Nothing was uploaded.</span></Rise>
+        <Rise as="p" delay={960} className="s-rule-t pt-3 tiny:pt-2 text-sm"><span className="opacity-[0.75]">Made on this device. Nothing was uploaded.</span></Rise>
         <Rise delay={1040} className="mt-3 tiny:hidden">{ctx.badge}</Rise>
         </div>
       </Body>

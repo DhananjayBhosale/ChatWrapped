@@ -4,7 +4,7 @@ import { SLIDE_INK } from './bits';
 import type { Analysis } from '../../types';
 import type { SearchResult } from '../../utils/search';
 import { buildSlides, type Slide } from './slides';
-import { Ambient, reducedMotion, useRequestCount } from './parts';
+import { reducedMotion, useRequestCount } from './parts';
 import ShareSheet from './ShareSheet';
 import WordHunter from './WordHunter';
 import YearPicker from './YearPicker';
@@ -251,13 +251,9 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const panel = (s: Slide, i: number, cls: string) => (
     // One layer per slide: it carries the surface colour and is the only thing that moves during a change.
     <div key={s.id + i} ref={i === idx ? slideRef : undefined} className={`absolute inset-0 ${cls}`} style={{ background: s.bg, color: s.ink }}>
-      {/* The drifting background stays put behind the text (it does not scroll) and never catches a tap. */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <Ambient ink={s.ink} accent={s.accent} variant={i} quiet={s.interactive} shapes={s.shapes} />
-      </div>
       <section
         // A box that scrolls decides for itself what a finger does: up and down it scrolls, sideways is ours (a swipe).
-        className={`absolute inset-0 overflow-y-auto touch-pan-y ${s.interactive ? '' : 'no-scrollbar'}`}
+        className={`absolute inset-0 overflow-y-auto overflow-x-hidden touch-pan-y ${s.interactive ? '' : 'no-scrollbar'}`}
         style={{ color: s.ink }}
         aria-hidden={i !== idx}
         aria-roledescription="slide"
@@ -279,7 +275,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   return (
     <>
     {/* A phone-width column; on a laptop a wide block in the middle of a quiet page. */}
-    <div className={`story-open fixed inset-0 select-none bg-canvas w260:[--band-top:calc(max(5.75rem,14svh)+2.75rem)] ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
+    <div className={`story-open fixed inset-0 select-none bg-canvas w260:[--band-top:calc(max(5.75rem,14svh)+2.75rem)] w260:[--head:calc(max(10px,env(safe-area-inset-top))+6.35rem)] ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
       <div className="absolute inset-0 mx-auto w-full max-w-[440px] overflow-hidden sm:inset-y-6 sm:rounded-tile md:max-w-[1120px] md:inset-8 lg:inset-y-10" style={{ background: slide.bg, color: slide.ink }}>
         <div ref={stageRef} className="story-stage absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onLostPointerCapture={onCancel} onContextMenu={e => e.preventDefault()}>
           {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
@@ -359,7 +355,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
           </footer>
         )}
 
-        {(held || isStopped) && !overlay && <div className="absolute left-6 tiny:left-5 top-[calc(max(10px,env(safe-area-inset-top))+3.5rem)] w260:top-[calc(max(10px,env(safe-area-inset-top))+6.25rem)] z-20 text-label opacity-[0.65] pointer-events-none">Paused</div>}
+        {(held || isStopped) && !overlay && <div className="absolute left-1/2 -translate-x-1/2 top-[var(--head)] z-20 px-3 py-0.5 rounded-full bg-paper text-ink text-label pointer-events-none">Paused</div>}
       </div>
       <p className="sr-only" aria-live="polite">{`Slide ${idx + 1} of ${slides.length}`}{isStopped ? ', paused' : ''}</p>
     </div>
