@@ -6,16 +6,18 @@
 .story-open { animation: storyOpen 0.25s var(--ease-out) backwards; }
 
 /* Slide-to-slide push with depth, like stories: the new slide comes in from the side;
-   the old one moves away a third, shrinks a little and dims under a plain black layer (no filter). */
-@keyframes inFromRight { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes inFromLeft { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes outToLeft { from { transform: none; } to { transform: translateX(-33%) scale(0.96); } }
-@keyframes outToRight { from { transform: none; } to { transform: translateX(33%) scale(0.96); } }
+   the old one moves away a third, shrinks a little and dims under a plain black layer (no filter).
+   --in-from and --out-from are where the two are when it starts: at the edge and in place, or where a finger left them. */
+@keyframes slideIn { from { transform: var(--in-from); } to { transform: none; } }
+@keyframes outToLeft { from { transform: var(--out-from); } to { transform: translateX(-33%) scale(0.96); } }
+@keyframes outToRight { from { transform: var(--out-from); } to { transform: translateX(33%) scale(0.96); } }
 @keyframes slideDim { from { opacity: 0; } to { opacity: 0.15; } }
 .in-next, .in-prev, .out-next, .out-prev { will-change: transform; }
 /* The edge of the incoming slide is one fixed hairline (not animated). */
-.in-next { animation: inFromRight 0.44s var(--ease-out) both; box-shadow: -1px 0 0 rgba(0, 0, 0, 0.14); }
-.in-prev { animation: inFromLeft 0.44s var(--ease-out) both; box-shadow: 1px 0 0 rgba(0, 0, 0, 0.14); }
+.in-next { animation: slideIn 0.44s var(--ease-out) both; box-shadow: -1px 0 0 rgba(0, 0, 0, 0.14); }
+.in-prev { animation: slideIn 0.44s var(--ease-out) both; box-shadow: 1px 0 0 rgba(0, 0, 0, 0.14); }
+/* While a finger pulls: the next slide's colour, with the same edge. StoryView.tsx moves it. */
+.story-peek { position: absolute; inset: 0; display: none; will-change: transform; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14); }
 .out-next { animation: outToLeft 0.44s var(--ease-out) both; }
 .out-prev { animation: outToRight 0.44s var(--ease-out) both; }
 .out-next::after, .out-prev::after { content: ''; position: absolute; inset: 0; z-index: 1; background: #000; pointer-events: none; animation: slideDim 0.44s var(--ease-out) both; }
@@ -52,6 +54,11 @@
 /* Icon buttons press in. */
 .icon-press { transition: transform 0.1s var(--ease-out), opacity 0.15s ease-out; }
 .icon-press:active { transform: scale(0.92); }
+
+/* Pause and play: one icon gives way to the other in the same place. */
+.icon-swap { display: grid; }
+.icon-swap > * { grid-area: 1 / 1; transition: opacity var(--t-quick) ease-out, transform var(--t-quick) var(--ease-out); }
+.icon-swap > .is-off { opacity: 0; transform: scale(0.6); }
 
 /* Year picker: rows arrive one after another, then the mark on the chosen year lands. */
 @keyframes rowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

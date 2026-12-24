@@ -9,6 +9,7 @@ import ShareSheet from './ShareSheet';
 import WordHunter from './WordHunter';
 import YearPicker from './YearPicker';
 import EndScreen from './EndScreen';
+import { EASE_OUT, T, closeInto } from '../motion';
 
 interface Props {
   a: Analysis;
@@ -33,6 +34,8 @@ const LEAVE_MS = 460;
 const WIPE_MS = 300;
 /** By this point the wipe has passed over the header, so the header takes the next slide's text colour. */
 const WIPE_HEADER_MS = 130;
+/** A finger that moves DRAG_PX sideways takes the slide with it. Let go beyond SWIPE_PX, or within FLICK_MS, and the slide changes. */
+const DRAG_PX = 16, SWIPE_PX = 50, FLICK_MS = 250;
 
 /** Proof that nothing is being sent: the number of network requests since the chat was opened. */
 const NetBadge: React.FC<{ since: number }> = ({ since }) => {
@@ -52,6 +55,7 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const [wipe, setWipe] = useState<{ to: number; color: string; covered: boolean } | null>(null);
   const [flash, setFlash] = useState<{ side: 'left' | 'right'; n: number } | null>(null);
   const [held, setHeld] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   const [scrolled, setScrolled] = useState(false);
@@ -60,21 +64,27 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const [years, setYears] = useState(false);
   const reduced = useMemo(reducedMotion, []);
   const stageRef = useRef<HTMLDivElement>(null);
+  /** The slide on screen, and the plain block in the next slide's colour that a finger pulls in over it. */
+  const slideRef = useRef<HTMLDivElement>(null);
+  const peekRef = useRef<HTMLDivElement>(null);
+  const settling = useRef<Animation[]>([]);
   const leaveTimer = useRef<number>();
   const wipeTimer = useRef<number>();
   const wipeHeaderTimer = useRef<number>();
 
   const slidesRef = useRef<Slide[]>([]);
   const goRef = useRef<(to: number) => void>(() => {});
+  /** Back from Compare: the end screen was just there, so it does not arrive again. Any move through the story ends that. */
+  const endSeen = useRef(!!startAtEnd);
   const end = (
     <EndScreen
-      a={a} yearLabel={yearLabel}
+      a={a} yearLabel={yearLabel} seen={endSeen}
       onShare={() => setShare(slidesRef.current.find(s => s.id === 'summary') || null)}
       onHunt={() => setHunter(true)}
       onCompare={a.yearOptions.length > 1 ? onCompare : undefined}
       onYears={a.yearOptions.length > 1 ? () => setYears(true) : undefined}
       onReplay={() => goRef.current(0)}
-      onMenu={onMenu}
+      onMenu={() => closeInto(onMenu, 'story')}
       onRestart={onRestart}
     />
   );
@@ -92,16 +102,20 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   const isStopped = stopped && auto;
   // Holding, a hidden tab or an open sheet freezes everything. The pause button stops only the clock,
   // and lets the slide finish arriving, so its text never stays half-faded.
-  const paused = held || hidden || overlay;
+  const paused = held || hidden || overlay || dragging;
 
-  const go = useCallback((to: number) => {
+  /** `drag`: the change was pulled in by a finger; the push carries on from where the two slides are. */
+  const go = useCallback((to: number, drag?: { out: string; in: string }) => {
     // While the wipe is running, the change is already on its way.
     if (to < 0 || to >= slides.length || to === idx || wipe) return;
+    endSeen.current = false;
     window.clearTimeout(leaveTimer.current);
+    stageRef.current?.style.setProperty('--out-from', drag?.out ?? 'none');
+    stageRef.current?.style.setProperty('--in-from', drag?.in ?? (to > idx ? 'translateX(100%)' : 'translateX(-100%)'));
     // Moving on plays again (as in story apps): a slide that arrives paused would stay blank.
     setStopped(false);
     // Headline slides arrive with a colour wipe from the corner (going forward only).
-    if (!reduced && to === idx + 1 && slides[to].wipe) {
+    if (!reduced && !drag && to === idx + 1 && slides[to].wipe) {
       setLeaving(null);
       setWipe({ to, color: slides[to].bg, covered: false });
       wipeHeaderTimer.current = window.setTimeout(() => setWipe(w => w && { ...w, covered: true }), WIPE_HEADER_MS);
@@ -153,20 +167,68 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
   }, [idx, slide.haptic, reduced]);
 
   // Tap left/right, swipe, or hold to pause.
-  const press = useRef<{ x: number; y: number; t: number; hold: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; t: number; hold: number; drag?: boolean; dx?: number } | null>(null);
+  /** Puts the slide and the next slide's colour where the finger is: the same picture as the push, by hand. No React render per move. */
+  const follow = (moved: number) => {
+    // From where it starts to follow, so nothing jumps.
+    const dx = Math.sign(moved) * Math.max(0, Math.abs(moved) - DRAG_PX);
+    const el = slideRef.current, peek = peekRef.current, w = stageRef.current?.clientWidth || window.innerWidth;
+    if (!el || !peek) return;
+    const to = dx ? slides[dx < 0 ? idx + 1 : idx - 1] : undefined;
+    peek.style.display = to ? 'block' : 'none';
+    // The first and the last slide give a little and stay.
+    if (!to) { el.style.transform = `translateX(${dx * 0.12}px)`; return; }
+    el.style.transform = `translateX(${dx / 3}px) scale(${1 - 0.04 * Math.min(1, Math.abs(dx) / w)})`;
+    peek.style.background = to.bg;
+    peek.style.transform = `translateX(calc(${dx < 0 ? 100 : -100}% + ${dx}px))`;
+  };
+  /** The finger let go: on to the other slide, or back. */
+  const letGo = (dx: number, change: boolean) => {
+    const el = slideRef.current, peek = peekRef.current;
+    setDragging(false);
+    if (!el || !peek) return;
+    const at = { out: el.style.transform, in: peek.style.transform }, pulled = peek.style.display === 'block';
+    el.style.transform = el.style.willChange = '';
+    if (change && pulled) { peek.style.display = 'none'; go(dx < 0 ? idx + 1 : idx - 1, at); return; }
+    const back = { duration: T.quick, easing: EASE_OUT };
+    settling.current = [el.animate([{ transform: at.out }, { transform: 'none' }], back)];
+    if (!pulled) return;
+    const away = peek.animate([{ transform: at.in }, { transform: `translateX(${dx < 0 ? 100 : -100}%)` }], back);
+    away.onfinish = () => { peek.style.display = 'none'; };
+    settling.current.push(away);
+  };
   const onDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button,a,input,textarea,[data-no-nav]')) return;
+    // One finger at a time. The stage keeps it, so letting go outside (a mouse) also ends the press.
+    if (press.current || (e.target as HTMLElement).closest('button,a,input,textarea,[data-no-nav]')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     const hold = window.setTimeout(() => setHeld(true), 220);
-    press.current = { x: e.clientX, y: e.clientY, t: Date.now(), hold };
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), hold };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p || p.id !== e.pointerId || held) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!p.drag) {
+      if (Math.abs(dx) < DRAG_PX || Math.abs(dx) <= Math.abs(dy)) return;
+      window.clearTimeout(p.hold);
+      // A slide that is still arriving finishes first; letting go still counts as a swipe.
+      if (reduced || wipe || leaving) return;
+      p.drag = true;
+      settling.current.forEach(a => a.cancel());
+      if (slideRef.current) slideRef.current.style.willChange = 'transform';
+      setDragging(true);
+    }
+    follow(p.dx = dx);
   };
   const onUp = (e: React.PointerEvent) => {
     const p = press.current;
+    if (!p || p.id !== e.pointerId) return;
     press.current = null;
-    if (!p) return;
     window.clearTimeout(p.hold);
     if (held) { setHeld(false); return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? idx + 1 : idx - 1); return; }
+    if (p.drag) { follow(dx); letGo(dx, Math.abs(dx) > SWIPE_PX || Date.now() - p.t < FLICK_MS); return; }
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? idx + 1 : idx - 1); return; }
     if (Math.abs(dy) > 12) return; // a scroll, not a tap
     const w = stageRef.current?.clientWidth || window.innerWidth;
     const left = (stageRef.current?.getBoundingClientRect().left || 0);
@@ -175,17 +237,25 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     if (!reduced) setFlash(f => ({ side: back ? 'left' : 'right', n: (f?.n ?? 0) + 1 }));
     go(back ? idx - 1 : idx + 1);
   };
-  const onCancel = () => { if (press.current) window.clearTimeout(press.current.hold); press.current = null; setHeld(false); };
+  const onCancel = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p || p.id !== e.pointerId) return;
+    press.current = null;
+    window.clearTimeout(p.hold);
+    if (p.drag) letGo(p.dx ?? 0, false);
+    setHeld(false);
+  };
 
   const panel = (s: Slide, i: number, cls: string) => (
     // One layer per slide: it carries the surface colour and is the only thing that moves during a change.
-    <div key={s.id + i} className={`absolute inset-0 ${cls}`} style={{ background: s.bg, color: s.ink }}>
+    <div key={s.id + i} ref={i === idx ? slideRef : undefined} className={`absolute inset-0 ${cls}`} style={{ background: s.bg, color: s.ink }}>
       {/* The drifting background stays put behind the text (it does not scroll) and never catches a tap. */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <Ambient ink={s.ink} accent={s.accent} variant={i} quiet={s.interactive} shapes={s.shapes} />
       </div>
       <section
-        className={`absolute inset-0 overflow-y-auto ${s.interactive ? '' : 'no-scrollbar'}`}
+        // A box that scrolls decides for itself what a finger does: up and down it scrolls, sideways is ours (a swipe).
+        className={`absolute inset-0 overflow-y-auto touch-pan-y ${s.interactive ? '' : 'no-scrollbar'}`}
         style={{ color: s.ink }}
         aria-hidden={i !== idx}
         aria-roledescription="slide"
@@ -209,9 +279,10 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
     {/* A phone-width column; on a laptop a wide block in the middle of a quiet page. */}
     <div className={`story-open fixed inset-0 select-none bg-canvas w260:[--band-top:calc(max(5.75rem,14svh)+2.75rem)] ${paused ? 'is-paused' : ''} ${isStopped ? 'is-stopped' : ''} ${held ? 'is-held' : ''}`}>
       <div className="absolute inset-0 mx-auto w-full max-w-[440px] overflow-hidden sm:inset-y-6 sm:rounded-tile md:max-w-[1120px] md:inset-8 lg:inset-y-10" style={{ background: slide.bg, color: slide.ink }}>
-        <div ref={stageRef} className="story-stage absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={e => e.preventDefault()}>
+        <div ref={stageRef} className="story-stage absolute inset-0 overflow-hidden touch-pan-y" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onLostPointerCapture={onCancel} onContextMenu={e => e.preventDefault()}>
           {leaving && leaving.i !== idx && panel(slides[leaving.i], leaving.i, leaving.dir === 'next' ? 'out-next' : 'out-prev')}
           {panel(slide, idx, leaving ? (leaving.dir === 'next' ? 'in-next' : 'in-prev') : '')}
+          <div ref={peekRef} className="story-peek" aria-hidden="true" />
           {wipe && <div className="absolute inset-0 overflow-hidden z-10 pointer-events-none" aria-hidden="true"><div className="wipe" style={{ background: wipe.color }} /></div>}
         </div>
         {flash && <div key={flash.n} className={`tap-flash ${flash.side === 'left' ? 'left-0' : 'right-0'}`} aria-hidden="true" onAnimationEnd={() => setFlash(null)} />}
@@ -245,10 +316,13 @@ const StoryView: React.FC<Props> = ({ a, chatName, isSample, since, onYear, onCo
               <span className="flex-1" />
               {auto && (
                 <button type="button" onClick={() => setStopped(s => !s)} className={`${iconBtn} ${idx < slides.length - 1 ? '' : '-mr-3'}`} aria-label={isStopped ? 'Play the story' : 'Pause the story'}>
-                  {isStopped ? <Play size={20} strokeWidth={1.75} aria-hidden="true" /> : <Pause size={20} strokeWidth={1.75} aria-hidden="true" />}
+                  <span className="icon-swap" aria-hidden="true">
+                    <Pause size={20} strokeWidth={1.75} className={isStopped ? 'is-off' : ''} />
+                    <Play size={20} strokeWidth={1.75} className={isStopped ? '' : 'is-off'} />
+                  </span>
                 </button>
               )}
-              <button type="button" onClick={onMenu} className={iconBtn} aria-label="Back to the menu">
+              <button type="button" onClick={() => closeInto(onMenu, 'story')} className={iconBtn} aria-label="Back to the menu">
                 <LayoutGrid size={20} strokeWidth={1.75} aria-hidden="true" />
               </button>
               {idx < slides.length - 1 && (

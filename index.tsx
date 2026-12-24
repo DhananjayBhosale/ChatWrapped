@@ -8,8 +8,11 @@ import './styles/story-chrome.css';
 import './styles/landing.css';
 import './styles/ui.css';
 import './utils/install';
+import { letSheetsLeave } from './components/motion';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+letSheetsLeave(root);
+ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <ErrorBoundary>
       <App />

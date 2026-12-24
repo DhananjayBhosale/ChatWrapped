@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, type RefObject } from 'react';
 import { CalendarDays, GitCompare, LayoutGrid, Search, Share2 } from 'lucide-react';
 import type { Analysis } from '../../types';
 import { HERO_MD, HERO_SM } from './bits';
@@ -7,6 +7,8 @@ import { Odometer, fmt } from './parts';
 interface Props {
   a: Analysis;
   yearLabel: string;
+  /** True when this screen was on show a moment ago: then it is simply there. */
+  seen: RefObject<boolean>;
   onShare: () => void;
   onHunt: () => void;
   onCompare?: () => void;
@@ -30,7 +32,8 @@ const Btn: React.FC<{ onClick: () => void; icon: React.ReactNode; children: Reac
 const FIRST = 260, STEP = 70;
 const at = (i: number): React.CSSProperties => ({ '--d': `${i}ms` } as React.CSSProperties);
 
-const EndScreen: React.FC<Props> = ({ a, yearLabel, onShare, onHunt, onCompare, onYears, onReplay, onMenu, onRestart }) => {
+const EndScreen: React.FC<Props> = ({ a, yearLabel, seen, onShare, onHunt, onCompare, onYears, onReplay, onMenu, onRestart }) => {
+  const [settled] = useState(() => !!seen.current);
   const big = fmt(a.total).length <= 6 ? HERO_MD : HERO_SM;
   const actions = 3 + (onCompare ? 1 : 0) + (onYears ? 1 : 0);
   const after = FIRST + actions * STEP;
@@ -38,11 +41,11 @@ const EndScreen: React.FC<Props> = ({ a, yearLabel, onShare, onHunt, onCompare, 
   const next = () => FIRST + STEP * n++;
   return (
   // Doesn't move on by itself and may be taller than a small phone: it scrolls like a normal page, with no footer over it.
-  <div className="relative flex-1 flex flex-col justify-center items-center px-6 pt-[var(--band-top)] pb-10">
+  <div className={`relative flex-1 flex flex-col justify-center items-center px-6 pt-[var(--band-top)] pb-10 ${settled ? 'is-settled' : ''}`}>
     <div className="w-full max-w-md text-center">
       {/* End on the number again: the total rolls in, then the line under it. */}
       <h2 className="rise">
-        <span className={`block font-semibold ${big} leading-[0.95] tracking-[-0.045em]`}><Odometer value={a.total} delay={200} /></span>
+        <span className={`block font-semibold ${big} leading-[0.95] tracking-[-0.045em]`}><Odometer value={a.total} delay={200} settled={settled} /></span>
         <span className="block text-section mt-3 short:mt-2 text-balance">{a.total === 1 ? 'message' : 'messages'}. That’s your {yearLabel}.</span>
       </h2>
       <p className="mt-2 text-label opacity-75 rise-d" style={at(70)}>
