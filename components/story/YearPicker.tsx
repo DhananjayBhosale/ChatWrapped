@@ -11,6 +11,8 @@ const YearPicker: React.FC<{ a: Analysis; onPick: (y: number | null) => void; on
   useEffect(() => { first.current?.focus(); }, []);
   const all = Object.values(a.yearTotals).reduce((s, n) => s + n, 0);
   const opts: [number | null, string, number][] = [...a.yearOptions.map(y => [y, String(y), a.yearTotals[y]] as [number, string, number]), [null, 'All time', all]];
+  // Focus starts on the year that is showing now (the first row if none matches).
+  const current = Math.max(0, opts.findIndex(([y]) => y === a.year));
   return (
     <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 fade-in" role="dialog" aria-modal="true" aria-label="Choose a year" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -21,13 +23,13 @@ const YearPicker: React.FC<{ a: Analysis; onPick: (y: number | null) => void; on
         </div>
         <div className="mt-2 border-b border-line">
           {opts.map(([y, label, n], i) => (
-            <button key={label} ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(y)}
-              className="yp-row group w-full flex items-center gap-3 min-h-[52px] border-t border-line text-left"
+            <button key={label} ref={i === current ? first : undefined} type="button" onClick={() => onPick(y)}
+              className="yp-row group w-full flex items-center w260:flex-wrap w260:py-1.5 gap-3 min-h-[52px] border-t border-line text-left"
               style={{ '--i': i } as React.CSSProperties}
               aria-current={y === a.year}>
               <span className={`w-2 h-2 rounded-full shrink-0 ${y === a.year ? 'bg-ink yp-mark' : 'bg-transparent'}`} aria-hidden="true" />
               <span className={`flex-1 text-lg tnum ${y === a.year ? 'font-semibold' : 'font-medium group-hover:underline underline-offset-4 decoration-1'}`}>{label}</span>
-              <span className="text-label text-muted tnum">{fmt(n)} messages</span>
+              <span className="text-label text-muted tnum w260:basis-full w260:pl-5">{fmt(n)} messages</span>
             </button>
           ))}
         </div>

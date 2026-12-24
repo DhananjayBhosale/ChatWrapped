@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Lock, Play, ShieldCheck, Upload, UserX, WifiOff } from 'lucide-react';
 import { FAQS } from '../../utils/faq';
+import { ERROR_TEXT } from '../../utils/load';
 import { useInstall } from '../../utils/install';
 import { useRequestCount } from '../story/parts';
 import HeroPhone from './HeroPhone';
@@ -49,7 +50,7 @@ const LiveRequests: React.FC = () => {
   const n = useRequestCount(since ?? Infinity);
   return (
     <p className="label tnum flex items-center gap-2 mt-3 rise" style={{ animationDelay: '640ms' }} title="Counts everything this page asks the network for.">
-      <span className="live-dot" aria-hidden="true" />
+      <span className="w-4 h-4 grid place-items-center shrink-0" aria-hidden="true"><span className="live-dot" /></span>
       {since === null ? 'Watching the network…' : `${n} ${n === 1 ? 'request' : 'requests'} since this page loaded`}
       <span className="sr-only">. Counts everything this page asks the network for.</span>
     </p>
@@ -96,7 +97,7 @@ const Segmented = <T extends string>({ label, value, options, onChange }: { labe
       style={{ transform: `translateX(${Math.max(0, options.findIndex(o => o[0] === value)) * 100}%)` }} />
     {options.map(([v, text]) => (
       <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)}
-        className={`relative h-11 min-w-[6rem] px-4 rounded-[11px] text-label transition-colors duration-150 focus-visible:z-10 ${value === v ? 'text-paper' : 'text-ink hover:bg-ink/5'}`}>{text}</button>
+        className={`relative h-11 min-w-[6rem] w240:min-w-0 px-4 w240:px-1 rounded-[11px] text-label transition-colors duration-150 focus-visible:z-10 ${value === v ? 'text-paper' : 'text-ink hover:bg-ink/5'}`}>{text}</button>
     ))}
   </div>
 );
@@ -204,7 +205,7 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
   return (
     <div className="min-h-screen bg-paper text-ink overflow-x-hidden">
       <header className="border-b border-line">
-        <div className={`${COLUMN} h-16 flex items-center justify-between`}>
+        <div className={`${COLUMN} min-h-16 flex-wrap gap-x-3 flex items-center justify-between`}>
           <a href="/" className="inline-flex items-center gap-2.5 min-h-[44px] font-semibold tracking-[-0.01em]">
             <img src="/favicon.svg" alt="" width={24} height={24} /> ChatWrapped
           </a>
@@ -250,9 +251,14 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
             </div>
 
             {error && (
-              <div ref={errRef} tabIndex={-1} role="alert" className="bg-peach rounded-card mt-4 p-4 max-w-[60ch] rise">
+              <div ref={errRef} tabIndex={-1} role="alert" className="focus:outline-none bg-peach rounded-card mt-4 p-4 max-w-[60ch] rise">
                 <p className="font-semibold">{error.title}</p>
                 <p className="mt-1">{error.body}</p>
+                {error.title === ERROR_TEXT.empty.title && (
+                  <p className="mt-1">
+                    <a href="#how" className="link">How to export a chat</a> · Arattai export not opening? <a href="https://github.com/DhananjayBhosale/ChatWrapped/issues" target="_blank" rel="noopener noreferrer" className="link">Tell us on GitHub</a>
+                  </p>
+                )}
               </div>
             )}
 
@@ -271,9 +277,9 @@ const Landing: React.FC<Props> = ({ onFile, onSample, error }) => {
 
         <Section title="What you get">
           <p className="text-muted max-w-[60ch]">Open a chat and a menu of five comes up.</p>
-          <ul className="mt-6 grid grid-cols-2 gap-3">
+          <ul className="mt-6 grid grid-cols-2 w300:grid-cols-1 gap-3">
             {TOOLS.map((t, i) => (
-              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 min-h-[176px]' : ''}`} style={row(i)}>
+              <li key={t.name} className={`rv-row relative overflow-hidden ${t.bg} rounded-tile p-5 md:p-6 flex flex-col justify-end min-h-[148px] ${i === 0 ? 'col-span-2 w300:col-span-1 min-h-[176px]' : ''}`} style={row(i)}>
                 {/* The story tile carries the slides' two shapes, as in the menu. */}
                 {i === 0 && <>
                   <span aria-hidden="true" className="absolute -top-10 -right-10 w-28 h-28 sm:w-40 sm:h-40 sm:-right-8 rounded-full bg-butter" />

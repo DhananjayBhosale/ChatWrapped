@@ -5,21 +5,32 @@ import { drawCard, maskName } from '../../utils/card';
 import { CARD_THEMES, paintStamp, stampFor, themeFor, themed } from '../../utils/cardThemes';
 import { captionFor } from '../../utils/voice';
 import { buzz } from '../../utils/haptics';
+import { pushSheet } from '../../utils/topSheet';
 import { useDialog } from '../useDialog';
 import { reducedMotion } from './parts';
 
 /** Instagram, Facebook and similar apps open links in their own browser, which often can't share or download files. */
 export const inAppBrowser = (ua: string) => /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Snapchat|musical_ly|BytedanceWebview|Twitter/i.test(ua);
 
-/** Make the share image on the device, preview it, then share or save it. */
-const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
+/** The picture that may be shared or saved: only one drawn for the current card and stamp, else none. */
+export const currentFile = <S,>(made: { file: File; spec: S; stamp: boolean } | null, spec: S, stamp: boolean) =>
+  made && made.spec === spec && made.stamp === stamp ? made.file : null;
+
+/** Anything that can become a share image: a slide, a year comparison, a Word Hunter count, one person's numbers, a quiz score. */
+export type Shareable = Pick<Slide, 'id' | 'bg' | 'card'> & {
+  /** There is no name on this image, so the "Hide names" switch is left out. */
+  noNames?: boolean;
+};
+
+/** Make the share image on the device, preview it, then share or save it. isGroup: names start hidden. */
+const ShareSheet: React.FC<{ slide: Shareable; isGroup: boolean; onClose: () => void }> = ({ slide, isGroup, onClose }) => {
   const [hide, setHide] = useState(isGroup);
   const [url, setUrl] = useState<string | null>(null);
   // The picture before this one. It stays on screen under the new one, so changing "Hide names" fades across instead of blinking.
   const [old, setOld] = useState<string | null>(null);
   const last = useRef<string | null>(null);
   const swap = useRef(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [made, setMade] = useState<{ file: File; spec: ReturnType<typeof themed>; stamp: boolean } | null>(null);
   const [msg, setMsg] = useState('');
   const [big, setBig] = useState(false);
   const [theme, setTheme] = useState(() => themeFor(slide.bg));
@@ -28,8 +39,15 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const closeRef = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, onClose);
+  // The phone's Back button closes this sheet, not what is under it.
+  const closeNow = useRef(onClose);
+  closeNow.current = onClose;
+  useEffect(() => pushSheet(() => closeNow.current()), []);
 
   const spec = useMemo(() => themed(slide.card!(n => maskName(n, hide), hide), theme), [slide, hide, theme]);
+  // Only the picture drawn for the current names, colour and stamp may be shared or saved. While a new one is drawn
+  // (or if drawing fails) there is none, so an image with the names showing can't go out after "Hide names" is turned on.
+  const file = currentFile(made, spec, stamp);
   const caption = useMemo(() => captionFor(slide.id, spec), [slide.id, spec]);
 
   const opened = useRef(false);
@@ -47,7 +65,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
       last.current = made;
       swap.current = !!before;
       setUrl(made);
-      setFile(new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }));
+      setMade({ spec, stamp, file: new File([blob], `chatwrapped-${slide.id}.png`, { type: 'image/png' }) });
       // The old picture is already on screen; its address is freed once the fade is over.
       if (before) window.setTimeout(() => URL.revokeObjectURL(before), 1000);
     }).catch(() => { if (live) { setOld(null); setMsg('Couldn’t make the image on this browser.'); } }), wait);
@@ -57,7 +75,9 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
 
   useEffect(() => { closeRef.current?.focus(); }, []);
 
-  const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+  // Whether this browser can share pictures at all is judged from the last one made, so the button stays in place
+  // (dimmed) while a new picture is drawn instead of disappearing and coming back.
+  const canShare = !!made && typeof navigator.canShare === 'function' && navigator.canShare({ files: [made.file] });
 
   const doShare = async () => {
     if (!file) return;
@@ -73,7 +93,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
   const toggle = "relative shrink-0 w-11 h-6 rounded-full bg-muted/70 transition-colors duration-150 peer-checked:bg-ink after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-surface after:transition-transform after:duration-150 peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink";
 
   return (
-    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share this slide" data-no-nav
+    <div ref={box} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-in" role="dialog" aria-modal="true" aria-label="Share image" data-no-nav
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-up sheet-max bg-surface text-ink w-full sm:max-w-xl rounded-t-[20px] sm:rounded-card px-5 pt-2 overflow-y-auto">
         <div className="flex items-center justify-between mb-1 sm:mb-3">
@@ -94,7 +114,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             )}
           </div>
           <div className="min-w-0">
-            <div className="mt-2 sm:mt-0 w-fit max-w-full mx-auto sm:mx-0 flex gap-2.5 overflow-x-auto no-scrollbar p-1 sm:-ml-1" role="radiogroup" aria-label="Colour">
+            <div className="mt-2 sm:mt-0 w-fit max-w-full mx-auto sm:mx-0 flex gap-2.5 overflow-x-auto no-scrollbar w300:flex-wrap w300:justify-center w300:overflow-visible p-1 sm:-ml-1" role="radiogroup" aria-label="Colour">
               {CARD_THEMES.map(t => {
                 const on = t.id === theme.id;
                 return (
@@ -107,13 +127,15 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
                 );
               })}
             </div>
-            <label className="relative flex items-center justify-between gap-3 min-h-[48px] mt-1 py-1 border-b border-line cursor-pointer">
-              <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
-              <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
-              <span aria-hidden="true" className={toggle} />
-            </label>
-            <label className="relative flex items-center justify-between gap-3 min-h-[44px] py-1 border-b border-line cursor-pointer">
-              <span className="font-medium leading-snug">Stamp</span>
+            {!slide.noNames && (
+              <label className="relative flex items-center justify-between gap-3 min-h-[48px] mt-1 py-1 border-b border-line cursor-pointer">
+                <span><span className="block font-medium leading-snug">Hide names</span><span className="label block">Names become initials</span></span>
+                <input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} className="peer sr-only" />
+                <span aria-hidden="true" className={toggle} />
+              </label>
+            )}
+            <label className={`relative flex items-center justify-between gap-3 min-h-[44px] py-1 border-b border-line cursor-pointer ${slide.noNames ? 'mt-1' : ''}`}>
+              <span className="font-medium leading-snug">Show stamp</span>
               <input type="checkbox" checked={stamp} onChange={e => { setStamp(e.target.checked); buzz('tap'); }} className="peer sr-only" />
               <span aria-hidden="true" className={toggle} />
             </label>
@@ -128,12 +150,12 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
             <div className="sticky bottom-0 -mx-5 px-5 sm:static sm:mx-0 sm:px-0 bg-surface pt-3 pb-[max(20px,env(safe-area-inset-bottom))] space-y-2">
               {msg && <p key={msg} className="text-label text-ink font-medium note-in" role="status">{msg}</p>}
               {canShare && (
-                <button type="button" onClick={doShare} className="btn-primary w-full">
+                <button type="button" onClick={doShare} disabled={!file} className={`btn-primary w-full ${file ? '' : 'opacity-50 pointer-events-none'}`}>
                   <Share2 size={18} aria-hidden="true" /> Share
                 </button>
               )}
-              <a href={url || undefined} download={file?.name} aria-disabled={!url}
-                className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${url ? '' : 'opacity-50 pointer-events-none'}`}>
+              <a href={file && url || undefined} download={file?.name} aria-disabled={!file || !url}
+                className={`${canShare ? 'btn-secondary' : 'btn-primary'} w-full ${file && url ? '' : 'opacity-50 pointer-events-none'}`}>
                 <Download size={18} aria-hidden="true" /> Save image
               </a>
             </div>
@@ -142,7 +164,7 @@ const ShareSheet: React.FC<{ slide: Slide; isGroup: boolean; onClose: () => void
       </div>
       {big && url && (
         <div className="fixed inset-0 z-10 bg-black/90 grid place-items-center p-4 fade-in" onClick={() => setBig(false)}>
-          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control zoom-in" />
+          <img src={url} alt="Your share image. Press and hold to save it." className="max-h-[85dvh] max-w-full rounded-control zoom-in" onClick={e => e.stopPropagation()} />
           <p className="text-label text-paper text-center mt-3 fade-d" style={{ '--d': '150ms' } as React.CSSProperties}>Press and hold the picture to save it. Tap anywhere else to go back.</p>
         </div>
       )}

@@ -15,10 +15,22 @@ export const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeri
 export const fmtDateY = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 export const plural = (n: number, one: string, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
 
-/** Digits that roll into place like a meter: 750 ms, each digit 70 ms after the one before. */
-export const Odometer: React.FC<{ value: number; delay?: number; className?: string; suffix?: string }> = ({ value, delay = 250, className = '', suffix = '' }) => {
+/** True once `value` has been different from what it was when the screen opened: a change by the user, not an arrival. */
+export const useChanged = (value: unknown) => {
+  const [first] = useState(value);
+  const [changed, setChanged] = useState(false);
+  if (!changed && value !== first) setChanged(true);
+  return changed;
+};
+
+/**
+ * Digits that roll into place like a meter: 750 ms, each digit 70 ms after the one before. When the value changes
+ * later, each digit rolls on to its new place (400 ms). settled: the first value is simply there, only a change rolls.
+ */
+export const Odometer: React.FC<{ value: number; delay?: number; className?: string; suffix?: string; settled?: boolean }> = ({ value, delay = 250, className = '', suffix = '', settled = false }) => {
   const text = fmt(value);
-  const [go, setGo] = useState(reducedMotion());
+  const [go, setGo] = useState(() => settled || reducedMotion());
+  const changed = useChanged(value);
   useEffect(() => {
     if (go) return;
     const t = setTimeout(() => setGo(true), delay);
@@ -26,16 +38,18 @@ export const Odometer: React.FC<{ value: number; delay?: number; className?: str
   }, [delay, go]);
   let digit = 0;
   return (
-    <span className={`inline-flex ${className}`}>
+    <span className={`inline-flex ${changed ? 'odo-change' : ''} ${className}`}>
       <span className="sr-only">{text}{suffix}</span>
       {[...text].map((ch, i) => {
-        if (!/\d/.test(ch)) return <span key={i} aria-hidden="true">{ch}</span>;
+        // Counted from the right, so the units stay the units when a number gets longer or shorter.
+        const key = text.length - i;
+        if (!/\d/.test(ch)) return <span key={key} aria-hidden="true">{ch}</span>;
         const d = Number(ch);
         const k = digit++;
         return (
-          <span key={i} className="odo" aria-hidden="true">
+          <span key={key} className="odo" aria-hidden="true">
             <b>{d}</b>
-            <span style={{ transform: `translateY(-${go ? d : 0}em)`, transitionDuration: '750ms', transitionDelay: `${Math.min(k, 5) * 70}ms` }}>
+            <span style={{ transform: `translateY(-${go ? d : 0}em)`, ['--k' as string]: Math.min(k, 5) }}>
               {Array.from({ length: 10 }, (_, n) => <i key={n}>{n}</i>)}
             </span>
           </span>

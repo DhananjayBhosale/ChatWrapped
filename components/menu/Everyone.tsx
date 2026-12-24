@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Share2, X } from 'lucide-react';
 import type { Analysis, MediaKind, UserStat } from '../../types';
 import { useDialog } from '../useDialog';
+import { personCard } from '../shareCards';
+import ShareSheet from '../story/ShareSheet';
 import { fmt, plural } from '../story/parts';
 import { FindIcon, PairIcon } from './icons';
 import Page from './Page';
@@ -17,20 +19,29 @@ const SortMark: React.FC<{ dir: 'asc' | 'desc' }> = ({ dir }) => (
 /** Everything about one person, in a sheet. Only counts, the same for everyone. */
 const Person: React.FC<{ a: Analysis; u: UserStat; onClose: () => void }> = ({ a, u, onClose }) => {
   const box = useRef<HTMLDivElement>(null);
-  useDialog(box, onClose);
+  const [sharing, setSharing] = useState(false);
+  // While the share sheet is open on top, it alone handles Escape and Tab.
+  useDialog(box, onClose, !sharing);
+  const card = useMemo(() => personCard(u, a), [u, a]);
+  // Under the share sheet this sheet can't be reached by Tab or by a screen reader.
+  const openShare = () => { box.current?.setAttribute('inert', ''); setSharing(true); };
+  const closeShare = () => { box.current?.removeAttribute('inert'); setSharing(false); };
   const rank = [...a.users].sort((x, y) => y.messages - x.messages).findIndex(x => x.name === u.name) + 1;
   const media = (Object.entries(u.media) as [MediaKind, number][]).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]);
   return (
+    <>
     <div ref={box} className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/45 backdrop-in" role="dialog" aria-modal="true" aria-label={u.name}
       onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet-up sheet-max w-full md:max-w-3xl overflow-y-auto bg-paper text-ink rounded-t-[28px] md:rounded-tile px-5 md:px-8 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 pt-2">
-            <h2 className="text-[1.75rem] md:text-[2rem] font-semibold tracking-[-0.02em] leading-tight break-words">{u.name}</h2>
-            <p className="mt-1 text-[0.9375rem]">{plural(u.messages, 'message')} · #{rank} of {a.users.length} by messages</p>
+        {/* The name, with Share and Close beside it. On a very narrow screen the two buttons get their own row, so the name keeps the full width. */}
+        <div className="flex items-start justify-between gap-x-4 w300:flex-wrap">
+          <h2 className="min-w-0 pt-2 w300:pt-0 w300:basis-full text-[1.75rem] md:text-[2rem] font-semibold tracking-[-0.02em] leading-tight break-words">{u.name}</h2>
+          <div className="shrink-0 flex items-center w300:order-first w300:ml-auto">
+            <button type="button" onClick={openShare} className="icon-press shrink-0 w-11 h-11 grid place-items-center rounded-control" aria-label={`Share ${u.name}’s numbers`}><Share2 size={20} strokeWidth={1.75} aria-hidden="true" /></button>
+            <button type="button" onClick={onClose} className="icon-press shrink-0 w-11 h-11 -mr-2 grid place-items-center rounded-control" aria-label="Close"><X size={22} strokeWidth={1.75} /></button>
           </div>
-          <button type="button" onClick={onClose} className="icon-press shrink-0 w-11 h-11 -mr-2 grid place-items-center rounded-control" aria-label="Close"><X size={22} strokeWidth={1.75} /></button>
         </div>
+        <p className="mt-1 text-[0.9375rem]">{plural(u.messages, 'message')} · #{rank} of {a.users.length} by messages</p>
         <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-2">
           {METRICS.filter(m => m.key !== 'messages').map((m, i) => (
             <div key={m.key} className={`${ROW_BG[i % ROW_BG.length]} rounded-card px-3.5 py-3 tile-in`} style={d(40 + i * 25)}>
@@ -56,6 +67,9 @@ const Person: React.FC<{ a: Analysis; u: UserStat; onClose: () => void }> = ({ a
         )}
       </div>
     </div>
+    {/* Names start hidden in a group, as on every other share image. */}
+    {sharing && <ShareSheet slide={card} isGroup={a.isGroup} onClose={closeShare} />}
+    </>
   );
 };
 
@@ -125,10 +139,10 @@ const Everyone: React.FC<Props> = ({ a, onBack, onHunt, onPair }) => {
 
       {/* Phone: pick what to sort by, then one block per person. */}
       <div className="md:hidden mt-5">
-        <div className="-mx-5 px-5 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Sort by">
+        <div className="-mx-5 px-5 py-1 -my-1 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Sort by">
           {METRICS.map(c => (
             <button key={c.key} type="button" onClick={() => sortBy(c)} aria-pressed={c.key === key}
-              className={`press shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap ${c.key === key ? 'bg-ink text-paper' : 'bg-chip'}`}>
+              className={`press relative before:absolute before:inset-x-0 before:-inset-y-1 shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap ${c.key === key ? 'bg-ink text-paper' : 'bg-chip'}`}>
               {c.label}{c.key === key && <SortMark dir={dir} />}
             </button>
           ))}
@@ -137,8 +151,8 @@ const Everyone: React.FC<Props> = ({ a, onBack, onHunt, onPair }) => {
           {rows.map((u, i) => (
             <li key={u.name} className="tile-in" style={d(60 + Math.min(i, 10) * 35)}>
               <button type="button" onClick={() => setOpen(u)} className={`press w-full text-left ${ROW_BG[i % ROW_BG.length]} rounded-card px-3.5 py-2.5`}>
-                <span className="flex justify-between gap-3 font-semibold"><span className="truncate">{u.name}</span><span className="tnum shrink-0">{key !== 'messages' && <span className="font-normal text-[0.8125rem] mr-1.5">{m.label}</span>}{showValue(m, u, a)}</span></span>
-                <span className="mt-0.5 flex justify-between gap-2 text-[0.8125rem] tnum">
+                <span className="flex justify-between gap-x-3 font-semibold w300:flex-wrap"><span className="truncate w300:min-w-0 w300:overflow-visible w300:whitespace-normal w300:break-words">{u.name}</span><span className="tnum shrink-0 w300:whitespace-nowrap">{key !== 'messages' && <span className="font-normal text-[0.8125rem] mr-1.5">{m.label}</span>}{showValue(m, u, a)}</span></span>
+                <span className="mt-0.5 flex justify-between gap-2 w300:flex-wrap w300:gap-x-3 text-[0.8125rem] tnum">
                   {key !== 'messages' && <span>{fmt(u.messages)} msgs</span>}
                   <span>{showValue(metric('words'), u, a)} words</span>
                   <span>{fmt(u.mediaTotal)} media</span>

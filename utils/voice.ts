@@ -68,6 +68,12 @@ const CAPTIONS: Record<string, Line[]> = {
     b => `What stands out in our chat: ${b}.`,
     b => `Is saal sabse alag: ${b}.`,
   ],
+  quiz: [
+    b => `Who said it? ${b} sahi. Apne chat pe try karo.`,
+  ],
+  person: [
+    (b, s) => `${b} ${s} in our chat. Tumhara kitna hai?`,
+  ],
   summary: [
     b => `Our year in one screen: ${b} messages. Tumhara kitna hai?`,
     b => `${b} messages ka hisaab. Apna nikaalo.`,

@@ -72,7 +72,8 @@ export interface Analysis {
   peakHour: number;
   /** One entry per day of the period shown on the calendar slide. */
   calendar: { start: Date; counts: number[] };
-  biggestDay: { date: Date; n: number; times: number } | null;
+  /** words: said far more on that day than in the rest of the chat (at most 3; empty when nothing stands out). */
+  biggestDay: { date: Date; n: number; times: number; words: string[] } | null;
   streak: { days: number; start: Date | null; end: Date | null };
   silence: { hours: number; start: Date | null; end: Date | null; breaker: string } | null;
   rapid: { n: number; date: Date | null };
@@ -87,6 +88,8 @@ export interface Analysis {
   gnTotal: number;
   mediaTotals: Partial<Record<MediaKind, number>>;
   mediaTotal: number;
+  /** Links in written messages. site: the well-known site most of them go to ("Instagram"), when one clearly leads. */
+  links: { n: number; site: string | null };
   awards: Award[];
   personality: Personality;
   yearOptions: number[];

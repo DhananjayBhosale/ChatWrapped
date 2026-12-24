@@ -24,10 +24,13 @@ One idea: **pastel blocks.** Calm pastel tiles with ink text, centred; the numbe
 
 ## Motion
 
-- **Only transform and opacity** are animated, so it stays at 60 fps on a slow phone.
+- **Only transform and opacity** are animated, so it stays at 60 fps on a slow phone. One exception: when a menu tile opens into its screen, a layer of pictures over the page is clipped (`clip-path`), so the corners stay round and nothing is stretched or laid out again.
 - **Easing.** `--ease-out` for everything that enters; `--ease-spring` (one small overshoot) for things that land: a number, a message bubble, a podium place. Nothing wobbles or swings back and forth.
-- **Timing.** Press feedback 100–150ms. Text entering 400–550ms, staggered 60–90ms. Charts 700–1000ms. Slide change about 450ms. A slide has finished arriving within about 1.5s, so there is time to read it.
+- **Timing.** Press feedback 100–150ms. Text entering 400–550ms, staggered 60–90ms. Charts 700–1000ms. Slide change about 450ms. A change the user makes has its own lengths, in `index.css` and in `components/motion.ts`: `--t-quick` 200ms (an icon or a value swaps, a sheet leaves) and `--t-move` 300ms (a row or a bar goes to its new place). A tile opens in 420ms and closes in 315ms. A slide has finished arriving within about 1.5s, so there is time to read it.
 - **Story.** The segment of the progress bar that is playing fills in ink. Slides push in with depth (the old one slides away a third and dims). Headline slides arrive with a wipe from the corner in the next slide's surface colour. Numbers roll like a meter. Bars, the clock, the calendar and the split bar draw themselves. Lists arrive one row at a time. One-liners land as a chat message. The summary gets one short burst in the palette.
+- **A change keeps its place.** An entrance plays once, on arrival. After that, what the user changes moves from where it is: sorted rows glide to their new place, a number rolls on from its old value, a bar slides, and everything that did not change stays still. A screen the user comes back to is simply there.
+- **Menu.** A tile opens into its screen and Menu closes the screen back into the tile. The app has already changed when the movement starts and taps go through it, so it never holds anyone up.
+- **Swipe.** A finger that moves sideways takes the slide with it, and the push carries on from where the finger left it. A sheet that is closed slides away.
 - **Start page.** The headline and buttons rise in on load; the phone plays a short loop of pastel slides with the sample chat's real numbers; each section rises in once as it scrolls into view; buttons press in.
 - **Loops** are allowed only for the hero phone, progress bars, loading, and slow background drift at low contrast. Nothing else repeats.
 - **Colour.** Motion uses the same palette: ink, paper and the five pastels. No rainbow confetti, no gradients, no sparkles.

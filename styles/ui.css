@@ -57,13 +57,42 @@
 .skeleton { animation: quietPulse 1.6s ease-in-out infinite; }
 .busy { animation: quietPulse 0.9s ease-in-out infinite; }
 
+/* Head to head: the split slides to the new share. */
+.split-fill { transform-origin: left center; transition: transform var(--t-move) var(--ease-out); }
+
 /* Loading bar: the fill is full width and scaled, so progress never causes layout. */
 .bar-fill { transform-origin: left center; transition: transform 0.3s ease-out; will-change: transform; }
 
-/* Year picker in Compare: the dark pill fades between years instead of jumping. */
-.seg-pill { opacity: 0; transition: opacity 0.15s ease-out; }
+/* Year picker in Compare: the dark pill. It slides from one year to the other (ComparisonView.tsx). */
+.seg-pill { opacity: 0; }
 [aria-checked='true'] > .seg-pill { opacity: 1; }
 
 /* Start menu tiles and table rows: rise in once. "backwards" fill, so nothing stays on the element and the press still works. */
 .tile-in { animation: rise 0.5s var(--ease-out) var(--d, 0ms) backwards; }
 @media (prefers-reduced-motion: reduce) { .tile-in { animation: none; } }
+
+/* Everyone: rows that go up pass over the rows that go down (components/motion.ts moves them). */
+.glide-up { position: relative; z-index: 1; }
+
+/* A row that is put elsewhere in the list does not arrive again. */
+.is-sorted :is(tbody, ol) :is(.tile-in, .bar-grow) { animation: none; }
+
+/* ---------- Pictures of what has just been closed (components/motion.ts): everything in them stands at the end of its own animation ---------- */
+.is-picture { pointer-events: none; }
+.is-picture * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; animation-fill-mode: both !important; transition: none !important; }
+
+/* Sheets leave the way they came. */
+.is-leaving { animation: fadeOut var(--t-quick) ease-in both; }
+.is-leaving .sheet-up { animation: sheetDrop var(--t-quick) ease-in both !important; }
+/* On a phone the sheet goes down whole, and only the dark layer behind it fades: a sheet that fades mixes with the text under it. */
+@media (max-width: 639px) {
+  .is-leaving:has(.sheet-up) { background: none; animation: none; }
+  .is-leaving:has(.sheet-up)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgb(0 0 0 / 0.5); animation: fadeOut var(--t-quick) ease-out both; }
+  .is-leaving .sheet-up { animation-name: sheetDown !important; }
+}
+
+/* A menu tile opens into its screen, or a screen closes into its tile: the layer of pictures over the real page. */
+.opener { position: fixed; inset: 0; z-index: 60; overflow: hidden; }
+
+/* A screen the user comes back to (the menu, the story's end screen) is simply there. */
+.is-settled :is(.fade-in, .fade-d, .pop, .rise, .rise-d, .rise-nudge, .tile-in) { animation: none; }

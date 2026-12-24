@@ -15,6 +15,7 @@ import { chatNameFromFile } from './utils/parser';
 import { ERROR_TEXT, clearSharedInbox, loadChat, takeSharedChat, type Chat, type LoadStage } from './utils/load';
 import { SAMPLE_NAME, sampleChat } from './utils/sample';
 import { backButton } from './utils/back';
+import { closeTopSheet } from './utils/topSheet';
 
 /** After a chat is read, the start menu ('menu') opens; the story and the tools open from it. */
 type View = 'landing' | 'loading' | 'ask' | 'menu' | 'everyone' | 'pair' | 'quiz' | 'story' | 'compare';
@@ -124,6 +125,8 @@ const App: React.FC = () => {
   const huntRef = useRef(hunt);
   huntRef.current = hunt;
   onBack.current = () => {
+    // A share sheet on top closes first; what is under it stays, and Back keeps something to close.
+    if (closeTopSheet()) { nav.open(); return; }
     const v = viewRef.current;
     if (huntRef.current !== null && v !== 'story') setHunt(null);
     else if (v === 'compare') { setBackFromCompare(true); setView('story'); }
@@ -141,7 +144,7 @@ const App: React.FC = () => {
   if (view === 'loading') return <Loading p={progress.p} stage={progress.stage} />;
   if (view === 'ask' && input && chat) {
     return (
-      <AskDate sample={chat.askSample ?? new Date()} onPick={o => {
+      <AskDate sample={chat.askSample ?? new Date()} onCancel={restart} onPick={o => {
         if (o !== 'DMY') { run(input, o); return; }
         setProgress({ p: 1, stage: 'count' });
         setView('loading');
@@ -160,7 +163,7 @@ const App: React.FC = () => {
   const yearLabel = year === null ? 'All time' : String(year);
   const sheets = a && (
     <>
-      {hunt !== null && <WordHunter key={hunt} a={a} search={search} initial={hunt} onClose={() => setHunt(null)} />}
+      {hunt !== null && <WordHunter key={hunt} a={a} search={search} initial={hunt} names={chat?.senders ?? []} onClose={() => setHunt(null)} />}
       {years && <YearPicker a={a} onPick={y => { setYears(false); if (chat && y !== a.year) showYear(chat, y, runId.current, view === 'story' ? 'story' : view); }} onClose={() => setYears(false)} />}
     </>
   );
@@ -182,7 +185,7 @@ const App: React.FC = () => {
   }
   if (view === 'everyone' && a) return <><Everyone a={a} onBack={toMenu} onHunt={() => setHunt('')} onPair={a.users.length >= 2 ? () => setView('pair') : undefined} />{sheets}</>;
   if (view === 'pair' && a) return <><HeadToHead a={a} onBack={toMenu} />{sheets}</>;
-  if (view === 'quiz' && a) return <WhoSaidIt key={String(year)} quiz={quiz} onBack={toMenu} />;
+  if (view === 'quiz' && a) return <WhoSaidIt key={String(year)} quiz={quiz} yearLabel={yearLabel} onBack={toMenu} />;
   if (view === 'story' && chat && a) {
     return (
       <>
@@ -194,6 +197,7 @@ const App: React.FC = () => {
           since={since}
           startAtEnd={backFromCompare}
           search={search}
+          names={chat?.senders ?? []}
           onYear={y => { setBackFromCompare(false); showYear(chat, y, runId.current); }}
           onCompare={() => {
             if (year !== null) { setView('compare'); return; }

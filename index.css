@@ -17,6 +17,10 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* One small overshoot, for things that arrive on purpose (a number landing, a message bubble). */
   --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  /* Lengths for a change the user made: an icon or a value that swaps or a sheet that leaves; a thing that moves to a new place.
+     components/motion.ts has the same numbers for motion that needs a script. */
+  --t-quick: 200ms;
+  --t-move: 300ms;
   /* Each slide keeps a band free above and below its text. The header and footer sit in these bands. */
   --band-top: max(5.75rem, 14svh);
   --band-bottom: max(5.5rem, 12svh);
@@ -27,8 +31,8 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 .tnum { font-variant-numeric: tabular-nums; }
 
 @layer components {
-  /* Buttons: 48px tall, 12px radius, no shadow. */
-  .btn { @apply inline-flex items-center justify-center gap-2 h-12 px-5 rounded-control font-semibold transition-opacity duration-150; }
+  /* Buttons: at least 48px tall, 12px radius, no shadow. */
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-12 py-2 leading-tight px-5 rounded-control font-semibold transition-opacity duration-150; }
   .btn-primary { @apply btn bg-ink text-paper hover:opacity-85 active:opacity-70; }
   .btn-secondary { @apply btn bg-surface text-ink border border-line hover:border-ink; }
   /* The same pair on a dark (ink) surface. */
@@ -46,6 +50,9 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes sheetDown { to { transform: translateY(100%); } }
+@keyframes sheetDrop { to { transform: translateY(24px); } }
 @keyframes blink { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
@@ -65,6 +72,10 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 .press { transition: transform 0.12s var(--ease-out); }
 .press:active { transform: scale(0.92); }
 
+/* A value that has just changed: the new one fades in on a short rise. */
+@keyframes swapIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.swap-in { animation: swapIn var(--t-quick) var(--ease-out) backwards; }
+
 /* The story pauses every animation while it is held, hidden or a sheet is open. */
 .is-paused * { animation-play-state: paused !important; }
 .is-stopped .progress-fill, .is-stopped .ambient { animation-play-state: paused !important; }
@@ -74,7 +85,9 @@ body { @apply bg-paper text-ink font-sans antialiased; font-size: 1.0625rem; lin
 /* Each column is as wide as its final digit, so "1" sits as close to its neighbours as in normal text. */
 @supports (overflow: clip) { .odo { overflow-x: visible; overflow-y: clip; } }
 .odo > b { display: block; visibility: hidden; font-weight: inherit; }
-.odo > span { position: absolute; left: 0; right: 0; top: 0; display: block; transition: transform 0.6s var(--ease-out); }
+.odo > span { position: absolute; left: 0; right: 0; top: 0; display: block; transition: transform 0.75s var(--ease-out) calc(var(--k, 0) * 70ms); }
+/* A number that is already on screen and changes: shorter, and its digits closer together. */
+.odo-change .odo > span { transition-duration: 0.4s; transition-delay: calc(var(--k, 0) * 35ms); }
 .odo > span > i { display: block; font-style: normal; height: 1em; line-height: 1; margin-inline: -0.5em; text-align: center; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }

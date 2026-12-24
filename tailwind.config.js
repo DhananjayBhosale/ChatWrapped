@@ -4,7 +4,12 @@ export default {
   theme: {
     extend: {
       // Phone browsers show less height than the screen (their own bars): slides get more compact.
-      screens: { short: { raw: '(max-height: 760px)' }, tiny: { raw: '(max-height: 660px)' } },
+      // Very narrow widths only (a phone at 200% zoom is about 195px wide): w300:, w260: and w240: apply at that width or less.
+      // Tailwind's max-[300px]: form is not available next to the raw screens, so these are the same rule under a name.
+      screens: {
+        short: { raw: '(max-height: 760px)' }, tiny: { raw: '(max-height: 660px)' },
+        w300: { raw: '(max-width: 300px)' }, w260: { raw: '(max-width: 260px)' }, w240: { raw: '(max-width: 240px)' },
+      },
       // The whole palette. See docs/design.md.
       colors: {
         paper: '#fbf7f0',
