@@ -2,6 +2,9 @@
 // even for years-old group chats. The chat stays in this worker until the page closes it.
 // Runs on the device; it has no network access of its own beyond loading itself.
 
+// Not `await import('jszip')`: as its own file, jszip imports this worker file back, and Safari then runs a second,
+// empty copy of the worker that answers instead of this one. Every .zip failed on iPhone.
+import JSZip from 'jszip';
 import { parseChatText } from './parser';
 import { ChatEngine, type ChatMeta } from './engine';
 import type { Analysis, DateOrder } from '../types';
@@ -34,7 +37,6 @@ const readText = async (file: File): Promise<{ text: string; innerName: string |
     return { text: await file.text(), innerName: null };
   }
   post({ type: 'progress', p: 0, stage: 'unzip' });
-  const { default: JSZip } = await import('jszip');
   let zip;
   try { zip = await JSZip.loadAsync(file); } catch { return { error: 'zip-bad' }; }
   const txts = Object.values(zip.files).filter(f => !f.dir && /\.txt$/i.test(f.name) && !f.name.includes('__MACOSX'));

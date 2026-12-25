@@ -49,6 +49,9 @@ const offline = (): Plugin => ({
     const dist = join(import.meta.dirname, 'dist');
     const skip = /(^|\/)(_headers|_redirects|sw\.js|og-image\.png|robots\.txt|sitemap\.xml|OFL\.txt)$/;
     const files = walk(dist).map(f => '/' + relative(dist, f).split('\\').join('/')).filter(f => !skip.test(f));
+    // A file that imports the worker back makes Safari run a second, empty worker, and the chat is lost.
+    const back = files.find(f => f.endsWith('.js') && /(from|import)\s*\(?\s*["'`]\.\/worker-/.test(readFileSync(join(dist, f), 'utf8')));
+    if (back) this.error(`${back} imports the worker file. Import that module at the top of utils/worker.ts instead.`);
     const hash = createHash('sha256');
     for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
     const version = hash.digest('hex').slice(0, 12);
