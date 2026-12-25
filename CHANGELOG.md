@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.6.0
+
+### New
+
+- **Every slide has its own little scene:** a gift, balloons, a city at night, a cactus for the longest silence. They
+  are on the share images too.
+- **The calendar is green,** like a contribution graph, and **the busiest hour is a 24-hour ring.**
+- **Share from more places:** a Word Hunter count, your score in Who said it?, or one person's numbers.
+- **The biggest day shows the words** people used far more that day, and the Shared slide counts links.
+- **More motion.** A menu tile opens into its screen, the story follows your finger, and sorted rows glide to their
+  new place.
+
+### Changed
+
+- The menu shows the chat's name big, and a time is never split across two lines.
+- Text, buttons and tables fit very narrow screens and very large text.
+- Word Hunter suggests only words that occur in the chat.
+
+### Fixed
+
+- **`.zip` chats open on iPhone.** Safari ran a second, empty copy of the part that holds the chat, so every zip
+  ended in "Couldn't read that file".
+- Quick replies are counted across the whole chat.
+- A share image always matches the names, colour and stamp you chose.
+- On Android, a shared chat that could not be saved opens the normal start page.
+- Media in other languages counts as media, and Word Hunter counts "don't" and "don’t" together.
+
 ## 2.5.0
 
 ### Changed

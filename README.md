@@ -1,61 +1,66 @@
 <p align="center">
-  <a href="https://chatwrapped.dhananjaytech.app"><img src="docs/readme/banner.png" alt="ChatWrapped: your WhatsApp chat, wrapped" width="100%"></a>
+  <a href="https://chatwrapped.dhananjaytech.app"><img src="docs/readme/hero.svg" alt="ChatWrapped. Who kept the chat alive? Find out, slide by slide." width="100%"></a>
+</p>
+
+<h3 align="center">Turn a WhatsApp or Arattai chat into a story.<br>It is made on your phone, and it stays there.</h3>
+
+<p align="center">
+  <a href="https://chatwrapped.dhananjaytech.app"><img src="docs/readme/open.webp" alt="Open ChatWrapped" width="260"></a>
 </p>
 
 <p align="center">
-  <a href="https://chatwrapped.dhananjaytech.app"><img src="https://img.shields.io/badge/live-chatwrapped.dhananjaytech.app-ff5a36?style=flat-square" alt="Live site"></a>
   <a href="https://github.com/DhananjayBhosale/ChatWrapped/actions/workflows/ci.yml"><img src="https://github.com/DhananjayBhosale/ChatWrapped/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
-  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/0_requests-leave_your_phone-121212?style=flat-square" alt="0 requests leave your phone"></a>
-  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/PWA-works_offline-121212?style=flat-square" alt="PWA, works offline"></a>
+  <a href="#your-chat-never-leaves-your-phone"><img src="https://img.shields.io/badge/uploads-0-bfe3d0?labelColor=2b2a33" alt="0 uploads"></a>
+  <a href="#install-it"><img src="https://img.shields.io/badge/works-offline-c4dcf5?labelColor=2b2a33" alt="Works offline"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/package-json/v/DhananjayBhosale/ChatWrapped?color=f7e3a1&labelColor=2b2a33&label=version" alt="Version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-d9cdf3?labelColor=2b2a33" alt="Licence: AGPL-3.0"></a>
 </p>
 
-<p align="center"><b>Turn a WhatsApp or Arattai chat export into a story you can share, without the chat ever leaving your phone.</b></p>
+## Three taps, then chai
 
-<table>
-  <tr>
-    <td width="38%" align="center"><img src="docs/readme/story.webp" alt="The story playing: messages sent, who talks more, biggest day, longest streak, every day of the year, busiest hour" width="270"></td>
-    <td>
+| 1. Choose your chat | 2. Pick what to see | 3. Watch the story |
+| :---: | :---: | :---: |
+| <img src="docs/readme/landing.webp" alt="The start page, with the button Choose your chat file" width="250"> | <img src="docs/readme/menu.webp" alt="The menu: 7,908 messages, and tiles for the story, Everyone, Word Hunter, Who said it? and Head to head" width="250"> | <img src="docs/readme/story.webp" alt="The story playing: messages sent, top talkers, biggest day, longest streak, every day of the year, busiest hour" width="250"> |
 
-## What you get
+No chat at hand? Tap **See a sample story** on the start page. Every chat in these pictures is made up.
 
-- **A menu as soon as the chat is read:** the story, **Everyone** (a table of every person, sortable by any
-  column, with everything about each one), **Word Hunter**, **Who said it?** (guess who sent a real message) and
-  **Head to head** (any two people, count by count).
-- **A story, slide by slide:** how many messages, who talks more, your longest streak, the hour you talk most,
-  every day of the year, replies after a day, top emojis, laughs, good mornings and good nights,
-  words each person uses more, group awards and what stands out. Every slide says what was counted, never what kind
-  of person someone is or what kind of chat it is.
-- **Share images** of any slide, in the same pastel as the slide (or one of the other pastels, or dark), with a
-  **Hide names** switch that turns names into initials.
-- **Word Hunter:** how many times each person said any word, phrase or emoji, who said it first, and month by month.
-- **Compare two years** side by side.
-- **Groups** work too, and so do Hindi, Marathi and other Indian scripts, Hinglish, and whole emojis like ❤️ and 👍🏽.
-- **WhatsApp and Arattai.** Arattai exports one-to-one chats only; choose the zip it makes.
-- **Install it from the page.** No app store, no APK: tap **Install ChatWrapped** on the start page (or **Share →
-  Add to Home Screen** on iPhone). It opens with no internet, and on Android it appears in WhatsApp's and Arattai's
-  share menu.
+**The story counts** who talks more, the biggest day, the longest streak, the longest silence, the busiest hour, every
+day of the year, good mornings and good nights, top emojis, laughs, the words each person uses more, the longest
+message, replies after a day and, in groups, the group awards. It says what was counted, never what kind of person
+someone is.
 
-Try it with the made-up sample chat first: <https://chatwrapped.dhananjaytech.app>
+## Then dig in
 
-  </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/readme/everyone.webp" alt="Everyone: every person, every count. Sort by anything." width="49%">
+  <img src="docs/readme/word-hunter.webp" alt="Word Hunter: who says it most, and who said it first. The word chai came up 289 times." width="49%">
+  <img src="docs/readme/who-said-it.webp" alt="Who said it? Ten real messages. Guess who sent each one." width="49%">
+  <img src="docs/readme/head-to-head.webp" alt="Head to head: pick two people and see every count side by side." width="49%">
+</p>
 
-| Start page | Menu | Who talks more | Share |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/readme/landing.png" alt="Start page" width="200"> | <img src="docs/readme/menu.png" alt="The menu that opens with a chat" width="200"> | <img src="docs/readme/slide-tug.png" alt="Who talks more slide" width="200"> | <img src="docs/readme/share.png" alt="Share sheet with a share image" width="200"> |
+You can also **compare two years** side by side. Groups work, and so do Hindi, Marathi and other Indian scripts,
+Hinglish, and whole emojis like ❤️ and 👍🏽.
+
+## Made to share
+
+<p align="center"><img src="docs/readme/share.webp" alt="Five share images: 779 laughs, 340 days out of 365, 447 photos, videos and files, busiest at 1 AM, biggest day 16 May" width="100%"></p>
+
+Share a slide, a Word Hunter count, your quiz score or one person's numbers. **Hide names** turns names into initials,
+and it is already on for groups.
 
 ## Your chat never leaves your phone
 
+<p align="center"><img src="docs/readme/zero.webp" alt="0 requests sent since you opened your chat. No server, no accounts, no trackers. Turn the internet off and it still works." width="100%"></p>
+
 - The chat is read and counted **in your browser**. There is no server code, no database and no accounts.
 - **No analytics, trackers or third-party scripts.** Fonts and everything else come from the app itself.
-- The page sets a **Content Security Policy** with `connect-src 'self'` (see `vite.config.ts` and `public/_headers`),
-  so the browser itself blocks any attempt to send data anywhere else.
-- During the story, a badge counts the network requests made since you opened your chat. It stays at 0.
-- After the first visit the app is saved on the device (`sw/sw.js`), so it works with the internet off.
+- The browser itself **blocks** any attempt to send data anywhere else: the page sets a Content Security Policy with
+  `connect-src 'self'` (see `vite.config.ts` and `public/_headers`).
+- The story shows a live count of the network requests made since you opened your chat. It stays at 0.
 - Share images are drawn on the device (`utils/card.ts`) and only go where you send them.
 
-**Check it yourself in DevTools**
+<details>
+<summary><b>Check it yourself in DevTools</b></summary>
 
 1. Open the site on a computer, press <kbd>F12</kbd> and go to the **Network** tab. Tick **Preserve log**.
 2. Choose your chat file (or the sample) and play the story, share an image, hunt for a word.
@@ -66,33 +71,39 @@ Try it with the made-up sample chat first: <https://chatwrapped.dhananjaytech.ap
 The part that reads your chat is one file: [`utils/parser.ts`](utils/parser.ts). The counting is
 [`utils/analyze.ts`](utils/analyze.ts).
 
-## Export a WhatsApp or Arattai chat
+</details>
 
-Use **Without media**: ChatWrapped only needs the text, and the file stays small. Group chats work too.
+## Get your chat file
 
-**Android**
+Choose **Without media**: ChatWrapped only needs the text, and the file stays small.
 
-1. Open the chat in WhatsApp.
-2. Tap **⋮** (top right) → **More** → **Export chat** → **Without media**.
-3. Pick **ChatWrapped** if you've added it to your home screen, or save the file to Files or Drive.
-4. Open ChatWrapped and tap **Choose your chat file**.
+| | WhatsApp | Arattai |
+| --- | --- | --- |
+| **Android** | Open the chat → **⋮** → **More** → **Export chat** → **Without media** | Open the chat → **⋮** → **More** → **Export chat** → **Without media** |
+| **iPhone** | Open the chat → tap the **name** → **Export Chat** → **Without Media** → **Save to Files** | Open the chat → tap the **name** → **Export chat** → **Export without media** → **Save to Files** |
 
-**iPhone**
+Then open ChatWrapped and tap **Choose your chat file**. A `.zip` is fine as it is; no need to open it.
 
-1. Open the chat in WhatsApp.
-2. Tap the **name** at the top, scroll down → **Export Chat** → **Without Media**.
-3. Tap **Save to Files**. No need to open the zip.
-4. Open ChatWrapped and tap **Choose your chat file**.
+<details>
+<summary><b>Which files work</b></summary>
 
 Both Android (`12/03/26, 10:30 pm - Name: text`) and iPhone (`[12/03/26, 10:30:15 PM] Name: text`) exports work,
 as `.txt` or the `.zip` WhatsApp makes, with 12 or 24 hour clocks and any date order. If a chat's date order is
-truly ambiguous, the app asks one question.
+truly ambiguous, the app asks one question. Arattai can only export one-to-one chats; choose the zip it makes.
 
-**Arattai** works the same way: in the chat, tap **⋮** → **More** → **Export chat** → **Without media** on Android
-(on iPhone, tap the name → **Export chat** → **Export without media**), then choose the zip here. Arattai can only
-export one-to-one chats.
+</details>
 
-## Run locally
+## Install it
+
+No app store, no APK. Tap **Install ChatWrapped** on the start page, or **Share → Add to Home Screen** on iPhone. It
+opens with no internet, and on Android it appears in WhatsApp's and Arattai's share menu.
+
+## For developers
+
+<details>
+<summary><b>Run it, test it, find your way around</b></summary>
+
+### Run locally
 
 Needs Node 20.19 or newer (`.nvmrc` says 22).
 
@@ -105,7 +116,7 @@ npm run preview  # serve the build
 
 Hosting: any static host. `public/_headers` sets the security headers on Cloudflare Pages.
 
-## Tests
+### Tests
 
 ```bash
 npm test
@@ -115,7 +126,7 @@ The tests cover the chat reader (Android, iPhone, Indian languages, odd dates an
 the share-image layout and the fixes in `CHANGELOG.md`. They run on every push and pull request
 (`.github/workflows/ci.yml`).
 
-## Project layout
+### Project layout
 
 ```text
 utils/parser.ts       reads the export (the only code that sees your chat text)
@@ -129,9 +140,12 @@ components/story/     the story: slides.tsx, StoryView.tsx (the player), ShareSh
 components/landing/   the start page
 components/ComparisonView.tsx   year vs year
 sw/sw.js              offline copy of the app and the share target
-design/               sources of the link preview, banner and icons
+utils/scenes.ts       the little drawings behind the slides
+design/               sources of the link preview, the icons and the pictures on this page
 tests/                vitest tests
 ```
+
+</details>
 
 ## Contributing
 
